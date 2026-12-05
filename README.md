@@ -1,116 +1,170 @@
-# NyrPlay
+<!-- ================================================== -->
+<!--                    NYRPLAY                        -->
+<!-- ================================================== -->
 
-**A modern desktop music player built for a personalized listening experience.**
+<div align="center">
 
-NyrPlay is a desktop music player developed by **Nyrven**, designed to bring music discovery, personal collections, intelligent recommendations, and advanced playback customization into one application.
+  <img src="public/nyrplay-logo.png" width="112" alt="NyrPlay Logo" />
 
-Built with Tauri, React, TypeScript, Rust, and Python, NyrPlay combines a modern desktop interface with a modular backend architecture.
+  <h1 align="center">NYRPLAY</h1>
 
-> **Project Status:** Active Development  
-> **Developer:** Nyrven  
-> **Platform Target:** Windows (initial target), with macOS support under consideration.
+  <h3 align="center">Your Music. Your Experience.</h3>
+
+  <p align="center">
+    A modern desktop music player built for discovery,<br/>
+    personalization, and a better listening experience.
+  </p>
+
+  <br/>
+
+  <p align="center">
+    <img src="https://img.shields.io/badge/DEVELOPMENT-ACTIVE-8B5CF6?style=for-the-badge" alt="Development Status"/>
+    <img src="https://img.shields.io/badge/PLATFORM-WINDOWS-2563EB?style=for-the-badge" alt="Platform"/>
+    <img src="https://img.shields.io/badge/LICENSE-SEE_REPOSITORY-64748B?style=for-the-badge" alt="License"/>
+  </p>
+
+  <p align="center">
+    <img src="https://img.shields.io/badge/TAURI-2-FFC131?style=flat-square&logo=tauri&logoColor=black" alt="Tauri"/>
+    <img src="https://img.shields.io/badge/REACT-20232A?style=flat-square&logo=react" alt="React"/>
+    <img src="https://img.shields.io/badge/TYPESCRIPT-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"/>
+    <img src="https://img.shields.io/badge/RUST-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust"/>
+    <img src="https://img.shields.io/badge/PYTHON-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"/>
+  </p>
+
+  <br/>
+
+  <a href="#-overview">Overview</a> •
+  <a href="#-features">Features</a> •
+  <a href="#-technology-stack">Tech Stack</a> •
+  <a href="#-architecture">Architecture</a> •
+  <a href="#-installation">Installation</a> •
+  <a href="#-roadmap">Roadmap</a>
+
+  <br/><br/>
+
+</div>
 
 ---
 
-## Overview
+## ✦ Overview
 
-NyrPlay aims to provide more than a conventional music player. The project focuses on personalization, flexible playback, and an interface that adapts to individual listening preferences.
+**NyrPlay** is a modern desktop music player developed by **Nyrven**, designed to create a more personalized and flexible music listening experience.
 
-The application is designed around several core areas:
+Combining a native desktop runtime with a modern web-based interface, NyrPlay brings music discovery, personal collections, advanced playback customization, and AI-assisted music intelligence into one application.
 
-- Music discovery and search.
-- Personal music collections and playlists.
-- Advanced audio customization.
-- Lyrics and playback controls.
-- AI-assisted music intelligence.
-- User profiles and personalization.
-- Community features and global chat.
-- Application settings and update management.
+The project is built with a modular architecture to support continuous development, future integrations, and maintainable software evolution.
 
-NyrPlay is being developed as a modular application so that individual services can evolve without requiring a complete architectural rewrite.
+<div align="center">
 
-## Core Features
+  **Discover music. Customize your experience. Make it yours.**
 
-The following features represent the project's development scope. Their implementation and availability may vary between development builds.
+</div>
 
-### 🎵 Music & Playback
+---
+
+## ✨ Features
+
+NyrPlay is being developed around several interconnected experiences.
+
+### 🎵 Music Experience
+
 - Music search and discovery.
-- Personal collection and playlist management.
-- Playback controls and queue management.
-- Shuffle and repeat modes.
-- Lyrics interface.
 - Artist and album exploration.
+- Personal music collections.
+- Playlist management.
+- Lyrics interface.
+- Playback queue and controls.
+- Shuffle and repeat functionality.
 
-### 🎚️ Audio Customization
+### 🎚️ Advanced Audio
+
 - Equalizer customization.
-- Playback speed control.
-- Pitch adjustment.
+- Playback speed adjustment.
+- Pitch control.
 - Advanced audio processing.
 - Customizable listening experience.
 
-### 🧠 AI & Music Intelligence
+### 🧠 Music Intelligence
+
 - AI-assisted music analysis.
-- Personalized music recommendations.
+- Personalized recommendation concepts.
 - Listening preference analysis.
 - Context-aware music discovery.
 
-### 🎨 Interface & Personalization
-- Dark and light appearance modes.
+### 🎨 Personalization
+
+- Dark and light appearance.
 - Custom accent colors.
 - Liquid Glass-inspired interface.
-- Solid and high-contrast appearance options.
+- Solid and high-contrast modes.
 - Adaptive background concepts.
-- Animated interface elements with configurable appearance settings.
+- Animated interface elements.
 
 ### 👤 Account & Community
+
 - User authentication.
 - Profile customization.
-- Playlist and collection synchronization.
-- Global chat.
-- Notifications and community-oriented features.
+- Cloud synchronization.
+- Global community chat.
+- Notifications.
+- User-oriented personalization.
+
+> **Development note:** Features listed above describe the project's development scope. Not every feature is necessarily available in the current build.
 
 ---
 
-## Technology Stack
+## 🛠 Technology Stack
 
-| Layer | Technology |
-|---|---|
-| Desktop Framework | Tauri 2 |
-| Frontend | React |
-| Language | TypeScript |
-| Styling | Tailwind CSS |
-| Native Backend | Rust |
-| Service Backend | Python |
-| Build Tool | Vite |
-| Package Management | npm / Bun |
-| Database | SQLite + Supabase |
-| Music Metadata | YouTube Music integration via ytmusicapi |
-| AI Integration | Gemini API |
-| Image Service | ImageKit |
+NyrPlay combines web technologies and native desktop development.
 
-### Architecture
+<div align="center">
 
-NyrPlay uses a hybrid architecture that separates the desktop application, frontend interface, native functionality, and supporting backend services.
+  | Layer | Technology |
+  |:---|:---|
+  | Desktop Framework | Tauri 2 |
+  | Frontend | React |
+  | Programming Language | TypeScript |
+  | Styling | Tailwind CSS |
+  | Native Backend | Rust |
+  | Service Backend | Python |
+  | Build Tool | Vite |
+  | Package Manager | npm / Bun |
+  | Local Database | SQLite |
+  | Cloud Database | Supabase |
+  | AI Integration | Gemini API |
+  | Image Service | ImageKit |
+  | Music Metadata | ytmusicapi |
+
+</div>
+
+---
+
+## 🏗 Architecture
+
+NyrPlay follows a hybrid architecture with clearly separated responsibilities.
 
 ```text
 NyrPlay
 │
+├── Desktop Application
+│   ├── Tauri Runtime
+│   └── Rust Backend
+│
 ├── Frontend
 │   ├── React
 │   ├── TypeScript
-│   └── Tailwind CSS
-│
-├── Desktop Runtime
-│   └── Tauri 2
-│       └── Rust
+│   ├── Components
+│   ├── Pages
+│   ├── Context
+│   └── Audio Engine
 │
 ├── Python Backend
-│   ├── Authentication Service
-│   ├── Database Service
-│   ├── Music Service
-│   ├── Intelligence Service
-│   ├── ImageKit Service
-│   └── Update Service
+│   ├── Authentication
+│   ├── Database
+│   ├── Music Services
+│   ├── Intelligence
+│   ├── ImageKit
+│   └── Updater
 │
 └── External Services
     ├── Supabase
@@ -119,27 +173,23 @@ NyrPlay
     └── YouTube Music Metadata
 ```
 
-The architecture is intended to keep responsibilities separated and make future development and maintenance easier.
+### Architecture Principles
+
+- **Modularity** — Independent services with clear responsibilities.
+- **Maintainability** — Organized code and reusable components.
+- **Performance** — Efficient resource usage and processing.
+- **Security** — Protected credentials and controlled data access.
+- **Scalability** — Architecture prepared for future integrations.
 
 ---
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 NyrPlay/
 │
 ├── backend/
 │   ├── nyrplay_bridge/
-│   │   ├── auth_service.py
-│   │   ├── config.py
-│   │   ├── db.py
-│   │   ├── imagekit_service.py
-│   │   ├── intelligence.py
-│   │   ├── main.py
-│   │   ├── text.py
-│   │   ├── updater.py
-│   │   └── ytmusic_service.py
-│   │
 │   ├── updates/
 │   ├── nyrplay_bridge_launcher.py
 │   └── requirements.txt
@@ -151,7 +201,7 @@ NyrPlay/
 │   └── Static assets
 │
 ├── scripts/
-│   └── Development and build scripts
+│   └── Development utilities
 │
 ├── src/
 │   ├── assets/
@@ -163,10 +213,7 @@ NyrPlay/
 │   ├── lib/
 │   ├── pages/
 │   ├── types/
-│   ├── utils/
-│   ├── App.tsx
-│   ├── index.css
-│   └── main.tsx
+│   └── utils/
 │
 ├── src-tauri/
 │   ├── capabilities/
@@ -174,7 +221,7 @@ NyrPlay/
 │   ├── resources/
 │   └── src/
 │
-├── index.html
+├── .env.example
 ├── package.json
 ├── server.ts
 ├── tsconfig.json
@@ -183,162 +230,161 @@ NyrPlay/
 
 ---
 
-## Getting Started
+## 🚀 Installation
 
 ### Prerequisites
 
-Make sure the following tools are installed:
+Make sure you have installed:
 
 - Node.js
 - npm
-- Rust toolchain
-- Cargo
-- Tauri 2 prerequisites for your operating system
 - Python 3
+- Rust and Cargo
+- Tauri 2 system prerequisites
 
-Bun is optional if you prefer using Bun for package management.
-
-### 1. Clone the Repository
+### 1. Clone Repository
 
 ```bash
 git clone https://github.com/nyrven-commits/NyrPlay.git
+
 cd NyrPlay
 ```
 
-### 2. Install Frontend Dependencies
+### 2. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Install Python Dependencies
+### 3. Set Up Python Environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate the environment.
+Activate the environment:
 
-**Windows PowerShell:**
+**Windows PowerShell**
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-Install the dependencies:
+Install Python dependencies:
 
 ```bash
 pip install -r backend/requirements.txt
 ```
 
-### 4. Configure Environment Variables
+### 4. Configure Environment
 
-Create a local `.env` file based on `.env.example`.
-
-```bash
-cp .env.example .env
-```
-
-On Windows PowerShell, you can also use:
+Create your local environment file:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Configure the required service credentials according to the environment variable names documented in `.env.example`.
+Configure the required environment variables using the names provided in `.env.example`.
 
-**Important:** Never commit `.env` files, API keys, access tokens, or private credentials to the repository.
+**Security:** Never commit API keys, service credentials, access tokens, or private environment files to GitHub.
 
-### 5. Run Development Mode
+### 5. Run Development Build
 
 ```bash
 npm run tauri dev
 ```
 
-The exact available scripts can be checked in `package.json`.
+Check `package.json` for the available scripts and commands.
 
 ---
 
-## Database & External Services
+## 🔌 External Integrations
 
-NyrPlay is designed around a hybrid database approach.
+### Supabase
 
-**SQLite**
-- Local application data.
-- Local persistence.
-- Data that needs to remain accessible on the desktop.
+Used for cloud-backed application data, account-related functionality, and synchronization.
 
-**Supabase**
-- Cloud-backed account data.
-- User-related synchronization.
-- Shared application data.
+### Gemini API
 
-External integrations include Gemini for AI-assisted functionality, ImageKit for image services, and YouTube Music metadata integration through ytmusicapi.
+Provides AI-assisted capabilities for music intelligence and personalization.
 
-### Music Data Integration
+### ImageKit
 
-NyrPlay uses a YouTube Music integration approach for music-related metadata and discovery.
+Supports image-related services and asset management.
 
-The `ytmusicapi` project is an unofficial YouTube Music interface. It is not an official YouTube Music API.
+### YouTube Music Metadata
 
-Metadata retrieval and audio playback are separate concerns. Availability of metadata does not automatically imply playback rights or access to an authorized audio stream.
+NyrPlay explores `ytmusicapi` for music metadata and discovery.
+
+Repository: https://github.com/sigma67/ytmusicapi
+
+> `ytmusicapi` is an unofficial interface, not an official YouTube Music API. Metadata access and authorized audio playback are separate concerns.
 
 ---
 
-## Development Principles
+## 🗺 Roadmap
 
-NyrPlay follows several development principles:
+NyrPlay is under active development. The following roadmap represents planned development directions.
 
-- **Modularity:** Separate application responsibilities into maintainable modules.
-- **Maintainability:** Keep the codebase understandable and organized.
-- **Performance:** Avoid unnecessary processing and resource consumption.
-- **Security:** Keep private credentials out of frontend code and public repositories.
-- **Scalability:** Design services so that future features can be integrated without unnecessary architectural complexity.
-- **User Experience:** Prioritize usability, consistency, and responsive interactions.
-
----
-
-## Roadmap
-
-The following roadmap represents the intended development direction and is subject to change.
-
-- [ ] Complete core desktop application.
+- [ ] Complete core desktop experience.
 - [ ] Refine authentication and account management.
 - [ ] Improve music search and metadata handling.
 - [ ] Complete playback and queue management.
 - [ ] Develop advanced audio customization.
 - [ ] Improve AI-assisted music intelligence.
-- [ ] Develop personalized recommendation features.
-- [ ] Improve local and cloud data synchronization.
-- [ ] Refine community and global chat features.
-- [ ] Improve application update management.
+- [ ] Develop personalized recommendations.
+- [ ] Improve SQLite and Supabase synchronization.
+- [ ] Refine community features.
+- [ ] Improve update management.
 - [ ] Prepare stable Windows release.
 - [ ] Evaluate macOS support.
 
 ---
 
-## Contributing
+## 🤝 Contributing
 
-NyrPlay is currently under active development.
+NyrPlay is currently an actively developed independent project.
 
-Contribution guidelines, issue templates, and development documentation may be added as the project matures.
+Contribution guidelines and additional development documentation may be introduced as the project evolves.
 
-For suggestions, bug reports, or technical discussions, use the GitHub Issues section.
-
----
-
-## Developer
-
-**Nyrven**
-
-NyrPlay is an independent software development project focused on building a modern, customizable, and intelligent desktop music listening experience.
-
-GitHub: https://github.com/nyrven-commits
-
-Repository: https://github.com/nyrven-commits/NyrPlay
+For feedback, feature requests, and bug reports, please use the repository's GitHub Issues.
 
 ---
 
-<p align="center">
-  **NyrPlay — Your Music, Your Experience.**
-</p>
+## 👨‍💻 Developer
+
+<div align="center">
+
+  <h3>Nyrven</h3>
+
+  Independent Developer
+
+  <a href="https://github.com/nyrven-commits">
+    <img src="https://img.shields.io/badge/GitHub-nyrven--commits-181717?style=for-the-badge&logo=github" alt="GitHub"/>
+  </a>
+
+  <br/><br/>
+
+  <a href="https://github.com/nyrven-commits/NyrPlay">
+    <strong>Explore NyrPlay Repository →</strong>
+  </a>
+
+</div>
+
+---
+
+<div align="center">
+
+  <h3>NYRPLAY</h3>
+
+  <i>Your Music. Your Experience.</i>
+
+  <br/><br/>
+
+  Developed with dedication by **Nyrven**.
+
+  <br/>
+
+  <sub>© Nyrven · NyrPlay Project</sub>
+
+</div>
