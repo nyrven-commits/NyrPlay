@@ -1,152 +1,344 @@
 # NyrPlay
 
-NyrPlay is a local-first desktop music player that streams real YouTube Music audio through
-[a `ytmusicapi` + `yt-dlp` loopback bridge](https://github.com/sigma67/ytmusicapi) and learns your
-taste on-device with a field-weighted TF-IDF recommender.
+**A modern desktop music player built for a personalized listening experience.**
 
-There is no dummy catalog. Search, artist harvests, albums, playlists, lyrics, audio and
-recommendations all come from the live bridge and the SQLite library it builds on your machine.
+NyrPlay is a desktop music player developed by **Nyrven**, designed to bring music discovery, personal collections, intelligent recommendations, and advanced playback customization into one application.
 
-## What is in the box
+Built with Tauri, React, TypeScript, Rust, and Python, NyrPlay combines a modern desktop interface with a modular backend architecture.
 
-- `backend/nyrplay_bridge/` — Python HTTP bridge on `127.0.0.1:8797`
-  - `ytmusicapi` metadata, search, discographies, playlists and lyrics
-  - `yt-dlp` audio URL resolution with byte-range streaming
-  - SQLite WAL library with dedupe keys, local PBKDF2 accounts and interaction signals
-  - TF-IDF + cosine recommendations with MMR diversification
-- `src/` — React 19 desktop UI
-- `src-tauri/` — Tauri 2 shell
-  - portrait setup window on first install
-  - landscape fullscreen main window after setup
-  - update gate on every later launch
-  - backend process lifecycle (bundled sidecar in production, `.venv` Python in development)
+> **Project Status:** Active Development  
+> **Developer:** Nyrven  
+> **Platform Target:** Windows (initial target), with macOS support under consideration.
 
-## Prerequisites
+---
 
-- Node.js 20+
-- Python 3.11+
-- Rust 1.77+ with the Tauri 2 platform prerequisites
-  - Windows: Microsoft C++ Build Tools and WebView2
-  - macOS: Xcode Command Line Tools
-- A `.venv` with the bridge dependencies
+## Overview
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r backend\requirements.txt
+NyrPlay aims to provide more than a conventional music player. The project focuses on personalization, flexible playback, and an interface that adapts to individual listening preferences.
+
+The application is designed around several core areas:
+
+- Music discovery and search.
+- Personal music collections and playlists.
+- Advanced audio customization.
+- Lyrics and playback controls.
+- AI-assisted music intelligence.
+- User profiles and personalization.
+- Community features and global chat.
+- Application settings and update management.
+
+NyrPlay is being developed as a modular application so that individual services can evolve without requiring a complete architectural rewrite.
+
+## Core Features
+
+The following features represent the project's development scope. Their implementation and availability may vary between development builds.
+
+### 🎵 Music & Playback
+- Music search and discovery.
+- Personal collection and playlist management.
+- Playback controls and queue management.
+- Shuffle and repeat modes.
+- Lyrics interface.
+- Artist and album exploration.
+
+### 🎚️ Audio Customization
+- Equalizer customization.
+- Playback speed control.
+- Pitch adjustment.
+- Advanced audio processing.
+- Customizable listening experience.
+
+### 🧠 AI & Music Intelligence
+- AI-assisted music analysis.
+- Personalized music recommendations.
+- Listening preference analysis.
+- Context-aware music discovery.
+
+### 🎨 Interface & Personalization
+- Dark and light appearance modes.
+- Custom accent colors.
+- Liquid Glass-inspired interface.
+- Solid and high-contrast appearance options.
+- Adaptive background concepts.
+- Animated interface elements with configurable appearance settings.
+
+### 👤 Account & Community
+- User authentication.
+- Profile customization.
+- Playlist and collection synchronization.
+- Global chat.
+- Notifications and community-oriented features.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Desktop Framework | Tauri 2 |
+| Frontend | React |
+| Language | TypeScript |
+| Styling | Tailwind CSS |
+| Native Backend | Rust |
+| Service Backend | Python |
+| Build Tool | Vite |
+| Package Management | npm / Bun |
+| Database | SQLite + Supabase |
+| Music Metadata | YouTube Music integration via ytmusicapi |
+| AI Integration | Gemini API |
+| Image Service | ImageKit |
+
+### Architecture
+
+NyrPlay uses a hybrid architecture that separates the desktop application, frontend interface, native functionality, and supporting backend services.
+
+```text
+NyrPlay
+│
+├── Frontend
+│   ├── React
+│   ├── TypeScript
+│   └── Tailwind CSS
+│
+├── Desktop Runtime
+│   └── Tauri 2
+│       └── Rust
+│
+├── Python Backend
+│   ├── Authentication Service
+│   ├── Database Service
+│   ├── Music Service
+│   ├── Intelligence Service
+│   ├── ImageKit Service
+│   └── Update Service
+│
+└── External Services
+    ├── Supabase
+    ├── Gemini API
+    ├── ImageKit
+    └── YouTube Music Metadata
+```
+
+The architecture is intended to keep responsibilities separated and make future development and maintenance easier.
+
+---
+
+## Project Structure
+
+```text
+NyrPlay/
+│
+├── backend/
+│   ├── nyrplay_bridge/
+│   │   ├── auth_service.py
+│   │   ├── config.py
+│   │   ├── db.py
+│   │   ├── imagekit_service.py
+│   │   ├── intelligence.py
+│   │   ├── main.py
+│   │   ├── text.py
+│   │   ├── updater.py
+│   │   └── ytmusic_service.py
+│   │
+│   ├── updates/
+│   ├── nyrplay_bridge_launcher.py
+│   └── requirements.txt
+│
+├── design/
+│   └── UI design references
+│
+├── public/
+│   └── Static assets
+│
+├── scripts/
+│   └── Development and build scripts
+│
+├── src/
+│   ├── assets/
+│   ├── audio/
+│   ├── components/
+│   ├── context/
+│   ├── data/
+│   ├── hooks/
+│   ├── lib/
+│   ├── pages/
+│   ├── types/
+│   ├── utils/
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+│
+├── src-tauri/
+│   ├── capabilities/
+│   ├── icons/
+│   ├── resources/
+│   └── src/
+│
+├── index.html
+├── package.json
+├── server.ts
+├── tsconfig.json
+└── vite.config.ts
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+Make sure the following tools are installed:
+
+- Node.js
+- npm
+- Rust toolchain
+- Cargo
+- Tauri 2 prerequisites for your operating system
+- Python 3
+
+Bun is optional if you prefer using Bun for package management.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/nyrven-commits/NyrPlay.git
+cd NyrPlay
+```
+
+### 2. Install Frontend Dependencies
+
+```bash
 npm install
 ```
 
-macOS/Linux equivalents use `.venv/bin/python`.
+### 3. Install Python Dependencies
 
-## Development
+```bash
+python -m venv .venv
+```
+
+Activate the environment.
+
+**Windows PowerShell:**
 
 ```powershell
-npm run dev:desktop
+.\.venv\Scripts\Activate.ps1
 ```
 
-`tauri dev` starts Vite on `http://localhost:1420` and the Rust shell. The shell reuses an already
-running bridge on port 8797; otherwise it starts `nyrplay_bridge.main` from `.venv` (or
-`NYRPLAY_PYTHON`). Backend logs go to the app data folder, not the terminal.
+Install the dependencies:
 
-Browser-only development is also available:
+```bash
+pip install -r backend/requirements.txt
+```
+
+### 4. Configure Environment Variables
+
+Create a local `.env` file based on `.env.example`.
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell, you can also use:
 
 ```powershell
-npm run dev:backend   # terminal 1
-npm run dev:web       # terminal 2
+Copy-Item .env.example .env
 ```
 
-Useful checks:
+Configure the required service credentials according to the environment variable names documented in `.env.example`.
 
-```powershell
-npm run lint          # tsc --noEmit
-npm run build:web     # production frontend
+**Important:** Never commit `.env` files, API keys, access tokens, or private credentials to the repository.
+
+### 5. Run Development Mode
+
+```bash
+npm run tauri dev
 ```
 
-## Packaging a desktop build
+The exact available scripts can be checked in `package.json`.
 
-Build the Python sidecar first, then the installer. Run both on the target operating system;
-Tauri does not cross-compile installers.
+---
 
-```powershell
-.\.venv\Scripts\python -m pip install pyinstaller
-npm run bundle:backend
-npm run build:desktop
-```
+## Database & External Services
 
-`bundle:backend` writes `src-tauri/resources/backend/nyrplay-bridge` (or `.exe`) with PyInstaller,
-including `ytmusicapi`, `yt-dlp` and the update manifest. Tauri copies that folder into the app
-resources. Build artifacts land in:
+NyrPlay is designed around a hybrid database approach.
 
-- Windows: `src-tauri\target\release\bundle\nsis\`
-- macOS: `src-tauri\target\release\bundle\dmg\` and `bundle/macos/NyrPlay.app`
+**SQLite**
+- Local application data.
+- Local persistence.
+- Data that needs to remain accessible on the desktop.
 
-The desktop app icon lives in `src-tauri/icons/`. Regenerate it from the colored logo:
+**Supabase**
+- Cloud-backed account data.
+- User-related synchronization.
+- Shared application data.
 
-```powershell
-npx tauri icon src\assets\images\nyrplay-app-icon.png -o src-tauri\icons
-```
+External integrations include Gemini for AI-assisted functionality, ImageKit for image services, and YouTube Music metadata integration through ytmusicapi.
 
-The white logo (`src/assets/images/nyrplay-logo.png`) is used inside the app; the colored logo
-(`src/assets/images/nyrplay-app-icon.png`, also copied to `public/nyrplay-logo.png`) is the desktop
-icon/favicon.
+### Music Data Integration
 
-## First run and updates
+NyrPlay uses a YouTube Music integration approach for music-related metadata and discovery.
 
-1. Every launch first creates a 460×720 portrait auth window (sign in / sign up).
-2. Credentials are verified with a 6-digit code from the Google Apps Script OTP service.
-3. After verification the local bridge creates the account/session, `setup.json` is written, the
-   portrait window closes, and a landscape, maximized, fullscreen main window opens.
-4. Later launches still start in the portrait auth window; if the stored session is already
-   authenticated, the shell immediately promotes it to the landscape main window and shows the
-   update gate before the library.
+The `ytmusicapi` project is an unofficial YouTube Music interface. It is not an official YouTube Music API.
 
-### OTP setup
+Metadata retrieval and audio playback are separate concerns. Availability of metadata does not automatically imply playback rights or access to an authorized audio stream.
 
-Deploy `scripts/google-otp/Code.gs` as a Google Apps Script web app, set the `OTP_SECRET` script
-property, and put its `/macros/s/<id>/exec` URL in `.env` as `VITE_NYRPLAY_OTP_URL`. Details are in
-`scripts/google-otp/README.md`. Without that URL the form reports that verification is not
-configured; no fake OTP is used. After editing `Code.gs`, create a new deployment version — the
-existing `/exec` URL keeps serving the deployed revision, including the branded HTML email.
+---
 
-### Profile photo storage
+## Development Principles
 
-Profile photos are uploaded through the local bridge to ImageKit. Add `IMAGEKIT_PUBLIC_KEY`,
-`IMAGEKIT_PRIVATE_KEY`, and `IMAGEKIT_URL_ENDPOINT` to `.env` (or to a `.env` inside the app data
-folder for an installed build). The private key never reaches the frontend.
+NyrPlay follows several development principles:
 
-App data (SQLite library, logs, `setup.json`) is resolved by the Tauri identifier
-`com.nyrven.nyrplay`:
+- **Modularity:** Separate application responsibilities into maintainable modules.
+- **Maintainability:** Keep the codebase understandable and organized.
+- **Performance:** Avoid unnecessary processing and resource consumption.
+- **Security:** Keep private credentials out of frontend code and public repositories.
+- **Scalability:** Design services so that future features can be integrated without unnecessary architectural complexity.
+- **User Experience:** Prioritize usability, consistency, and responsive interactions.
 
-- Windows: `%APPDATA%\com.nyrven.nyrplay\`
-- macOS: `~/Library/Application Support/com.nyrven.nyrplay/`
+---
 
-The bridge receives that folder as `NYRPLAY_DATA_DIR`.
+## Roadmap
 
-## Update manifest
+The following roadmap represents the intended development direction and is subject to change.
 
-`backend/updates/manifest.json` is bundled into the app. To publish a release, raise `version`
-above the installed build and fill the platform download URLs:
+- [ ] Complete core desktop application.
+- [ ] Refine authentication and account management.
+- [ ] Improve music search and metadata handling.
+- [ ] Complete playback and queue management.
+- [ ] Develop advanced audio customization.
+- [ ] Improve AI-assisted music intelligence.
+- [ ] Develop personalized recommendation features.
+- [ ] Improve local and cloud data synchronization.
+- [ ] Refine community and global chat features.
+- [ ] Improve application update management.
+- [ ] Prepare stable Windows release.
+- [ ] Evaluate macOS support.
 
-```json
-{
-  "version": "0.2.0",
-  "mandatory": false,
-  "notes": ["What changed"],
-  "releaseUrl": "https://example.com/nyrplay",
-  "platforms": {
-    "windows-x86_64": { "url": "https://example.com/NyrPlay-Setup.exe" },
-    "darwin-x86_64": { "url": "https://example.com/NyrPlay-x64.dmg" },
-    "darwin-aarch64": { "url": "https://example.com/NyrPlay-arm64.dmg" }
-  }
-}
-```
+---
 
-Keep `package.json`, `src-tauri/tauri.conf.json` and the manifest version in sync. You can also
-point `NYRPLAY_UPDATE_MANIFEST_URL` at a remote manifest for over-the-air checks.
+## Contributing
 
-## Security notes
+NyrPlay is currently under active development.
 
-- The bridge binds to `127.0.0.1` only and accepts local Tauri origins.
-- Music account passwords are hashed locally with PBKDF2-SHA256 (240k rounds).
-- No music metadata leaves the device except the requests needed to reach YouTube Music.
-- `yt-dlp` should be kept current; YouTube changes can break stream resolution until it is updated.
+Contribution guidelines, issue templates, and development documentation may be added as the project matures.
+
+For suggestions, bug reports, or technical discussions, use the GitHub Issues section.
+
+---
+
+## Developer
+
+**Nyrven**
+
+NyrPlay is an independent software development project focused on building a modern, customizable, and intelligent desktop music listening experience.
+
+GitHub: https://github.com/nyrven-commits
+
+Repository: https://github.com/nyrven-commits/NyrPlay
+
+---
+
+<p align="center">
+  **NyrPlay — Your Music, Your Experience.**
+</p>
