@@ -1,0 +1,16 @@
+{
+  "version": "0.1.0",
+  "publishedAt": "2026-12-04T00:00:00Z",
+  "mandatory": false,
+  "notes": [
+    "Real YouTube Music catalog through ytmusicapi and yt-dlp.",
+    "Aggressive artist harvesting with duplicate-free library ingestion.",
+    "Field-weighted TF-IDF recommendations with MMR diversification."
+  ],
+  "releaseUrl": "",
+  "platforms": {
+    "windows-x86_64": { "url": "" },
+    "darwin-x86_64": { "url": "" },
+    "darwin-aarch64": { "url": "" }
+  }
+}

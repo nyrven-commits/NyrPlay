@@ -1,0 +1,62 @@
+
+# Dependencies
+node_modules/
+.venv/
+
+# Build outputs
+build/
+dist/
+coverage/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment variables
+.env*
+!.env.example
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+
+# Backend resources
+src-tauri/resources/backend/*
+!src-tauri/resources/backend/README.txt
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# Local editor settings
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python environments
+.venv/
+venv/
+
+# Python test/cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

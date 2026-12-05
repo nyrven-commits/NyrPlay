@@ -1,0 +1,8 @@
+{
+  "name": "NyrPlay",
+  "description": "High-resolution adaptive liquid-glass desktop music player, equalizer studio, and community hub by Nyrven.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

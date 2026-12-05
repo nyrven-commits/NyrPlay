@@ -1,0 +1,909 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NyrPlay — The Midnight (Artist &amp; Albums)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="599cce41b12309f5===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-purple': '#7C3AED',
+        'lavender-glow': '#A476FF',
+        'obsidian-deep': '#0B0812',
+        'success': '#22C55E',
+        'warning': '#F59E0B',
+        'light-primary': '#630ED4',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7C3AED',
+        'light-on-primary-container': '#EDE0FF',
+        'light-secondary': '#6A4FA0',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4A7FF',
+        'light-on-secondary-container': '#523787',
+        'light-tertiary': '#7D3D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A15100',
+        'light-on-tertiary-container': '#FFE0CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF7FF',
+        'light-on-background': '#1D1A24',
+        'light-surface': '#FEF7FF',
+        'light-surface-dim': '#DFD7E6',
+        'light-surface-bright': '#FEF7FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F1FF',
+        'light-surface-container': '#F3EBFA',
+        'light-surface-container-high': '#EDE5F4',
+        'light-surface-container-highest': '#E8DFEE',
+        'light-on-surface': '#1D1A24',
+        'light-surface-variant': '#E9DEF4',
+        'light-on-surface-variant': '#4A4455',
+        'light-outline': '#7B7487',
+        'light-outline-variant': '#CCC3D8',
+        'light-inverse-surface': '#332F39',
+        'light-inverse-on-surface': '#F6EEFC',
+        'light-inverse-primary': '#D2BBFF',
+        'dark-primary': '#D2BBFF',
+        'dark-on-primary': '#3F008E',
+        'dark-primary-container': '#7C3AED',
+        'dark-on-primary-container': '#EDE0FF',
+        'dark-secondary': '#D2BBFF',
+        'dark-on-secondary': '#3B1E6F',
+        'dark-secondary-container': '#523787',
+        'dark-on-secondary-container': '#C3A6FF',
+        'dark-tertiary': '#FFB784',
+        'dark-on-tertiary': '#4F2500',
+        'dark-tertiary-container': '#A15100',
+        'dark-on-tertiary-container': '#FFE0CD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#15121B',
+        'dark-on-background': '#E8DFEE',
+        'dark-surface': '#15121B',
+        'dark-surface-dim': '#15121B',
+        'dark-surface-bright': '#3C3742',
+        'dark-surface-container-lowest': '#100D16',
+        'dark-surface-container-low': '#1D1A24',
+        'dark-surface-container': '#221E28',
+        'dark-surface-container-high': '#2C2833',
+        'dark-surface-container-highest': '#37333E',
+        'dark-on-surface': '#E8DFEE',
+        'dark-surface-variant': '#4A4455',
+        'dark-on-surface-variant': '#CCC3D8',
+        'dark-outline': '#958DA1',
+        'dark-outline-variant': '#4A4455',
+        'dark-inverse-surface': '#E8DFEE',
+        'dark-inverse-on-surface': '#332F39',
+        'dark-inverse-primary': '#732EE4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '28px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Afacad Flux"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'instant-feedback': '120ms',
+        'micro-interaction': '180ms',
+        'page-transition': '220ms',
+        'panel-slide': '280ms',
+        'shared-element': '360ms',
+      },
+      transitionDelay: {
+        'instant-feedback': '0ms',
+        'micro-interaction': '0ms',
+        'page-transition': '0ms',
+        'panel-slide': '0ms',
+        'shared-element': '0ms',
+      },
+      transitionTimingFunction: {
+        'instant-feedback': 'ease-out',
+        'micro-interaction': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'page-transition': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'panel-slide': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'shared-element': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes liquidCloudA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(36px, -24px) scale(1.07); }
+    }
+    @keyframes liquidCloudB {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-30px, 28px) scale(1.05); }
+    }
+    .cloud-a { animation: liquidCloudA 20s ease-in-out infinite; }
+    .cloud-b { animation: liquidCloudB 24s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .cloud-a, .cloud-b { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-obsidian-deep text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container pb-24">
+
+  <div class="relative min-h-screen w-full flex flex-col bg-obsidian-deep overflow-x-hidden">
+    <!-- Adaptive Liquid Background -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDvWGKl6Yu-mednbBmWNIX1Rd68v37ZkVE-riZHv0yS4PGovdlmlRAXI_oKnF_kH5NSou370lZT8Fm7xfK-6r9OY1-DkbJ6SZBonQbd48sD54MTe4D5wWKuyMlFFL0bVX7x8o5S4qTZ2YOVeyT1DI5NQgqVUOLk2OuPXCFiW_D83riq1PtvEVZdki7eHVq8nkC2xX90drJ_U9Sr-ltMEUDGE1y-C9IQijizuyjp3GESKY2mGFHBOk4rz8ZzD780" alt class="w-full h-full object-cover opacity-30 blur-3xl scale-125" data-stitch-original-src="2174d78a68706eb1===../../images/artist_the_midnight.jpg">
+      <div class="absolute inset-0 bg-gradient-to-br from-obsidian-deep/85 via-dark-surface/70 to-obsidian-deep/90"></div>
+      <div class="cloud-a absolute -top-36 -left-24 w-[760px] h-[380px] rotate-12 rounded-full bg-gradient-to-r from-electric-purple/45 via-lavender-glow/25 to-transparent blur-3xl"></div>
+      <div class="cloud-b absolute bottom-0 -right-24 w-[720px] h-[420px] -rotate-12 rounded-full bg-gradient-to-l from-electric-purple/40 via-dark-secondary-container/40 to-transparent blur-3xl"></div>
+      <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(rgba(232,223,238,0.18) 1px, transparent 0); background-size: 24px 24px;"></div>
+    </div>
+
+    <!-- Main Shell: Floating Liquid Glass Sidebar + Content -->
+    <div class="relative z-10 flex flex-1 min-h-0">
+      <!-- Left Floating Navigation Sidebar (240px extended / 80px collapsed, Liquid Glass) -->
+      <aside id="app-sidebar" class="sticky top-4 h-[calc(100vh-7.5rem)] w-60 shrink-0 ml-gutter-md mt-gutter-md rounded-xl flex flex-col justify-between bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 py-gutter-md px-gutter-md overflow-hidden transition-all duration-page-transition ease-page-transition" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.2), inset 0 -1px 0 0 rgba(255,255,255,0.05), 0 24px 48px -12px rgba(0,0,0,0.7);">
+        <div class="flex flex-col gap-gutter-md">
+          <div id="sidebar-header" class="flex items-center justify-between gap-2 pb-gutter-sm border-b border-white/10">
+            <a id="sidebar-brand" href="../home/Home.html" title="NyrPlay" class="flex items-center gap-gutter-sm min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-lg bg-dark-primary-container/25 border border-dark-primary/40 flex items-center justify-center shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrD55cyMY-71Xr6u0PlDQMt_TEeNMGG5PNU8JzAMwxfVpDkqd3-rSAk9LsLUQt1F_VHRG_fTf-ekNlsybeEbTH4MtdHabCeRqFO8GT-_KSyn5j8nxx-yoky8XEVEWK768VuCxVFzKrMftuT42lDAdCD0-abm9F55bd0jiq9Bvxc9ikhGpPwMV-2GiH63FlOOdjfPPfQf51bzJg4MlfVxKVZiR13YvYW2kARhPfT_YBdyKr9ZL7E8dUKbFy8" alt="NyrPlay logo" class="w-6 h-6 object-contain" data-stitch-original-src="2bb12bb2cc72ed0b===../../uploads/logo-n-futuristik-dengan-ikon-putar-b537ac.png">
+              </div>
+              <div class="sidebar-label flex flex-col min-w-0">
+                <span class="font-headline text-title-lg text-dark-on-surface leading-none truncate" data-design-text-token="title-lg">NyrPlay</span>
+                <span class="font-mono text-mono-sm text-dark-primary truncate">v2.4 DESKTOP</span>
+              </div>
+            </a>
+            <button id="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar" class="w-8 h-8 rounded-full bg-dark-surface-container-high/70 border border-white/15 flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:border-dark-primary/50 shrink-0 transition-colors duration-instant-feedback">
+              <span class="material-symbols-outlined text-title-md">chevron_left</span>
+            </button>
+          </div>
+          <nav aria-label="Primary" class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <span class="sidebar-label px-gutter-sm font-mono text-mono-sm text-dark-outline uppercase">Discover</span>
+              <a href="../home/Home.html" title="Home" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">home</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Home</span>
+              </a>
+              <a href="../search/Search.html" title="Search" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">search</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Search</span>
+              </a>
+              <a href="../community-support/CommunitySupport.html" title="Community &amp; Support" class="sidebar-nav-item flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <span class="material-symbols-outlined text-title-lg shrink-0">forum</span>
+                  <span class="sidebar-label truncate" data-design-text-token="label-lg">Community</span>
+                </div>
+                <span class="sidebar-label w-2 h-2 rounded-full bg-success shrink-0"></span>
+              </a>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="sidebar-label px-gutter-sm font-mono text-mono-sm text-dark-outline uppercase">Library</span>
+              <a href="../collection/Collection.html" title="Collection" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">folder</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Collection</span>
+              </a>
+              <a href="../playlists/Playlists.html" title="Playlists" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">queue_music</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Playlists</span>
+              </a>
+              <a href="../artist/ArtistAlbums.html" aria-current="page" title="Artists" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg bg-dark-primary-container/90 text-dark-on-primary-container font-label text-label-lg shadow-lg border border-white/15 transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;">artist</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Artists</span>
+              </a>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="sidebar-label px-gutter-sm font-mono text-mono-sm text-dark-outline uppercase">System</span>
+              <a href="../settings-appearance/AppearanceSettings.html" title="Settings" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">settings</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Settings</span>
+              </a>
+            </div>
+          </nav>
+        </div>
+        <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-white/10">
+          <a href="../lyrics/Lyrics.html" class="sidebar-label p-gutter-sm rounded-lg bg-dark-surface-container-low/70 border border-white/10 flex items-center justify-between gap-2 hover:border-dark-primary/40 transition-colors">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="material-symbols-outlined text-title-md text-dark-primary shrink-0">graphic_eq</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant truncate">24-bit • WASAPI</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-sm bg-dark-primary-container/30 font-mono text-mono-sm text-dark-primary">HI-RES</span>
+          </a>
+          <a href="../profile/Profile.html" title="Profile &amp; Personalize" class="sidebar-profile-link flex items-center justify-between gap-gutter-sm p-1.5 rounded-lg bg-dark-surface-container-low/50 border border-white/10 hover:border-dark-primary/40 transition-colors">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAUP3Sj-VvILRBwG16_S2seIrx8VQpM04lsxo_C_nSakfWWebCCdrEtwXt8ToaruwVu3kTNbrQET2x4nhbFrBMfoF1LHhUz6POxyTRODI58EUnRvXjm1CpDIm6dgfg5bg96sX7qbdloBz22UkkYw8mnpkdohNDHetSLndaTw__buFRCws_Q1JWtGymrBKiQ5PSvv_DVfzSEQxVU9WiheJ8eaLwBeWJLWtoUTfqbXloET3aAv3Qh" alt="Nyrven" class="w-9 h-9 rounded-full object-cover border border-dark-primary/60 shrink-0" data-stitch-original-src="c645991d1f0f802c===../../images/avatar_alex.jpg">
+              <div class="sidebar-label flex flex-col min-w-0">
+                <span class="font-label text-label-md text-dark-on-surface truncate" data-design-text-token="label-md">Nyrven</span>
+                <span class="font-mono text-mono-sm text-warning truncate" data-design-text-token="mono-sm">28d Streak • Pro</span>
+              </div>
+            </div>
+            <span class="sidebar-label material-symbols-outlined text-title-md text-dark-on-surface-variant shrink-0">chevron_right</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Scrollable Content -->
+      <main class="flex-1 min-w-0 px-gutter-xl py-gutter-md flex flex-col gap-gutter-lg">
+        <!-- Contextual Top Header Bar -->
+        <header class="flex items-center justify-between gap-gutter-lg">
+          <div class="flex items-center gap-gutter-md flex-1 min-w-0">
+            <a href="../home/Home.html" aria-label="Back to Home" class="inline-flex items-center gap-gutter-xs px-3 py-2 rounded-full bg-dark-surface-container/65 backdrop-blur-xl border border-white/15 text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-instant-feedback shrink-0">
+              <span class="material-symbols-outlined text-title-md">arrow_back</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Back</span>
+            </a>
+            <div class="relative flex-1 max-w-md">
+              <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 z-10 text-dark-primary text-title-md pointer-events-none" aria-hidden="true">search</span>
+              <input type="search" placeholder="Search artist tracks or albums..." class="w-full pl-11 pr-20 py-2 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-white/15 text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-dark-primary focus:outline-none">
+              <kbd class="absolute right-3.5 top-1/2 -translate-y-1/2 z-10 px-2.5 py-0.5 rounded bg-dark-surface-container-high/80 border border-dark-outline-variant/40 text-dark-on-surface-variant font-mono text-mono-sm">Ctrl + K</kbd>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-md shrink-0">
+            <button type="button" aria-label="Notifications" class="relative w-9 h-9 rounded-full flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 transition-colors duration-instant-feedback">
+              <span class="material-symbols-outlined text-title-lg">notifications</span>
+              <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-dark-error"></span>
+            </button>
+            <div class="flex items-center gap-1 pl-gutter-sm" aria-label="Window controls">
+              <button type="button" aria-label="Minimize" class="w-8 h-8 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high"><span class="material-symbols-outlined text-title-md">remove</span></button>
+              <button type="button" aria-label="Maximize" class="w-8 h-8 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high"><span class="material-symbols-outlined text-label-lg">crop_square</span></button>
+              <button type="button" aria-label="Close" class="w-8 h-8 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-error-container hover:text-dark-on-error-container"><span class="material-symbols-outlined text-title-md">close</span></button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Cinematic Artist Hero Banner -->
+        <section class="relative rounded-xl overflow-hidden border border-white/15 min-h-72 flex items-end bg-dark-surface-container-low" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.16), 0 24px 48px -14px rgba(0,0,0,0.7);">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDvWGKl6Yu-mednbBmWNIX1Rd68v37ZkVE-riZHv0yS4PGovdlmlRAXI_oKnF_kH5NSou370lZT8Fm7xfK-6r9OY1-DkbJ6SZBonQbd48sD54MTe4D5wWKuyMlFFL0bVX7x8o5S4qTZ2YOVeyT1DI5NQgqVUOLk2OuPXCFiW_D83riq1PtvEVZdki7eHVq8nkC2xX90drJ_U9Sr-ltMEUDGE1y-C9IQijizuyjp3GESKY2mGFHBOk4rz8ZzD780" alt="The Midnight performing in neon studio" class="absolute inset-0 w-full h-full object-cover object-center" data-stitch-original-src="2174d78a68706eb1===../../images/artist_the_midnight.jpg">
+          <div class="absolute inset-0 bg-gradient-to-r from-obsidian-deep via-obsidian-deep/75 to-obsidian-deep/20"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-obsidian-deep/90 via-transparent to-transparent"></div>
+
+          <div class="relative z-10 w-full p-gutter-xl flex flex-wrap items-end justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm max-w-xl">
+              <div class="inline-flex items-center gap-gutter-xs w-fit px-3 py-1 rounded-full bg-dark-primary-container/30 backdrop-blur-md border border-dark-primary/40">
+                <span class="material-symbols-outlined text-title-md text-dark-primary" style="font-variation-settings: &#39;FILL&#39; 1;">verified</span>
+                <span class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Verified Artist</span>
+              </div>
+              <h1 class="font-display text-display-lg text-dark-on-surface text-balance" data-design-text-token="display-lg">The Midnight</h1>
+              <div class="flex flex-wrap items-center gap-gutter-md text-dark-on-surface-variant">
+                <span class="font-mono text-mono-md text-dark-on-surface tabular-nums" data-design-text-token="mono-md">2,840,910 monthly listeners</span>
+                <span aria-hidden="true">•</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Synthwave • Retrowave • Los Angeles</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-gutter-md shrink-0">
+              <button id="artist-play-btn" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg shadow-lg hover:brightness-110 active:scale-95 transition-transform duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+                <span data-design-text-token="label-lg">Play Artist</span>
+              </button>
+              <button type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-full bg-dark-surface-container-high/80 backdrop-blur-md text-dark-on-surface border border-white/15 font-label text-label-lg hover:bg-dark-surface-bright active:scale-95 transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shuffle</span>
+                <span data-design-text-token="label-lg">Shuffle</span>
+              </button>
+              <button id="follow-artist-btn" type="button" aria-pressed="true" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded-full bg-dark-primary-container/25 border border-dark-primary/50 text-dark-primary font-label text-label-lg hover:bg-dark-primary-container/40 transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">check</span>
+                <span data-design-text-token="label-lg">Following</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main 12-Col Bento: Discography Albums (Left 7 cols) + Popular Tracks / Album Tracklist (Right 5 cols) -->
+        <div class="grid grid-cols-12 gap-gutter-lg items-start">
+          <!-- Left 7 Cols: Albums & Releases -->
+          <section class="col-span-7 flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-1 h-5 rounded-full bg-dark-primary-container" aria-hidden="true"></span>
+                <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Albums &amp; Discography</h2>
+              </div>
+
+              <!-- Release Filter Pills -->
+              <div class="flex items-center gap-gutter-xs p-1 rounded-full bg-dark-surface-container-lowest/55 border border-white/10">
+                <button type="button" data-release-filter="all" class="release-tab px-3 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md transition-colors">All</button>
+                <button type="button" data-release-filter="album" class="release-tab px-3 py-1 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md transition-colors">Albums</button>
+                <button type="button" data-release-filter="ep" class="release-tab px-3 py-1 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md transition-colors">Singles &amp; EPs</button>
+              </div>
+            </div>
+
+            <!-- 3-Col Album Grid -->
+            <div id="albums-grid" class="grid grid-cols-3 gap-gutter-md items-stretch">
+              <!-- Album 1 (Active Selected) -->
+              <button type="button" data-album-id="lost-in-dreams" data-release-type="album" class="album-card group text-left p-gutter-sm rounded-lg bg-dark-surface-container-low/75 backdrop-blur-xl border border-dark-primary/60 flex flex-col gap-gutter-sm transition-colors duration-instant-feedback" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.12);">
+                <div class="relative aspect-square w-full rounded-md overflow-hidden bg-dark-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAmNSXn_IqlWDWxZ7QZNG2Yju0TuXu2lauXuPMywWgKBHI7brUbAarAZhi-iyEEdk6iqFE3Vg9ParoAJ7mnqk_Tlz3xoWbBHYK9QN1zVcaipFVJLe1Wx9qsaHz4WzUW7MN7lOLPJ06-swH_Oa_gzedXTjNczsGw-IlEoAgdpHdh5SvBSCm5UGTrwBMeg9Y1-BwkXkbSNanWMh0Dwxd4UjIYdMrgqNqLo3o-WG4TcEPLsKlZByvLTAFFVq2W4-U3" alt="Lost In Dreams album cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-shared-element" data-stitch-original-src="a4788965e3d9ccfb===../../images/album_lost_in_dreams.jpg">
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-sm bg-obsidian-deep/80 backdrop-blur-md border border-dark-primary/40 font-mono text-mono-sm text-dark-primary">SELECTED</span>
+                  <span class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center shadow-lg">
+                    <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+                  </span>
+                </div>
+                <div class="flex flex-col gap-0.5 min-w-0 px-1 pb-1">
+                  <h3 class="font-title text-title-md text-dark-on-surface truncate" data-design-text-token="title-md">Lost In Dreams</h3>
+                  <p class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">2024 • Album • 10 tracks</p>
+                </div>
+              </button>
+
+              <!-- Album 2 -->
+              <button type="button" data-album-id="endless-summer" data-release-type="album" class="album-card group text-left p-gutter-sm rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 hover:border-dark-primary/40 flex flex-col gap-gutter-sm transition-colors duration-instant-feedback">
+                <div class="relative aspect-square w-full rounded-md overflow-hidden bg-dark-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCpNiSyjZneUUe0ilUcRqLatMojhbbiG4Af0i6EOZ82rqygPQ3IqG3-vlA_JWFqwGAxDjulnr0wJzKL8Cz9pgfRH26TFIHaeiB3KeobXLreCVuOsviApdjPP42svmTlQqTbo-2oTgFYF9W6Vh7UOpb0CIKEOIaAjwrPDcr1boTTHYilMZ-F7kxRcxtvHUm87HVv7vBL354uDDX2rFBZO8NTxZbOQ9xWqDlgaGHIL3rOW3nrHC3Gq2SPnDqMXZLw" alt="Endless Summer album cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-shared-element" data-stitch-original-src="bdc075bd62b28c30===../../images/album_endless_summer.jpg">
+                  <span class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-obsidian-deep/80 backdrop-blur-md border border-white/15 text-dark-on-surface group-hover:bg-dark-primary-container group-hover:text-dark-on-primary-container flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+                  </span>
+                </div>
+                <div class="flex flex-col gap-0.5 min-w-0 px-1 pb-1">
+                  <h3 class="font-title text-title-md text-dark-on-surface truncate" data-design-text-token="title-md">Endless Summer</h3>
+                  <p class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">2022 • Album • 12 tracks</p>
+                </div>
+              </button>
+
+              <!-- Album 3 -->
+              <button type="button" data-album-id="neon-lights" data-release-type="album" class="album-card group text-left p-gutter-sm rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 hover:border-dark-primary/40 flex flex-col gap-gutter-sm transition-colors duration-instant-feedback">
+                <div class="relative aspect-square w-full rounded-md overflow-hidden bg-dark-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCLj9trJ1hhPqQBNMtoMoVe80NX1Yhvxp8FXK5UrdvVcluZ2UVpthwi7DL75QxV-GBvUtWxfeOQtwsotDbhCOTNvVH-0Kpcvv9g5dGPRwVINXYM-_MVkCFMGB0YYDvHY-oXdD_EL_xqyOXcCRU6V5VbYq6HChzpve9I1CnkMAuyqSdWPznMXSz_iQZpB4eRLxU_V1UkmhHgEs66_PmJnCg6SdKCv-akV4oNCUaicwtZswWyI-6NR4pnZYRHmg" alt="Neon Nocturne album cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-shared-element" data-stitch-original-src="cca9632cf7d1247e===../../images/album_neon_lights.jpg">
+                  <span class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-obsidian-deep/80 backdrop-blur-md border border-white/15 text-dark-on-surface group-hover:bg-dark-primary-container group-hover:text-dark-on-primary-container flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+                  </span>
+                </div>
+                <div class="flex flex-col gap-0.5 min-w-0 px-1 pb-1">
+                  <h3 class="font-title text-title-md text-dark-on-surface truncate" data-design-text-token="title-md">Neon Nocturne</h3>
+                  <p class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">2021 • Album • 9 tracks</p>
+                </div>
+              </button>
+
+              <!-- Album 4 (EP) -->
+              <button type="button" data-album-id="eclipse-ep" data-release-type="ep" class="album-card group text-left p-gutter-sm rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 hover:border-dark-primary/40 flex flex-col gap-gutter-sm transition-colors duration-instant-feedback">
+                <div class="relative aspect-square w-full rounded-md overflow-hidden bg-dark-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAC7Yo0CaBgM_kTLiN2kAQkm3Q1A1oESf9Crw-z70FA6W1hW24GZ96gaTpw4GD9qv2pqRW4q7a9skIjNeM6YjhHf8pMlEIXOPjldepGat71k6p9N69uNHojzUi6-u8TKWjA1GrR-ceZRdkijTDJN3B-Py6f7FgDVwbjt4OuuX_pb_XtfimwsAJ0nYyQwroc7-sMuPaMqJBP-t8HSAqpwo2lZhU8dhhj1gl-zZOu9vd4-fKCfa47TE2m" alt="Violet Eclipse EP cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-shared-element" data-stitch-original-src="0a5f75d9c4112693===../../images/album_eclipse.jpg">
+                  <span class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-obsidian-deep/80 backdrop-blur-md border border-white/15 text-dark-on-surface group-hover:bg-dark-primary-container group-hover:text-dark-on-primary-container flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+                  </span>
+                </div>
+                <div class="flex flex-col gap-0.5 min-w-0 px-1 pb-1">
+                  <h3 class="font-title text-title-md text-dark-on-surface truncate" data-design-text-token="title-md">Violet Eclipse</h3>
+                  <p class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">2023 • EP • 5 tracks</p>
+                </div>
+              </button>
+
+              <!-- Album 5 (EP) -->
+              <button type="button" data-album-id="better-days-ep" data-release-type="ep" class="album-card group text-left p-gutter-sm rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 hover:border-dark-primary/40 flex flex-col gap-gutter-sm transition-colors duration-instant-feedback">
+                <div class="relative aspect-square w-full rounded-md overflow-hidden bg-dark-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7NkF0S9vVcWT0iI8AiP7l6NGylU9dV1dCQ9iCs9P4dt71-gWsGpcJoPD3ralHVeppOfH5yscyVxUuGgbtYuzcp8x8TEH_cKc-VE1o9cO1T40s0KrHIyoNink4ZcqF2Z9hjr_QxWe9_n4yPvNeDuEmP5qTuRTFHfi7PgfxgbEHqWMxaji33Cywwx5X1djvQeaUNh2r6SBvB6A8EEP9j_zDZfqWjwUfoZBL0uP7mxP1cbz4EjPQroVMnUmSaA" alt="Better Days EP cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-shared-element" data-stitch-original-src="0ae5100e8e272197===../../images/album_better_days.jpg">
+                  <span class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-obsidian-deep/80 backdrop-blur-md border border-white/15 text-dark-on-surface group-hover:bg-dark-primary-container group-hover:text-dark-on-primary-container flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+                  </span>
+                </div>
+                <div class="flex flex-col gap-0.5 min-w-0 px-1 pb-1">
+                  <h3 class="font-title text-title-md text-dark-on-surface truncate" data-design-text-token="title-md">Better Days (Remix)</h3>
+                  <p class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">2020 • Single • 3 tracks</p>
+                </div>
+              </button>
+
+              <!-- Album 6 -->
+              <button type="button" data-album-id="midnight-skyline" data-release-type="album" class="album-card group text-left p-gutter-sm rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 hover:border-dark-primary/40 flex flex-col gap-gutter-sm transition-colors duration-instant-feedback">
+                <div class="relative aspect-square w-full rounded-md overflow-hidden bg-dark-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAL_UAH59NGmXM_9h_DXDFw_z7iNVVUCm-GVUE7wjt4uVaaMxB7qpVlIuKQ5-ERh-wNZwDP-G7hFv_2vD9jsW0fANLq3kBZdUNyMCX4Ijs5W0CRmSCfxU3o3-NcX8GpzjUMkbhepJk03bB_vNMpgfQO5EGkNw0AZ5yd62E9j0DYt7YAMt0IiW-8NcGKCRUda_Z_AXdwqbcpS6m8dnjv4vRi891w9I4P_G0WYUlotwULHXHfcbVzRwkciBgQa8Mksw" alt="Midnight Skyline album cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-shared-element" data-stitch-original-src="54cbf6b4f72f16c0===../../images/hero_anime_headphones.jpg">
+                  <span class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-obsidian-deep/80 backdrop-blur-md border border-white/15 text-dark-on-surface group-hover:bg-dark-primary-container group-hover:text-dark-on-primary-container flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+                  </span>
+                </div>
+                <div class="flex flex-col gap-0.5 min-w-0 px-1 pb-1">
+                  <h3 class="font-title text-title-md text-dark-on-surface truncate" data-design-text-token="title-md">Midnight Skyline</h3>
+                  <p class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">2019 • Album • 11 tracks</p>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- Right 5 Cols: Selected Album Spotlight & Tracklist -->
+          <section class="col-span-5 p-gutter-lg rounded-xl bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 flex flex-col gap-gutter-md" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.16), 0 20px 44px -12px rgba(0,0,0,0.65);">
+            <!-- Selected Album Header -->
+            <div class="flex items-center gap-gutter-md pb-gutter-md border-b border-dark-outline-variant/30">
+              <img id="spotlight-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrAmNSXn_IqlWDWxZ7QZNG2Yju0TuXu2lauXuPMywWgKBHI7brUbAarAZhi-iyEEdk6iqFE3Vg9ParoAJ7mnqk_Tlz3xoWbBHYK9QN1zVcaipFVJLe1Wx9qsaHz4WzUW7MN7lOLPJ06-swH_Oa_gzedXTjNczsGw-IlEoAgdpHdh5SvBSCm5UGTrwBMeg9Y1-BwkXkbSNanWMh0Dwxd4UjIYdMrgqNqLo3o-WG4TcEPLsKlZByvLTAFFVq2W4-U3" alt="Selected album cover" class="w-20 h-20 rounded-md object-cover border border-dark-primary/40 shadow-lg shrink-0" data-stitch-original-src="a4788965e3d9ccfb===../../images/album_lost_in_dreams.jpg">
+              <div class="flex-1 min-w-0 flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-sm bg-dark-primary-container/25 border border-dark-primary/35 font-mono text-mono-sm text-dark-primary">24-BIT FLAC</span>
+                  <span id="spotlight-meta" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">2024 • 41:18</span>
+                </div>
+                <h2 id="spotlight-title" class="font-headline text-headline-md text-dark-on-surface truncate" data-design-text-token="headline-md">Lost In Dreams</h2>
+                <p class="font-body text-label-md text-dark-on-surface-variant truncate">Click any album on the left to inspect its tracks</p>
+              </div>
+            </div>
+
+            <!-- Interactive Album Tracklist -->
+            <div id="album-tracklist" class="flex flex-col gap-1">
+              <button type="button" data-track-title="Lost In Dreams" data-track-time="04:12" class="track-row w-full px-3 py-2.5 rounded-md bg-dark-primary-container/20 border border-dark-primary/35 flex items-center justify-between gap-gutter-sm text-left transition-colors">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <span class="font-mono text-mono-md text-dark-primary w-5 text-center tabular-nums">01</span>
+                  <div class="min-w-0">
+                    <p class="font-title text-body-md text-dark-primary truncate">Lost In Dreams</p>
+                    <p class="font-body text-label-sm text-dark-on-surface-variant truncate">The Midnight</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-md shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">14.2M</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface tabular-nums">04:12</span>
+                </div>
+              </button>
+
+              <button type="button" data-track-title="Sunset Drive" data-track-time="03:54" class="track-row w-full px-3 py-2.5 rounded-md hover:bg-dark-surface-container-high/55 border border-transparent flex items-center justify-between gap-gutter-sm text-left transition-colors">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <span class="font-mono text-mono-md text-dark-on-surface-variant w-5 text-center tabular-nums">02</span>
+                  <div class="min-w-0">
+                    <p class="font-title text-body-md text-dark-on-surface truncate">Sunset Drive</p>
+                    <p class="font-body text-label-sm text-dark-on-surface-variant truncate">The Midnight</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-md shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">9.8M</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">03:54</span>
+                </div>
+              </button>
+
+              <button type="button" data-track-title="Neon Echoes" data-track-time="04:28" class="track-row w-full px-3 py-2.5 rounded-md hover:bg-dark-surface-container-high/55 border border-transparent flex items-center justify-between gap-gutter-sm text-left transition-colors">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <span class="font-mono text-mono-md text-dark-on-surface-variant w-5 text-center tabular-nums">03</span>
+                  <div class="min-w-0">
+                    <p class="font-title text-body-md text-dark-on-surface truncate">Neon Echoes</p>
+                    <p class="font-body text-label-sm text-dark-on-surface-variant truncate">The Midnight ft. Timecop1983</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-md shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">7.4M</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">04:28</span>
+                </div>
+              </button>
+
+              <button type="button" data-track-title="Tokyo Rain" data-track-time="03:46" class="track-row w-full px-3 py-2.5 rounded-md hover:bg-dark-surface-container-high/55 border border-transparent flex items-center justify-between gap-gutter-sm text-left transition-colors">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <span class="font-mono text-mono-md text-dark-on-surface-variant w-5 text-center tabular-nums">04</span>
+                  <div class="min-w-0">
+                    <p class="font-title text-body-md text-dark-on-surface truncate">Tokyo Rain</p>
+                    <p class="font-body text-label-sm text-dark-on-surface-variant truncate">The Midnight</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-md shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">6.1M</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">03:46</span>
+                </div>
+              </button>
+
+              <button type="button" data-track-title="Afterglow" data-track-time="05:04" class="track-row w-full px-3 py-2.5 rounded-md hover:bg-dark-surface-container-high/55 border border-transparent flex items-center justify-between gap-gutter-sm text-left transition-colors">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <span class="font-mono text-mono-md text-dark-on-surface-variant w-5 text-center tabular-nums">05</span>
+                  <div class="min-w-0">
+                    <p class="font-title text-body-md text-dark-on-surface truncate">Afterglow</p>
+                    <p class="font-body text-label-sm text-dark-on-surface-variant truncate">The Midnight</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-md shrink-0">
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">5.3M</span>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">05:04</span>
+                </div>
+              </button>
+            </div>
+
+            <div class="pt-gutter-sm border-t border-dark-outline-variant/25 flex items-center justify-between">
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-4 py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md hover:brightness-110">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+                <span>Play Album</span>
+              </button>
+              <a href="../lyrics/Lyrics.html" class="inline-flex items-center gap-gutter-xs px-4 py-2 rounded-full bg-dark-surface-container-high/70 border border-white/10 text-dark-on-surface font-label text-label-md hover:bg-dark-surface-bright">
+                <span class="material-symbols-outlined text-title-md">lyrics</span>
+                <span>Open Lyrics</span>
+              </a>
+            </div>
+          </section>
+        </div>
+
+        <!-- Similar Artists Row -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-1 h-5 rounded-full bg-dark-primary-container" aria-hidden="true"></span>
+            <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Fans Also Like</h2>
+          </div>
+          <div class="grid grid-cols-4 gap-gutter-md items-stretch">
+            <div class="p-gutter-md rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 flex items-center gap-gutter-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCLj9trJ1hhPqQBNMtoMoVe80NX1Yhvxp8FXK5UrdvVcluZ2UVpthwi7DL75QxV-GBvUtWxfeOQtwsotDbhCOTNvVH-0Kpcvv9g5dGPRwVINXYM-_MVkCFMGB0YYDvHY-oXdD_EL_xqyOXcCRU6V5VbYq6HChzpve9I1CnkMAuyqSdWPznMXSz_iQZpB4eRLxU_V1UkmhHgEs66_PmJnCg6SdKCv-akV4oNCUaicwtZswWyI-6NR4pnZYRHmg" alt="Timecop1983" class="w-12 h-12 rounded-full object-cover border border-dark-primary/40 shrink-0" data-stitch-original-src="cca9632cf7d1247e===../../images/album_neon_lights.jpg">
+              <div class="min-w-0">
+                <h3 class="font-title text-title-md text-dark-on-surface truncate">Timecop1983</h3>
+                <p class="font-body text-label-md text-dark-on-surface-variant truncate">1.4M monthly listeners</p>
+              </div>
+            </div>
+            <div class="p-gutter-md rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 flex items-center gap-gutter-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAC7Yo0CaBgM_kTLiN2kAQkm3Q1A1oESf9Crw-z70FA6W1hW24GZ96gaTpw4GD9qv2pqRW4q7a9skIjNeM6YjhHf8pMlEIXOPjldepGat71k6p9N69uNHojzUi6-u8TKWjA1GrR-ceZRdkijTDJN3B-Py6f7FgDVwbjt4OuuX_pb_XtfimwsAJ0nYyQwroc7-sMuPaMqJBP-t8HSAqpwo2lZhU8dhhj1gl-zZOu9vd4-fKCfa47TE2m" alt="Aurora" class="w-12 h-12 rounded-full object-cover border border-white/15 shrink-0" data-stitch-original-src="0a5f75d9c4112693===../../images/album_eclipse.jpg">
+              <div class="min-w-0">
+                <h3 class="font-title text-title-md text-dark-on-surface truncate">Aurora</h3>
+                <p class="font-body text-label-md text-dark-on-surface-variant truncate">4.9M monthly listeners</p>
+              </div>
+            </div>
+            <div class="p-gutter-md rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 flex items-center gap-gutter-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7NkF0S9vVcWT0iI8AiP7l6NGylU9dV1dCQ9iCs9P4dt71-gWsGpcJoPD3ralHVeppOfH5yscyVxUuGgbtYuzcp8x8TEH_cKc-VE1o9cO1T40s0KrHIyoNink4ZcqF2Z9hjr_QxWe9_n4yPvNeDuEmP5qTuRTFHfi7PgfxgbEHqWMxaji33Cywwx5X1djvQeaUNh2r6SBvB6A8EEP9j_zDZfqWjwUfoZBL0uP7mxP1cbz4EjPQroVMnUmSaA" alt="FM-84" class="w-12 h-12 rounded-full object-cover border border-white/15 shrink-0" data-stitch-original-src="0ae5100e8e272197===../../images/album_better_days.jpg">
+              <div class="min-w-0">
+                <h3 class="font-title text-title-md text-dark-on-surface truncate">FM-84</h3>
+                <p class="font-body text-label-md text-dark-on-surface-variant truncate">920K monthly listeners</p>
+              </div>
+            </div>
+            <div class="p-gutter-md rounded-lg bg-dark-surface-container-low/55 backdrop-blur-xl border border-white/10 flex items-center gap-gutter-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCpNiSyjZneUUe0ilUcRqLatMojhbbiG4Af0i6EOZ82rqygPQ3IqG3-vlA_JWFqwGAxDjulnr0wJzKL8Cz9pgfRH26TFIHaeiB3KeobXLreCVuOsviApdjPP42svmTlQqTbo-2oTgFYF9W6Vh7UOpb0CIKEOIaAjwrPDcr1boTTHYilMZ-F7kxRcxtvHUm87HVv7vBL354uDDX2rFBZO8NTxZbOQ9xWqDlgaGHIL3rOW3nrHC3Gq2SPnDqMXZLw" alt="Gunship" class="w-12 h-12 rounded-full object-cover border border-white/15 shrink-0" data-stitch-original-src="bdc075bd62b28c30===../../images/album_endless_summer.jpg">
+              <div class="min-w-0">
+                <h3 class="font-title text-title-md text-dark-on-surface truncate">Gunship</h3>
+                <p class="font-body text-label-md text-dark-on-surface-variant truncate">1.1M monthly listeners</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Floating Liquid Glass Bottom Music Player -->
+    <footer class="fixed bottom-4 left-4 right-4 z-30 h-20 px-gutter-lg rounded-2xl bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 flex items-center justify-between gap-gutter-lg" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.2), inset 0 -1px 0 0 rgba(255,255,255,0.05), 0 20px 45px -10px rgba(0,0,0,0.75);">
+      <div class="flex items-center gap-gutter-md w-72 shrink-0">
+        <div class="relative shrink-0">
+          <img id="player-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrAmNSXn_IqlWDWxZ7QZNG2Yju0TuXu2lauXuPMywWgKBHI7brUbAarAZhi-iyEEdk6iqFE3Vg9ParoAJ7mnqk_Tlz3xoWbBHYK9QN1zVcaipFVJLe1Wx9qsaHz4WzUW7MN7lOLPJ06-swH_Oa_gzedXTjNczsGw-IlEoAgdpHdh5SvBSCm5UGTrwBMeg9Y1-BwkXkbSNanWMh0Dwxd4UjIYdMrgqNqLo3o-WG4TcEPLsKlZByvLTAFFVq2W4-U3" alt="Lost In Dreams" class="w-12 h-12 rounded-md object-cover border border-dark-primary/40 shadow-md" data-stitch-original-src="a4788965e3d9ccfb===../../images/album_lost_in_dreams.jpg">
+          <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-dark-primary-container border-2 border-obsidian-deep" aria-hidden="true"></span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span id="player-track-title" class="font-title text-title-md text-dark-on-surface truncate" data-design-text-token="title-md">Lost In Dreams</span>
+          <div class="flex items-center gap-1.5">
+            <span class="font-body text-label-md text-dark-on-surface-variant truncate" data-design-text-token="label-md">The Midnight</span>
+            <span class="px-1.5 py-0.5 rounded-sm bg-dark-primary-container/25 border border-dark-primary/30 font-mono text-mono-sm text-dark-primary">FLAC</span>
+          </div>
+        </div>
+        <button id="fav-btn" type="button" aria-label="Favorite track" class="p-1.5 rounded-full text-dark-primary hover:bg-dark-surface-container-high/60 transition-colors duration-instant-feedback">
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">favorite</span>
+        </button>
+      </div>
+
+      <div class="flex-1 max-w-xl flex flex-col items-center gap-1.5">
+        <div class="flex items-center gap-gutter-md">
+          <button type="button" aria-label="Shuffle" class="p-1.5 rounded-full text-dark-primary hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">shuffle</span></button>
+          <button type="button" aria-label="Previous track" class="p-1.5 rounded-full text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">skip_previous</span></button>
+          <button id="play-pause-btn" type="button" aria-label="Pause" class="w-10 h-10 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center hover:brightness-110 active:scale-95 transition-transform duration-instant-feedback shadow-lg">
+            <span id="play-pause-icon" class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+          </button>
+          <button type="button" aria-label="Next track" class="p-1.5 rounded-full text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">skip_next</span></button>
+          <button type="button" aria-label="Repeat" class="p-1.5 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">repeat</span></button>
+        </div>
+        <div class="w-full flex items-center gap-gutter-sm group">
+          <span id="seek-current" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">01:24</span>
+          <div id="waveform-seekbar" role="slider" aria-label="Seek track" aria-valuemin="0" aria-valuemax="252" aria-valuenow="84" tabindex="0" class="relative flex-1 h-6 flex items-center justify-between gap-1 px-1 cursor-pointer select-none"></div>
+          <span id="seek-total" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">04:12</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-1 w-72 shrink-0">
+        <div class="flex items-center gap-gutter-xs pr-2">
+          <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant">volume_up</span>
+          <div class="relative w-16 h-1.5 rounded-full bg-dark-surface-container-highest/80 flex items-center">
+            <div class="w-3/4 h-full rounded-full bg-dark-primary"></div>
+            <span class="w-2.5 h-2.5 -ml-1 rounded-full bg-dark-on-surface"></span>
+          </div>
+        </div>
+        <a href="../lyrics/Lyrics.html" aria-label="Lyrics" class="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">lyrics</span></a>
+        <a href="../settings-appearance/AppearanceSettings.html" aria-label="Equalizer" class="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">equalizer</span></a>
+        <button id="queue-toggle" type="button" aria-label="Queue" class="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">queue_music</span></button>
+        <button type="button" aria-label="Mini Player" class="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-primary hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">picture_in_picture_alt</span></button>
+      </div>
+    </footer>
+
+    <!-- Slide-out Queue Drawer -->
+    <aside id="queue-drawer" class="fixed top-0 right-0 bottom-20 w-80 z-20 bg-dark-surface-container/95 backdrop-blur-2xl border-l border-dark-outline-variant/40 p-gutter-lg flex flex-col gap-gutter-md translate-x-full transition-transform duration-panel-slide ease-panel-slide">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-dark-on-surface">Up Next</h2>
+        <button id="queue-close" type="button" aria-label="Close queue" class="p-1.5 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface"><span class="material-symbols-outlined text-title-md">close</span></button>
+      </div>
+      <div class="flex flex-col gap-gutter-sm overflow-y-auto">
+        <div class="p-gutter-sm rounded bg-dark-surface-container-high/80 flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCpNiSyjZneUUe0ilUcRqLatMojhbbiG4Af0i6EOZ82rqygPQ3IqG3-vlA_JWFqwGAxDjulnr0wJzKL8Cz9pgfRH26TFIHaeiB3KeobXLreCVuOsviApdjPP42svmTlQqTbo-2oTgFYF9W6Vh7UOpb0CIKEOIaAjwrPDcr1boTTHYilMZ-F7kxRcxtvHUm87HVv7vBL354uDDX2rFBZO8NTxZbOQ9xWqDlgaGHIL3rOW3nrHC3Gq2SPnDqMXZLw" alt="Endless Summer" class="w-10 h-10 rounded object-cover" data-stitch-original-src="bdc075bd62b28c30===../../images/album_endless_summer.jpg">
+          <div class="flex-1 min-w-0">
+            <p class="font-title text-body-md text-dark-on-surface truncate">Endless Summer</p>
+            <p class="font-body text-label-md text-dark-on-surface-variant truncate">The Midnight</p>
+          </div>
+          <span class="font-mono text-mono-sm text-dark-outline tabular-nums">04:22</span>
+        </div>
+        <div class="p-gutter-sm rounded hover:bg-dark-surface-container-high/50 flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCLj9trJ1hhPqQBNMtoMoVe80NX1Yhvxp8FXK5UrdvVcluZ2UVpthwi7DL75QxV-GBvUtWxfeOQtwsotDbhCOTNvVH-0Kpcvv9g5dGPRwVINXYM-_MVkCFMGB0YYDvHY-oXdD_EL_xqyOXcCRU6V5VbYq6HChzpve9I1CnkMAuyqSdWPznMXSz_iQZpB4eRLxU_V1UkmhHgEs66_PmJnCg6SdKCv-akV4oNCUaicwtZswWyI-6NR4pnZYRHmg" alt="Neon Nocturne" class="w-10 h-10 rounded object-cover" data-stitch-original-src="cca9632cf7d1247e===../../images/album_neon_lights.jpg">
+          <div class="flex-1 min-w-0">
+            <p class="font-title text-body-md text-dark-on-surface truncate">Neon Nocturne</p>
+            <p class="font-body text-label-md text-dark-on-surface-variant truncate">The Midnight</p>
+          </div>
+          <span class="font-mono text-mono-sm text-dark-outline tabular-nums">03:48</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script data-stitch-original-script="a4788965e3d9ccfb===../../images/album_lost_in_dreams.jpg|||bdc075bd62b28c30===../../images/album_endless_summer.jpg|||cca9632cf7d1247e===../../images/album_neon_lights.jpg|||0a5f75d9c4112693===../../images/album_eclipse.jpg|||0ae5100e8e272197===../../images/album_better_days.jpg|||54cbf6b4f72f16c0===../../images/hero_anime_headphones.jpg|||a4788965e3d9ccfb===../../images/album_lost_in_dreams.jpg">
+    const sidebar = document.getElementById('app-sidebar');
+    const sidebarHeader = document.getElementById('sidebar-header');
+    const sidebarBrand = document.getElementById('sidebar-brand');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    function setSidebarCollapsed(collapsed) {
+      sidebar.classList.toggle('w-20', collapsed);
+      sidebar.classList.toggle('w-60', !collapsed);
+      sidebar.classList.toggle('px-2.5', collapsed);
+      sidebar.classList.toggle('px-gutter-md', !collapsed);
+      sidebarHeader?.classList.toggle('justify-center', collapsed);
+      sidebarHeader?.classList.toggle('justify-between', !collapsed);
+      sidebarBrand?.classList.toggle('justify-center', collapsed);
+      sidebarBrand?.classList.toggle('flex-1', !collapsed);
+      if (sidebarBrand) sidebarBrand.title = collapsed ? 'Expand sidebar' : 'NyrPlay';
+      sidebarToggle?.classList.toggle('hidden', collapsed);
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', collapsed));
+      document.querySelectorAll('.sidebar-nav-item').forEach(el => {
+        if (el.dataset.hasBadge === undefined) el.dataset.hasBadge = el.classList.contains('justify-between') ? '1' : '0';
+        if (el.dataset.hasBadge === '1') el.classList.toggle('justify-between', !collapsed);
+        el.classList.toggle('justify-center', collapsed);
+        el.classList.toggle('px-0', collapsed);
+        el.classList.toggle('px-gutter-md', !collapsed);
+      });
+      document.querySelectorAll('.sidebar-profile-link').forEach(el => {
+        el.classList.toggle('justify-center', collapsed);
+        el.classList.toggle('justify-between', !collapsed);
+      });
+    }
+    sidebarToggle?.addEventListener('click', () => setSidebarCollapsed(true));
+    sidebarBrand?.addEventListener('click', (e) => {
+      if (sidebar.classList.contains('w-20')) {
+        e.preventDefault();
+        setSidebarCollapsed(false);
+      }
+    });
+
+    const playIcon = document.getElementById('play-pause-icon');
+    document.getElementById('play-pause-btn')?.addEventListener('click', () => {
+      playIcon.textContent = playIcon.textContent === 'pause' ? 'play_arrow' : 'pause';
+    });
+
+    const queueDrawer = document.getElementById('queue-drawer');
+    document.getElementById('queue-toggle')?.addEventListener('click', () => queueDrawer.classList.toggle('translate-x-full'));
+    document.getElementById('queue-close')?.addEventListener('click', () => queueDrawer.classList.add('translate-x-full'));
+
+    // Follow artist toggle
+    const followBtn = document.getElementById('follow-artist-btn');
+    followBtn?.addEventListener('click', () => {
+      const following = followBtn.getAttribute('aria-pressed') === 'true';
+      followBtn.setAttribute('aria-pressed', String(!following));
+      followBtn.innerHTML = following
+        ? '<span class="material-symbols-outlined text-title-md">add</span><span data-design-text-token="label-lg">Follow</span>'
+        : '<span class="material-symbols-outlined text-title-md" style="font-variation-settings: \'FILL\' 1;">check</span><span data-design-text-token="label-lg">Following</span>';
+    });
+
+    // Release filter tabs
+    document.querySelectorAll('.release-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const filter = tab.dataset.releaseFilter;
+        document.querySelectorAll('.release-tab').forEach(t => {
+          const active = t === tab;
+          t.classList.toggle('bg-dark-primary-container', active);
+          t.classList.toggle('text-dark-on-primary-container', active);
+          t.classList.toggle('text-dark-on-surface-variant', !active);
+        });
+        document.querySelectorAll('.album-card').forEach(card => {
+          const match = filter === 'all' || card.dataset.releaseType === filter;
+          card.classList.toggle('hidden', !match);
+        });
+      });
+    });
+
+    // Interactive Album Selection -> updates Spotlight Tracklist
+    const albumData = {
+      'lost-in-dreams': {
+        title: 'Lost In Dreams',
+        meta: '2024 • 41:18',
+        cover: 'https://lh3.googleusercontent.com/aida/ALJJyrAmNSXn_IqlWDWxZ7QZNG2Yju0TuXu2lauXuPMywWgKBHI7brUbAarAZhi-iyEEdk6iqFE3Vg9ParoAJ7mnqk_Tlz3xoWbBHYK9QN1zVcaipFVJLe1Wx9qsaHz4WzUW7MN7lOLPJ06-swH_Oa_gzedXTjNczsGw-IlEoAgdpHdh5SvBSCm5UGTrwBMeg9Y1-BwkXkbSNanWMh0Dwxd4UjIYdMrgqNqLo3o-WG4TcEPLsKlZByvLTAFFVq2W4-U3',
+        tracks: [
+          { title: 'Lost In Dreams', artist: 'The Midnight', plays: '14.2M', time: '04:12' },
+          { title: 'Sunset Drive', artist: 'The Midnight', plays: '9.8M', time: '03:54' },
+          { title: 'Neon Echoes', artist: 'The Midnight ft. Timecop1983', plays: '7.4M', time: '04:28' },
+          { title: 'Tokyo Rain', artist: 'The Midnight', plays: '6.1M', time: '03:46' },
+          { title: 'Afterglow', artist: 'The Midnight', plays: '5.3M', time: '05:04' }
+        ]
+      },
+      'endless-summer': {
+        title: 'Endless Summer',
+        meta: '2022 • 48:10',
+        cover: 'https://lh3.googleusercontent.com/aida/ALJJyrCpNiSyjZneUUe0ilUcRqLatMojhbbiG4Af0i6EOZ82rqygPQ3IqG3-vlA_JWFqwGAxDjulnr0wJzKL8Cz9pgfRH26TFIHaeiB3KeobXLreCVuOsviApdjPP42svmTlQqTbo-2oTgFYF9W6Vh7UOpb0CIKEOIaAjwrPDcr1boTTHYilMZ-F7kxRcxtvHUm87HVv7vBL354uDDX2rFBZO8NTxZbOQ9xWqDlgaGHIL3rOW3nrHC3Gq2SPnDqMXZLw',
+        tracks: [
+          { title: 'Endless Summer', artist: 'The Midnight', plays: '21.5M', time: '04:22' },
+          { title: 'Vampires', artist: 'The Midnight', plays: '18.1M', time: '05:18' },
+          { title: 'Jason', artist: 'The Midnight ft. Nikki Flores', plays: '16.9M', time: '04:31' },
+          { title: 'Crockett\'s Revenge', artist: 'The Midnight', plays: '8.7M', time: '03:58' },
+          { title: 'Memories', artist: 'The Midnight', plays: '7.2M', time: '04:45' }
+        ]
+      },
+      'neon-lights': {
+        title: 'Neon Nocturne',
+        meta: '2021 • 36:40',
+        cover: 'https://lh3.googleusercontent.com/aida/ALJJyrCLj9trJ1hhPqQBNMtoMoVe80NX1Yhvxp8FXK5UrdvVcluZ2UVpthwi7DL75QxV-GBvUtWxfeOQtwsotDbhCOTNvVH-0Kpcvv9g5dGPRwVINXYM-_MVkCFMGB0YYDvHY-oXdD_EL_xqyOXcCRU6V5VbYq6HChzpve9I1CnkMAuyqSdWPznMXSz_iQZpB4eRLxU_V1UkmhHgEs66_PmJnCg6SdKCv-akV4oNCUaicwtZswWyI-6NR4pnZYRHmg',
+        tracks: [
+          { title: 'Neon Nocturne', artist: 'The Midnight', plays: '11.4M', time: '03:48' },
+          { title: 'Deep Blue', artist: 'The Midnight', plays: '9.2M', time: '04:19' },
+          { title: 'Brooklyn', artist: 'The Midnight', plays: '8.4M', time: '04:05' },
+          { title: 'Fire in the Sky', artist: 'The Midnight', plays: '6.8M', time: '03:51' },
+          { title: 'Prom Night', artist: 'The Midnight', plays: '5.9M', time: '04:37' }
+        ]
+      },
+      'eclipse-ep': {
+        title: 'Violet Eclipse',
+        meta: '2023 • 20:14',
+        cover: 'https://lh3.googleusercontent.com/aida/ALJJyrAC7Yo0CaBgM_kTLiN2kAQkm3Q1A1oESf9Crw-z70FA6W1hW24GZ96gaTpw4GD9qv2pqRW4q7a9skIjNeM6YjhHf8pMlEIXOPjldepGat71k6p9N69uNHojzUi6-u8TKWjA1GrR-ceZRdkijTDJN3B-Py6f7FgDVwbjt4OuuX_pb_XtfimwsAJ0nYyQwroc7-sMuPaMqJBP-t8HSAqpwo2lZhU8dhhj1gl-zZOu9vd4-fKCfa47TE2m',
+        tracks: [
+          { title: 'Violet Eclipse', artist: 'The Midnight', plays: '6.4M', time: '04:02' },
+          { title: 'Starlight', artist: 'The Midnight', plays: '4.9M', time: '03:49' },
+          { title: 'Orbit', artist: 'The Midnight', plays: '3.7M', time: '04:11' },
+          { title: 'Velvet Horizon', artist: 'The Midnight', plays: '3.1M', time: '03:58' },
+          { title: 'Fade Out', artist: 'The Midnight', plays: '2.6M', time: '04:14' }
+        ]
+      },
+      'better-days-ep': {
+        title: 'Better Days (Remix)',
+        meta: '2020 • 12:30',
+        cover: 'https://lh3.googleusercontent.com/aida/ALJJyrA7NkF0S9vVcWT0iI8AiP7l6NGylU9dV1dCQ9iCs9P4dt71-gWsGpcJoPD3ralHVeppOfH5yscyVxUuGgbtYuzcp8x8TEH_cKc-VE1o9cO1T40s0KrHIyoNink4ZcqF2Z9hjr_QxWe9_n4yPvNeDuEmP5qTuRTFHfi7PgfxgbEHqWMxaji33Cywwx5X1djvQeaUNh2r6SBvB6A8EEP9j_zDZfqWjwUfoZBL0uP7mxP1cbz4EjPQroVMnUmSaA',
+        tracks: [
+          { title: 'Better Days (Synth Mix)', artist: 'The Midnight', plays: '5.8M', time: '04:10' },
+          { title: 'Better Days (Lo-Fi Edit)', artist: 'The Midnight', plays: '4.2M', time: '03:55' },
+          { title: 'Better Days (Instrumental)', artist: 'The Midnight', plays: '2.1M', time: '04:25' }
+        ]
+      },
+      'midnight-skyline': {
+        title: 'Midnight Skyline',
+        meta: '2019 • 44:05',
+        cover: 'https://lh3.googleusercontent.com/aida/ALJJyrAL_UAH59NGmXM_9h_DXDFw_z7iNVVUCm-GVUE7wjt4uVaaMxB7qpVlIuKQ5-ERh-wNZwDP-G7hFv_2vD9jsW0fANLq3kBZdUNyMCX4Ijs5W0CRmSCfxU3o3-NcX8GpzjUMkbhepJk03bB_vNMpgfQO5EGkNw0AZ5yd62E9j0DYt7YAMt0IiW-8NcGKCRUda_Z_AXdwqbcpS6m8dnjv4vRi891w9I4P_G0WYUlotwULHXHfcbVzRwkciBgQa8Mksw',
+        tracks: [
+          { title: 'Midnight Skyline', artist: 'The Midnight', plays: '15.0M', time: '04:18' },
+          { title: 'Los Angeles', artist: 'The Midnight', plays: '19.3M', time: '04:36' },
+          { title: 'Gloria', artist: 'The Midnight', plays: '12.7M', time: '03:52' },
+          { title: 'Shadows', artist: 'The Midnight', plays: '10.4M', time: '04:08' },
+          { title: 'Wave', artist: 'The Midnight', plays: '8.1M', time: '03:59' }
+        ]
+      }
+    };
+
+    const spotlightCover = document.getElementById('spotlight-cover');
+    const spotlightTitle = document.getElementById('spotlight-title');
+    const spotlightMeta = document.getElementById('spotlight-meta');
+    const tracklistEl = document.getElementById('album-tracklist');
+    const playerCover = document.getElementById('player-cover');
+    const playerTitle = document.getElementById('player-track-title');
+    const seekTotal = document.getElementById('seek-total');
+
+    function bindTrackRows(coverUrl) {
+      document.querySelectorAll('.track-row').forEach(row => {
+        row.addEventListener('click', () => {
+          document.querySelectorAll('.track-row').forEach(r => {
+            const active = r === row;
+            r.classList.toggle('bg-dark-primary-container/20', active);
+            r.classList.toggle('border-dark-primary/35', active);
+            r.classList.toggle('border-transparent', !active);
+          });
+          if (playerTitle) playerTitle.textContent = row.dataset.trackTitle;
+          if (seekTotal) seekTotal.textContent = row.dataset.trackTime;
+          if (playerCover && coverUrl) playerCover.src = coverUrl;
+          if (playIcon) playIcon.textContent = 'pause';
+        });
+      });
+    }
+
+    document.querySelectorAll('.album-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const data = albumData[card.dataset.albumId];
+        if (!data) return;
+        document.querySelectorAll('.album-card').forEach(c => {
+          const active = c === card;
+          c.classList.toggle('border-dark-primary/60', active);
+          c.classList.toggle('bg-dark-surface-container-low/75', active);
+          c.classList.toggle('border-white/10', !active);
+          c.classList.toggle('bg-dark-surface-container-low/55', !active);
+        });
+        if (spotlightCover) spotlightCover.src = data.cover;
+        if (spotlightTitle) spotlightTitle.textContent = data.title;
+        if (spotlightMeta) spotlightMeta.textContent = data.meta;
+        if (tracklistEl) {
+          tracklistEl.innerHTML = data.tracks.map((t, i) => `
+            <button type="button" data-track-title="${t.title}" data-track-time="${t.time}" class="track-row w-full px-3 py-2.5 rounded-md ${i === 0 ? 'bg-dark-primary-container/20 border-dark-primary/35' : 'hover:bg-dark-surface-container-high/55 border-transparent'} border flex items-center justify-between gap-gutter-sm text-left transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="font-mono text-mono-md ${i === 0 ? 'text-dark-primary' : 'text-dark-on-surface-variant'} w-5 text-center tabular-nums">${String(i + 1).padStart(2, '0')}</span>
+                <div class="min-w-0">
+                  <p class="font-title text-body-md ${i === 0 ? 'text-dark-primary' : 'text-dark-on-surface'} truncate">${t.title}</p>
+                  <p class="font-body text-label-sm text-dark-on-surface-variant truncate">${t.artist}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-md shrink-0">
+                <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">${t.plays}</span>
+                <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">${t.time}</span>
+              </div>
+            </button>
+          `).join('');
+          bindTrackRows(data.cover);
+        }
+      });
+    });
+
+    bindTrackRows('https://lh3.googleusercontent.com/aida/ALJJyrAmNSXn_IqlWDWxZ7QZNG2Yju0TuXu2lauXuPMywWgKBHI7brUbAarAZhi-iyEEdk6iqFE3Vg9ParoAJ7mnqk_Tlz3xoWbBHYK9QN1zVcaipFVJLe1Wx9qsaHz4WzUW7MN7lOLPJ06-swH_Oa_gzedXTjNczsGw-IlEoAgdpHdh5SvBSCm5UGTrwBMeg9Y1-BwkXkbSNanWMh0Dwxd4UjIYdMrgqNqLo3o-WG4TcEPLsKlZByvLTAFFVq2W4-U3');
+
+    // Waveform seekbar
+    const waveformEl = document.getElementById('waveform-seekbar');
+    const seekCurrentEl = document.getElementById('seek-current');
+    const heights = [28,45,62,38,74,90,52,36,68,85,48,30,58,95,72,44,64,82,38,54,78,92,60,42,70,88,50,34,66,84,56,40,76,96,64,46,72,86,42,32,60,80,52,38,68,88,48,34,58,74,42,26];
+    let progress = 0.33;
+    const totalSeconds = 252;
+
+    function renderWaveform() {
+      if (!waveformEl) return;
+      const activeCount = Math.round(progress * heights.length);
+      waveformEl.innerHTML = '';
+      heights.forEach((pct, idx) => {
+        const bar = document.createElement('span');
+        const isPlayed = idx < activeCount;
+        const isHead = idx === activeCount;
+        bar.className = isHead
+          ? 'w-[3px] rounded-full bg-dark-on-surface transition-all duration-instant-feedback'
+          : isPlayed
+            ? 'w-[3px] rounded-full bg-gradient-to-t from-electric-purple to-lavender-glow transition-all duration-instant-feedback'
+            : 'w-[3px] rounded-full bg-dark-on-surface/20 group-hover:bg-dark-on-surface/35 transition-all duration-instant-feedback';
+        bar.style.height = isHead ? '22px' : `${Math.max(4, Math.round((pct / 100) * 20))}px`;
+        if (isHead) bar.style.boxShadow = '0 0 10px rgba(232,223,238,0.9)';
+        waveformEl.appendChild(bar);
+      });
+      if (seekCurrentEl) {
+        const cur = Math.round(progress * totalSeconds);
+        const m = String(Math.floor(cur / 60)).padStart(2, '0');
+        const s = String(cur % 60).padStart(2, '0');
+        seekCurrentEl.textContent = `${m}:${s}`;
+      }
+    }
+
+    waveformEl?.addEventListener('click', (e) => {
+      const rect = waveformEl.getBoundingClientRect();
+      progress = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      renderWaveform();
+    });
+    renderWaveform();
+  </script>
+
+
+</body></html>

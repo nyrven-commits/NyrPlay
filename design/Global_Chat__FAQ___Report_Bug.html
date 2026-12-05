@@ -1,0 +1,707 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NyrPlay — Global Chat, FAQ &amp; Report Bug</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="599cce41b12309f5===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-purple': '#7C3AED',
+        'lavender-glow': '#A476FF',
+        'obsidian-deep': '#0B0812',
+        'success': '#22C55E',
+        'warning': '#F59E0B',
+        'light-primary': '#630ED4',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7C3AED',
+        'light-on-primary-container': '#EDE0FF',
+        'light-secondary': '#6A4FA0',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4A7FF',
+        'light-on-secondary-container': '#523787',
+        'light-tertiary': '#7D3D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A15100',
+        'light-on-tertiary-container': '#FFE0CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF7FF',
+        'light-on-background': '#1D1A24',
+        'light-surface': '#FEF7FF',
+        'light-surface-dim': '#DFD7E6',
+        'light-surface-bright': '#FEF7FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F1FF',
+        'light-surface-container': '#F3EBFA',
+        'light-surface-container-high': '#EDE5F4',
+        'light-surface-container-highest': '#E8DFEE',
+        'light-on-surface': '#1D1A24',
+        'light-surface-variant': '#E9DEF4',
+        'light-on-surface-variant': '#4A4455',
+        'light-outline': '#7B7487',
+        'light-outline-variant': '#CCC3D8',
+        'light-inverse-surface': '#332F39',
+        'light-inverse-on-surface': '#F6EEFC',
+        'light-inverse-primary': '#D2BBFF',
+        'dark-primary': '#D2BBFF',
+        'dark-on-primary': '#3F008E',
+        'dark-primary-container': '#7C3AED',
+        'dark-on-primary-container': '#EDE0FF',
+        'dark-secondary': '#D2BBFF',
+        'dark-on-secondary': '#3B1E6F',
+        'dark-secondary-container': '#523787',
+        'dark-on-secondary-container': '#C3A6FF',
+        'dark-tertiary': '#FFB784',
+        'dark-on-tertiary': '#4F2500',
+        'dark-tertiary-container': '#A15100',
+        'dark-on-tertiary-container': '#FFE0CD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#15121B',
+        'dark-on-background': '#E8DFEE',
+        'dark-surface': '#15121B',
+        'dark-surface-dim': '#15121B',
+        'dark-surface-bright': '#3C3742',
+        'dark-surface-container-lowest': '#100D16',
+        'dark-surface-container-low': '#1D1A24',
+        'dark-surface-container': '#221E28',
+        'dark-surface-container-high': '#2C2833',
+        'dark-surface-container-highest': '#37333E',
+        'dark-on-surface': '#E8DFEE',
+        'dark-surface-variant': '#4A4455',
+        'dark-on-surface-variant': '#CCC3D8',
+        'dark-outline': '#958DA1',
+        'dark-outline-variant': '#4A4455',
+        'dark-inverse-surface': '#E8DFEE',
+        'dark-inverse-on-surface': '#332F39',
+        'dark-inverse-primary': '#732EE4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '28px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Afacad Flux"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'instant-feedback': '120ms',
+        'micro-interaction': '180ms',
+        'page-transition': '220ms',
+        'panel-slide': '280ms',
+        'shared-element': '360ms',
+      },
+      transitionDelay: {
+        'instant-feedback': '0ms',
+        'micro-interaction': '0ms',
+        'page-transition': '0ms',
+        'panel-slide': '0ms',
+        'shared-element': '0ms',
+      },
+      transitionTimingFunction: {
+        'instant-feedback': 'ease-out',
+        'micro-interaction': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'page-transition': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'panel-slide': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'shared-element': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes liquidCloudA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(36px, -24px) scale(1.07); }
+    }
+    @keyframes liquidCloudB {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-30px, 28px) scale(1.05); }
+    }
+    .cloud-a { animation: liquidCloudA 20s ease-in-out infinite; }
+    .cloud-b { animation: liquidCloudB 24s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .cloud-a, .cloud-b { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-obsidian-deep text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container pb-24">
+
+  <div class="relative min-h-screen w-full flex flex-col bg-obsidian-deep overflow-x-hidden">
+    <!-- Adaptive Liquid Background -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrAmNSXn_IqlWDWxZ7QZNG2Yju0TuXu2lauXuPMywWgKBHI7brUbAarAZhi-iyEEdk6iqFE3Vg9ParoAJ7mnqk_Tlz3xoWbBHYK9QN1zVcaipFVJLe1Wx9qsaHz4WzUW7MN7lOLPJ06-swH_Oa_gzedXTjNczsGw-IlEoAgdpHdh5SvBSCm5UGTrwBMeg9Y1-BwkXkbSNanWMh0Dwxd4UjIYdMrgqNqLo3o-WG4TcEPLsKlZByvLTAFFVq2W4-U3" alt class="w-full h-full object-cover opacity-30 blur-3xl scale-125" data-stitch-original-src="a4788965e3d9ccfb===../../images/album_lost_in_dreams.jpg">
+      <div class="absolute inset-0 bg-gradient-to-br from-obsidian-deep/85 via-dark-surface/70 to-obsidian-deep/90"></div>
+      <div class="cloud-a absolute -top-36 -left-24 w-[760px] h-[380px] rotate-12 rounded-full bg-gradient-to-r from-electric-purple/45 via-lavender-glow/25 to-transparent blur-3xl"></div>
+      <div class="cloud-b absolute bottom-0 -right-24 w-[720px] h-[420px] -rotate-12 rounded-full bg-gradient-to-l from-electric-purple/40 via-dark-secondary-container/40 to-transparent blur-3xl"></div>
+      <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(rgba(232,223,238,0.18) 1px, transparent 0); background-size: 24px 24px;"></div>
+    </div>
+
+    <!-- Main Shell -->
+    <div class="relative z-10 flex flex-1 min-h-0">
+      <!-- Left Floating Navigation Sidebar (240px extended / 80px collapsed, Liquid Glass) -->
+      <aside id="app-sidebar" class="sticky top-4 h-[calc(100vh-7.5rem)] w-60 shrink-0 ml-gutter-md mt-gutter-md rounded-xl flex flex-col justify-between bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 py-gutter-md px-gutter-md overflow-hidden transition-all duration-page-transition ease-page-transition" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.2), inset 0 -1px 0 0 rgba(255,255,255,0.05), 0 24px 48px -12px rgba(0,0,0,0.7);">
+        <div class="flex flex-col gap-gutter-md">
+          <div id="sidebar-header" class="flex items-center justify-between gap-2 pb-gutter-sm border-b border-white/10">
+            <a id="sidebar-brand" href="../home/Home.html" title="NyrPlay" class="flex items-center gap-gutter-sm min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-lg bg-dark-primary-container/25 border border-dark-primary/40 flex items-center justify-center shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrD55cyMY-71Xr6u0PlDQMt_TEeNMGG5PNU8JzAMwxfVpDkqd3-rSAk9LsLUQt1F_VHRG_fTf-ekNlsybeEbTH4MtdHabCeRqFO8GT-_KSyn5j8nxx-yoky8XEVEWK768VuCxVFzKrMftuT42lDAdCD0-abm9F55bd0jiq9Bvxc9ikhGpPwMV-2GiH63FlOOdjfPPfQf51bzJg4MlfVxKVZiR13YvYW2kARhPfT_YBdyKr9ZL7E8dUKbFy8" alt="NyrPlay logo" class="w-6 h-6 object-contain" data-stitch-original-src="2bb12bb2cc72ed0b===../../uploads/logo-n-futuristik-dengan-ikon-putar-b537ac.png">
+              </div>
+              <div class="sidebar-label flex flex-col min-w-0">
+                <span class="font-headline text-title-lg text-dark-on-surface leading-none truncate" data-design-text-token="title-lg">NyrPlay</span>
+                <span class="font-mono text-mono-sm text-dark-primary truncate">v2.4 DESKTOP</span>
+              </div>
+            </a>
+            <button id="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar" class="w-8 h-8 rounded-full bg-dark-surface-container-high/70 border border-white/15 flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:border-dark-primary/50 shrink-0 transition-colors duration-instant-feedback">
+              <span class="material-symbols-outlined text-title-md">chevron_left</span>
+            </button>
+          </div>
+          <nav aria-label="Primary" class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <span class="sidebar-label px-gutter-sm font-mono text-mono-sm text-dark-outline uppercase">Discover</span>
+              <a href="../home/Home.html" title="Home" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">home</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Home</span>
+              </a>
+              <a href="../search/Search.html" title="Search" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">search</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Search</span>
+              </a>
+              <a href="../community-support/CommunitySupport.html" aria-current="page" title="Community &amp; Support" class="sidebar-nav-item flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-lg bg-dark-primary-container/90 text-dark-on-primary-container font-label text-label-lg shadow-lg border border-white/15 transition-colors duration-instant-feedback">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <span class="material-symbols-outlined text-title-lg shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;">forum</span>
+                  <span class="sidebar-label truncate" data-design-text-token="label-lg">Community</span>
+                </div>
+                <span class="sidebar-label w-2 h-2 rounded-full bg-success shrink-0"></span>
+              </a>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="sidebar-label px-gutter-sm font-mono text-mono-sm text-dark-outline uppercase">Library</span>
+              <a href="../collection/Collection.html" title="Collection" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">folder</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Collection</span>
+              </a>
+              <a href="../playlists/Playlists.html" title="Playlists" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">queue_music</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Playlists</span>
+              </a>
+              <a href="../artist/ArtistAlbums.html" title="Artists" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">artist</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Artists</span>
+              </a>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="sidebar-label px-gutter-sm font-mono text-mono-sm text-dark-outline uppercase">System</span>
+              <a href="../settings-appearance/AppearanceSettings.html" title="Settings" class="sidebar-nav-item flex items-center gap-gutter-md px-gutter-md py-2 rounded-lg text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 font-label text-label-lg transition-colors duration-instant-feedback">
+                <span class="material-symbols-outlined text-title-lg shrink-0">settings</span>
+                <span class="sidebar-label truncate" data-design-text-token="label-lg">Settings</span>
+              </a>
+            </div>
+          </nav>
+        </div>
+        <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-white/10">
+          <a href="../lyrics/Lyrics.html" class="sidebar-label p-gutter-sm rounded-lg bg-dark-surface-container-low/70 border border-white/10 flex items-center justify-between gap-2 hover:border-dark-primary/40 transition-colors">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="material-symbols-outlined text-title-md text-dark-primary shrink-0">graphic_eq</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant truncate">24-bit • WASAPI</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-sm bg-dark-primary-container/30 font-mono text-mono-sm text-dark-primary">HI-RES</span>
+          </a>
+          <a href="../profile/Profile.html" title="Profile &amp; Personalize" class="sidebar-profile-link flex items-center justify-between gap-gutter-sm p-1.5 rounded-lg bg-dark-surface-container-low/50 border border-white/10 hover:border-dark-primary/40 transition-colors">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAUP3Sj-VvILRBwG16_S2seIrx8VQpM04lsxo_C_nSakfWWebCCdrEtwXt8ToaruwVu3kTNbrQET2x4nhbFrBMfoF1LHhUz6POxyTRODI58EUnRvXjm1CpDIm6dgfg5bg96sX7qbdloBz22UkkYw8mnpkdohNDHetSLndaTw__buFRCws_Q1JWtGymrBKiQ5PSvv_DVfzSEQxVU9WiheJ8eaLwBeWJLWtoUTfqbXloET3aAv3Qh" alt="Nyrven" class="w-9 h-9 rounded-full object-cover border border-dark-primary/60 shrink-0" data-stitch-original-src="c645991d1f0f802c===../../images/avatar_alex.jpg">
+              <div class="sidebar-label flex flex-col min-w-0">
+                <span class="font-label text-label-md text-dark-on-surface truncate" data-design-text-token="label-md">Nyrven</span>
+                <span class="font-mono text-mono-sm text-warning truncate" data-design-text-token="mono-sm">28d Streak • Pro</span>
+              </div>
+            </div>
+            <span class="sidebar-label material-symbols-outlined text-title-md text-dark-on-surface-variant shrink-0">chevron_right</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Scrollable Content -->
+      <main class="flex-1 min-w-0 px-gutter-xl py-gutter-md flex flex-col gap-gutter-lg">
+        <!-- Top Header Bar -->
+        <header class="flex items-center justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-0.5">
+            <h1 class="font-display text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Community &amp; Support</h1>
+            <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Connect in Global Chat, browse answers in FAQ, or report a bug to Nyrven.</p>
+          </div>
+
+          <div class="flex items-center gap-gutter-md shrink-0">
+            <button type="button" aria-label="Notifications" class="relative w-9 h-9 rounded-full flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50 transition-colors duration-instant-feedback">
+              <span class="material-symbols-outlined text-title-lg">notifications</span>
+              <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-dark-error"></span>
+            </button>
+            <div class="flex items-center gap-1 pl-gutter-sm" aria-label="Window controls">
+              <button type="button" aria-label="Minimize" class="w-8 h-8 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high"><span class="material-symbols-outlined text-title-md">remove</span></button>
+              <button type="button" aria-label="Maximize" class="w-8 h-8 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high"><span class="material-symbols-outlined text-label-lg">crop_square</span></button>
+              <button type="button" aria-label="Close" class="w-8 h-8 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-error-container hover:text-dark-on-error-container"><span class="material-symbols-outlined text-title-md">close</span></button>
+            </div>
+          </div>
+        </header>
+
+        <!-- 12-Col Bento: Global Chat (Left 6 cols) + FAQ & Report Bug (Right 6 cols) -->
+        <div class="grid grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- LEFT 6 COLS: GLOBAL CHAT -->
+          <section class="col-span-6 p-gutter-lg rounded-xl bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 flex flex-col justify-between gap-gutter-md" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.18), 0 24px 48px -12px rgba(0,0,0,0.7);">
+            <div class="flex flex-col gap-gutter-md">
+              <!-- Chat Header -->
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-dark-outline-variant/30">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1 h-5 rounded-full bg-dark-primary-container" aria-hidden="true"></span>
+                  <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Global Chat</h2>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dark-primary-container/25 border border-dark-primary/40 font-mono text-mono-sm text-dark-primary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-success"></span>
+                  1,284 online
+                </span>
+              </div>
+
+              <!-- Channel Pills -->
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" data-channel="general" class="chat-channel-btn px-3 py-1.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm">#general</button>
+                <button type="button" data-channel="synthwave" class="chat-channel-btn px-3 py-1.5 rounded-full bg-dark-surface-container-low/70 border border-white/10 text-dark-on-surface-variant font-mono text-mono-sm hover:text-dark-on-surface">#synthwave-room</button>
+                <button type="button" data-channel="audiogear" class="chat-channel-btn px-3 py-1.5 rounded-full bg-dark-surface-container-low/70 border border-white/10 text-dark-on-surface-variant font-mono text-mono-sm hover:text-dark-on-surface">#audio-gear</button>
+              </div>
+
+              <!-- Message Feed -->
+              <div id="chat-feed" class="flex flex-col gap-gutter-sm max-h-[520px] overflow-y-auto pr-1">
+                <!-- Msg 1 -->
+                <div class="p-gutter-sm rounded-lg bg-dark-surface-container-low/70 border border-white/10 flex items-start gap-gutter-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAC7Yo0CaBgM_kTLiN2kAQkm3Q1A1oESf9Crw-z70FA6W1hW24GZ96gaTpw4GD9qv2pqRW4q7a9skIjNeM6YjhHf8pMlEIXOPjldepGat71k6p9N69uNHojzUi6-u8TKWjA1GrR-ceZRdkijTDJN3B-Py6f7FgDVwbjt4OuuX_pb_XtfimwsAJ0nYyQwroc7-sMuPaMqJBP-t8HSAqpwo2lZhU8dhhj1gl-zZOu9vd4-fKCfa47TE2m" alt="Kira" class="w-9 h-9 rounded-full object-cover border border-dark-primary/40 shrink-0" data-stitch-original-src="0a5f75d9c4112693===../../images/album_eclipse.jpg">
+                  <div class="flex-1 min-w-0 flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-label text-label-md text-dark-primary">Kira_WAV</span>
+                      <span class="font-mono text-mono-sm text-dark-outline tabular-nums">01:14</span>
+                    </div>
+                    <p class="font-body text-body-md text-dark-on-surface">Slowed + Reverb preset on Lost In Dreams hits different at 1 AM.</p>
+                    <div class="inline-flex items-center gap-1.5 w-fit px-2 py-0.5 rounded bg-dark-surface-container-high/80 border border-white/10 font-mono text-mono-sm text-dark-on-surface-variant">
+                      <span class="material-symbols-outlined text-label-md text-dark-primary">music_note</span>
+                      <span>The Midnight — Lost In Dreams</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Msg 2 -->
+                <div class="p-gutter-sm rounded-lg bg-dark-surface-container-low/70 border border-white/10 flex items-start gap-gutter-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCLj9trJ1hhPqQBNMtoMoVe80NX1Yhvxp8FXK5UrdvVcluZ2UVpthwi7DL75QxV-GBvUtWxfeOQtwsotDbhCOTNvVH-0Kpcvv9g5dGPRwVINXYM-_MVkCFMGB0YYDvHY-oXdD_EL_xqyOXcCRU6V5VbYq6HChzpve9I1CnkMAuyqSdWPznMXSz_iQZpB4eRLxU_V1UkmhHgEs66_PmJnCg6SdKCv-akV4oNCUaicwtZswWyI-6NR4pnZYRHmg" alt="Reno" class="w-9 h-9 rounded-full object-cover border border-white/15 shrink-0" data-stitch-original-src="cca9632cf7d1247e===../../images/album_neon_lights.jpg">
+                  <div class="flex-1 min-w-0 flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-label text-label-md text-dark-on-surface">RenoSynth</span>
+                      <span class="font-mono text-mono-sm text-dark-outline tabular-nums">01:16</span>
+                    </div>
+                    <p class="font-body text-body-md text-dark-on-surface">Just imported my 40-track Spotify nightdrive playlist via URL, took 2 seconds.</p>
+                  </div>
+                </div>
+
+                <!-- Msg 3 (Developer Nyrven) -->
+                <div class="p-gutter-sm rounded-lg bg-dark-primary-container/15 border border-dark-primary/35 flex items-start gap-gutter-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAUP3Sj-VvILRBwG16_S2seIrx8VQpM04lsxo_C_nSakfWWebCCdrEtwXt8ToaruwVu3kTNbrQET2x4nhbFrBMfoF1LHhUz6POxyTRODI58EUnRvXjm1CpDIm6dgfg5bg96sX7qbdloBz22UkkYw8mnpkdohNDHetSLndaTw__buFRCws_Q1JWtGymrBKiQ5PSvv_DVfzSEQxVU9WiheJ8eaLwBeWJLWtoUTfqbXloET3aAv3Qh" alt="Nyrven" class="w-9 h-9 rounded-full object-cover border border-dark-primary shrink-0" data-stitch-original-src="c645991d1f0f802c===../../images/avatar_alex.jpg">
+                  <div class="flex-1 min-w-0 flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-label text-label-md text-dark-on-surface">Nyrven</span>
+                        <span class="px-1.5 py-0.5 rounded-sm bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm">DEV</span>
+                      </div>
+                      <span class="font-mono text-mono-sm text-dark-outline tabular-nums">01:18</span>
+                    </div>
+                    <p class="font-body text-body-md text-dark-on-surface">Welcome everyone! Drop any audio engine feedback in the Bug Report card on the right.</p>
+                  </div>
+                </div>
+
+                <!-- Msg 4 -->
+                <div class="p-gutter-sm rounded-lg bg-dark-surface-container-low/70 border border-white/10 flex items-start gap-gutter-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7NkF0S9vVcWT0iI8AiP7l6NGylU9dV1dCQ9iCs9P4dt71-gWsGpcJoPD3ralHVeppOfH5yscyVxUuGgbtYuzcp8x8TEH_cKc-VE1o9cO1T40s0KrHIyoNink4ZcqF2Z9hjr_QxWe9_n4yPvNeDuEmP5qTuRTFHfi7PgfxgbEHqWMxaji33Cywwx5X1djvQeaUNh2r6SBvB6A8EEP9j_zDZfqWjwUfoZBL0uP7mxP1cbz4EjPQroVMnUmSaA" alt="Mika" class="w-9 h-9 rounded-full object-cover border border-white/15 shrink-0" data-stitch-original-src="0ae5100e8e272197===../../images/album_better_days.jpg">
+                  <div class="flex-1 min-w-0 flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-label text-label-md text-dark-on-surface">MikaLofi</span>
+                      <span class="font-mono text-mono-sm text-dark-outline tabular-nums">01:20</span>
+                    </div>
+                    <p class="font-body text-body-md text-dark-on-surface">Day 28 listening streak! The mountain graph in Profile looks super clean.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chat Composer -->
+            <form id="chat-form" class="pt-gutter-sm border-t border-dark-outline-variant/30 flex items-center gap-gutter-sm">
+              <button type="button" id="share-track-btn" title="Attach current track" aria-label="Attach current track" class="p-2.5 rounded-full bg-dark-surface-container-high/80 border border-white/15 text-dark-primary hover:bg-dark-surface-bright shrink-0">
+                <span class="material-symbols-outlined text-title-md">music_note</span>
+              </button>
+              <input id="chat-input" type="text" placeholder="Message #general..." class="flex-1 px-4 py-2.5 rounded-full bg-dark-surface-container-low/80 border border-white/15 text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-dark-primary focus:outline-none">
+              <button type="submit" class="px-4 py-2.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md hover:brightness-110 inline-flex items-center gap-1.5 shrink-0">
+                <span>Send</span>
+                <span class="material-symbols-outlined text-title-md">send</span>
+              </button>
+            </form>
+          </section>
+
+          <!-- RIGHT 6 COLS: FAQ + REPORT BUG -->
+          <div class="col-span-6 flex flex-col gap-gutter-lg">
+            <!-- FAQ Card -->
+            <section class="p-gutter-lg rounded-xl bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 flex flex-col gap-gutter-md" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.18), 0 20px 44px -12px rgba(0,0,0,0.65);">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1 h-5 rounded-full bg-dark-primary-container" aria-hidden="true"></span>
+                  <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Frequently Asked Questions</h2>
+                </div>
+                <span class="font-mono text-mono-sm text-dark-primary">4 topics</span>
+              </div>
+
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-title-md text-dark-on-surface-variant pointer-events-none">search</span>
+                <input id="faq-search" type="search" placeholder="Filter FAQ questions..." class="w-full pl-10 pr-4 py-2 rounded-full bg-dark-surface-container-low/75 border border-white/15 text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-dark-primary focus:outline-none">
+              </div>
+
+              <div id="faq-list" class="flex flex-col gap-gutter-xs">
+                <details open class="faq-item p-gutter-sm rounded-lg bg-dark-surface-container-low/75 border border-white/10">
+                  <summary class="cursor-pointer font-title text-title-md text-dark-on-surface flex items-center justify-between list-none">
+                    <span>How do I import a Spotify or YouTube Music playlist?</span>
+                    <span class="material-symbols-outlined text-title-md text-dark-primary">expand_more</span>
+                  </summary>
+                  <p class="font-body text-body-md text-dark-on-surface-variant pt-2">Open Settings → Integrations, choose Spotify or YouTube Music, paste your playlist link, and click Import Playlist.</p>
+                </details>
+
+                <details class="faq-item p-gutter-sm rounded-lg bg-dark-surface-container-low/75 border border-white/10">
+                  <summary class="cursor-pointer font-title text-title-md text-dark-on-surface flex items-center justify-between list-none">
+                    <span>What audio formats does NyrPlay support natively?</span>
+                    <span class="material-symbols-outlined text-title-md text-dark-primary">expand_more</span>
+                  </summary>
+                  <p class="font-body text-body-md text-dark-on-surface-variant pt-2">NyrPlay plays 24-bit FLAC, WAV, ALAC, MP3, AAC, and Opus with WASAPI Exclusive mode on Windows 10/11.</p>
+                </details>
+
+                <details class="faq-item p-gutter-sm rounded-lg bg-dark-surface-container-low/75 border border-white/10">
+                  <summary class="cursor-pointer font-title text-title-md text-dark-on-surface flex items-center justify-between list-none">
+                    <span>Where do I enable Slowed + Reverb or Fast Pitch?</span>
+                    <span class="material-symbols-outlined text-title-md text-dark-primary">expand_more</span>
+                  </summary>
+                  <p class="font-body text-body-md text-dark-on-surface-variant pt-2">Go to Settings → Sound Effects and toggle Slowed + Reverb or Fast Pitch, then fine-tune speed and pitch with the tick steppers.</p>
+                </details>
+
+                <details class="faq-item p-gutter-sm rounded-lg bg-dark-surface-container-low/75 border border-white/10">
+                  <summary class="cursor-pointer font-title text-title-md text-dark-on-surface flex items-center justify-between list-none">
+                    <span>How does the Listening Streak counter work?</span>
+                    <span class="material-symbols-outlined text-title-md text-dark-primary">expand_more</span>
+                  </summary>
+                  <p class="font-body text-body-md text-dark-on-surface-variant pt-2">Listening to at least one full track per day increments your consecutive fire streak shown in your Profile.</p>
+                </details>
+              </div>
+            </section>
+
+            <!-- Report Bug Card -->
+            <section class="p-gutter-lg rounded-xl bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 flex flex-col gap-gutter-md" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.18), 0 20px 44px -12px rgba(0,0,0,0.65);">
+              <form id="bug-form" class="flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-1 h-5 rounded-full bg-dark-error" aria-hidden="true"></span>
+                    <h2 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Report a Bug</h2>
+                  </div>
+                  <span class="font-mono text-mono-sm text-dark-on-surface-variant">v2.4.0-win64</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-gutter-md">
+                  <label class="flex flex-col gap-1">
+                    <span class="font-label text-label-md text-dark-on-surface-variant">Category</span>
+                    <select class="w-full px-3 py-2 rounded-md bg-dark-surface-container-low/80 border border-white/15 text-body-md text-dark-on-surface focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-dark-primary focus:outline-none">
+                      <option>Audio Engine / EQ</option>
+                      <option>UI / Liquid Glass</option>
+                      <option>Playlist Import</option>
+                      <option>Crash / Freeze</option>
+                    </select>
+                  </label>
+                  <div class="flex flex-col gap-1">
+                    <span class="font-label text-label-md text-dark-on-surface-variant">Severity</span>
+                    <div class="grid grid-cols-3 gap-gutter-xs">
+                      <button type="button" class="sev-btn py-2 rounded-md bg-dark-surface-container-low/75 border border-white/10 font-label text-label-sm text-dark-on-surface-variant">Low</button>
+                      <button type="button" class="sev-btn py-2 rounded-md bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm">Medium</button>
+                      <button type="button" class="sev-btn py-2 rounded-md bg-dark-surface-container-low/75 border border-white/10 font-label text-label-sm text-dark-on-surface-variant">Critical</button>
+                    </div>
+                  </div>
+                </div>
+
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-md text-dark-on-surface-variant">Summary</span>
+                  <input id="bug-title" type="text" placeholder="Short description of the issue..." required class="w-full px-3 py-2 rounded-md bg-dark-surface-container-low/80 border border-white/15 text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-dark-primary focus:outline-none">
+                </label>
+
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-md text-dark-on-surface-variant">Steps to Reproduce</span>
+                  <textarea id="bug-steps" rows="2" placeholder="1. Open Equalizer... 2. Toggle Slowed + Reverb..." class="w-full px-3 py-2 rounded-md bg-dark-surface-container-low/80 border border-white/15 text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-dark-primary focus:outline-none resize-none"></textarea>
+                </label>
+
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+                    <input type="checkbox" checked class="w-4 h-4 rounded-sm bg-dark-surface-container-low border-dark-outline-variant text-dark-primary-container focus:ring-dark-primary">
+                    <span class="font-body text-label-md text-dark-on-surface-variant">Attach NyrPlay diagnostic log</span>
+                  </label>
+                  <button type="submit" class="px-4 py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md hover:brightness-110 inline-flex items-center gap-1.5 shrink-0">
+                    <span class="material-symbols-outlined text-title-md">bug_report</span>
+                    <span>Submit Bug Report</span>
+                  </button>
+                </div>
+
+                <p id="bug-status" class="hidden font-mono text-mono-sm text-dark-primary"></p>
+              </form>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Floating Liquid Glass Bottom Music Player -->
+    <footer class="fixed bottom-4 left-4 right-4 z-30 h-20 px-gutter-lg rounded-2xl bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 flex items-center justify-between gap-gutter-lg" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.2), inset 0 -1px 0 0 rgba(255,255,255,0.05), 0 20px 45px -10px rgba(0,0,0,0.75);">
+      <div class="flex items-center gap-gutter-md w-72 shrink-0">
+        <div class="relative shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAmNSXn_IqlWDWxZ7QZNG2Yju0TuXu2lauXuPMywWgKBHI7brUbAarAZhi-iyEEdk6iqFE3Vg9ParoAJ7mnqk_Tlz3xoWbBHYK9QN1zVcaipFVJLe1Wx9qsaHz4WzUW7MN7lOLPJ06-swH_Oa_gzedXTjNczsGw-IlEoAgdpHdh5SvBSCm5UGTrwBMeg9Y1-BwkXkbSNanWMh0Dwxd4UjIYdMrgqNqLo3o-WG4TcEPLsKlZByvLTAFFVq2W4-U3" alt="Lost In Dreams" class="w-12 h-12 rounded-md object-cover border border-dark-primary/40 shadow-md" data-stitch-original-src="a4788965e3d9ccfb===../../images/album_lost_in_dreams.jpg">
+          <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-dark-primary-container border-2 border-obsidian-deep" aria-hidden="true"></span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md text-dark-on-surface truncate" data-design-text-token="title-md">Lost In Dreams</span>
+          <div class="flex items-center gap-1.5">
+            <a href="../artist/ArtistAlbums.html" class="font-body text-label-md text-dark-on-surface-variant hover:text-dark-primary truncate" data-design-text-token="label-md">The Midnight</a>
+            <span class="px-1.5 py-0.5 rounded-sm bg-dark-primary-container/25 border border-dark-primary/30 font-mono text-mono-sm text-dark-primary">FLAC</span>
+          </div>
+        </div>
+        <button id="fav-btn" type="button" aria-label="Favorite track" class="p-1.5 rounded-full text-dark-primary hover:bg-dark-surface-container-high/60 transition-colors duration-instant-feedback">
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">favorite</span>
+        </button>
+      </div>
+
+      <div class="flex-1 max-w-xl flex flex-col items-center gap-1.5">
+        <div class="flex items-center gap-gutter-md">
+          <button type="button" aria-label="Shuffle" class="p-1.5 rounded-full text-dark-primary hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">shuffle</span></button>
+          <button type="button" aria-label="Previous track" class="p-1.5 rounded-full text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">skip_previous</span></button>
+          <button id="play-pause-btn" type="button" aria-label="Pause" class="w-10 h-10 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center hover:brightness-110 active:scale-95 transition-transform duration-instant-feedback shadow-lg">
+            <span id="play-pause-icon" class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+          </button>
+          <button type="button" aria-label="Next track" class="p-1.5 rounded-full text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">skip_next</span></button>
+          <button type="button" aria-label="Repeat" class="p-1.5 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">repeat</span></button>
+        </div>
+        <div class="w-full flex items-center gap-gutter-sm group">
+          <span id="seek-current" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">01:24</span>
+          <div id="waveform-seekbar" role="slider" aria-label="Seek track" aria-valuemin="0" aria-valuemax="252" aria-valuenow="84" tabindex="0" class="relative flex-1 h-6 flex items-center justify-between gap-1 px-1 cursor-pointer select-none"></div>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">04:12</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-1 w-72 shrink-0">
+        <div class="flex items-center gap-gutter-xs pr-2">
+          <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant">volume_up</span>
+          <div class="relative w-16 h-1.5 rounded-full bg-dark-surface-container-highest/80 flex items-center">
+            <div class="w-3/4 h-full rounded-full bg-dark-primary"></div>
+            <span class="w-2.5 h-2.5 -ml-1 rounded-full bg-dark-on-surface"></span>
+          </div>
+        </div>
+        <a href="../lyrics/Lyrics.html" aria-label="Lyrics" class="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">lyrics</span></a>
+        <a href="../settings-appearance/AppearanceSettings.html" aria-label="Equalizer" class="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">equalizer</span></a>
+        <button id="queue-toggle" type="button" aria-label="Queue" class="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">queue_music</span></button>
+        <button type="button" aria-label="Mini Player" class="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-primary hover:bg-dark-surface-container-high/50"><span class="material-symbols-outlined text-title-md">picture_in_picture_alt</span></button>
+      </div>
+    </footer>
+  </div>
+
+  <script data-stitch-original-script="c645991d1f0f802c===../../images/avatar_alex.jpg">
+    const sidebar = document.getElementById('app-sidebar');
+    const sidebarHeader = document.getElementById('sidebar-header');
+    const sidebarBrand = document.getElementById('sidebar-brand');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    function setSidebarCollapsed(collapsed) {
+      sidebar.classList.toggle('w-20', collapsed);
+      sidebar.classList.toggle('w-60', !collapsed);
+      sidebar.classList.toggle('px-2.5', collapsed);
+      sidebar.classList.toggle('px-gutter-md', !collapsed);
+      sidebarHeader?.classList.toggle('justify-center', collapsed);
+      sidebarHeader?.classList.toggle('justify-between', !collapsed);
+      sidebarBrand?.classList.toggle('justify-center', collapsed);
+      sidebarBrand?.classList.toggle('flex-1', !collapsed);
+      if (sidebarBrand) sidebarBrand.title = collapsed ? 'Expand sidebar' : 'NyrPlay';
+      sidebarToggle?.classList.toggle('hidden', collapsed);
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', collapsed));
+      document.querySelectorAll('.sidebar-nav-item').forEach(el => {
+        if (el.dataset.hasBadge === undefined) el.dataset.hasBadge = el.classList.contains('justify-between') ? '1' : '0';
+        if (el.dataset.hasBadge === '1') el.classList.toggle('justify-between', !collapsed);
+        el.classList.toggle('justify-center', collapsed);
+        el.classList.toggle('px-0', collapsed);
+        el.classList.toggle('px-gutter-md', !collapsed);
+      });
+      document.querySelectorAll('.sidebar-profile-link').forEach(el => {
+        el.classList.toggle('justify-center', collapsed);
+        el.classList.toggle('justify-between', !collapsed);
+      });
+    }
+    sidebarToggle?.addEventListener('click', () => setSidebarCollapsed(true));
+    sidebarBrand?.addEventListener('click', (e) => {
+      if (sidebar.classList.contains('w-20')) {
+        e.preventDefault();
+        setSidebarCollapsed(false);
+      }
+    });
+
+    const playIcon = document.getElementById('play-pause-icon');
+    document.getElementById('play-pause-btn')?.addEventListener('click', () => {
+      playIcon.textContent = playIcon.textContent === 'pause' ? 'play_arrow' : 'pause';
+    });
+
+    // Global chat channels
+    const chatInput = document.getElementById('chat-input');
+    document.querySelectorAll('.chat-channel-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.chat-channel-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('bg-dark-primary-container', active);
+          b.classList.toggle('text-dark-on-primary-container', active);
+          b.classList.toggle('bg-dark-surface-container-low/70', !active);
+          b.classList.toggle('border', !active);
+          b.classList.toggle('border-white/10', !active);
+          b.classList.toggle('text-dark-on-surface-variant', !active);
+        });
+        if (chatInput) chatInput.placeholder = `Message ${btn.textContent}...`;
+      });
+    });
+
+    // Send global chat message
+    const chatFeed = document.getElementById('chat-feed');
+    document.getElementById('chat-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = chatInput?.value.trim();
+      if (!text || !chatFeed) return;
+      const msg = document.createElement('div');
+      msg.className = 'p-gutter-sm rounded-lg bg-dark-primary-container/15 border border-dark-primary/35 flex items-start gap-gutter-sm';
+      msg.innerHTML = `
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAUP3Sj-VvILRBwG16_S2seIrx8VQpM04lsxo_C_nSakfWWebCCdrEtwXt8ToaruwVu3kTNbrQET2x4nhbFrBMfoF1LHhUz6POxyTRODI58EUnRvXjm1CpDIm6dgfg5bg96sX7qbdloBz22UkkYw8mnpkdohNDHetSLndaTw__buFRCws_Q1JWtGymrBKiQ5PSvv_DVfzSEQxVU9WiheJ8eaLwBeWJLWtoUTfqbXloET3aAv3Qh" alt="Nyrven" class="w-9 h-9 rounded-full object-cover border border-dark-primary shrink-0">
+        <div class="flex-1 min-w-0 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-md text-dark-on-surface">Nyrven</span>
+            <span class="font-mono text-mono-sm text-dark-outline tabular-nums">Just now</span>
+          </div>
+          <p class="font-body text-body-md text-dark-on-surface">${text.replace(/</g, '&lt;')}</p>
+        </div>
+      `;
+      chatFeed.appendChild(msg);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+      chatInput.value = '';
+    });
+
+    // FAQ filter
+    document.getElementById('faq-search')?.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll('.faq-item').forEach(item => {
+        item.classList.toggle('hidden', !item.textContent.toLowerCase().includes(q));
+      });
+    });
+
+    // Bug severity selector
+    document.querySelectorAll('.sev-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sev-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('bg-dark-primary-container', active);
+          b.classList.toggle('text-dark-on-primary-container', active);
+          b.classList.toggle('bg-dark-surface-container-low/75', !active);
+          b.classList.toggle('border', !active);
+          b.classList.toggle('border-white/10', !active);
+          b.classList.toggle('text-dark-on-surface-variant', !active);
+        });
+      });
+    });
+
+    // Submit bug report
+    document.getElementById('bug-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const status = document.getElementById('bug-status');
+      if (status) {
+        status.textContent = 'Ticket #NYR-4821 submitted to Nyrven Engineering. Thank you!';
+        status.classList.remove('hidden');
+      }
+      document.getElementById('bug-title').value = '';
+      document.getElementById('bug-steps').value = '';
+    });
+
+    // Waveform seekbar
+    const waveformEl = document.getElementById('waveform-seekbar');
+    const seekCurrentEl = document.getElementById('seek-current');
+    const heights = [28,45,62,38,74,90,52,36,68,85,48,30,58,95,72,44,64,82,38,54,78,92,60,42,70,88,50,34,66,84,56,40,76,96,64,46,72,86,42,32,60,80,52,38,68,88,48,34,58,74,42,26];
+    let progress = 0.33;
+    const totalSeconds = 252;
+
+    function renderWaveform() {
+      if (!waveformEl) return;
+      const activeCount = Math.round(progress * heights.length);
+      waveformEl.innerHTML = '';
+      heights.forEach((pct, idx) => {
+        const bar = document.createElement('span');
+        const isPlayed = idx < activeCount;
+        const isHead = idx === activeCount;
+        bar.className = isHead
+          ? 'w-[3px] rounded-full bg-dark-on-surface transition-all duration-instant-feedback'
+          : isPlayed
+            ? 'w-[3px] rounded-full bg-gradient-to-t from-electric-purple to-lavender-glow transition-all duration-instant-feedback'
+            : 'w-[3px] rounded-full bg-dark-on-surface/20 group-hover:bg-dark-on-surface/35 transition-all duration-instant-feedback';
+        bar.style.height = isHead ? '22px' : `${Math.max(4, Math.round((pct / 100) * 20))}px`;
+        if (isHead) bar.style.boxShadow = '0 0 10px rgba(232,223,238,0.9)';
+        waveformEl.appendChild(bar);
+      });
+      if (seekCurrentEl) {
+        const cur = Math.round(progress * totalSeconds);
+        const m = String(Math.floor(cur / 60)).padStart(2, '0');
+        const s = String(cur % 60).padStart(2, '0');
+        seekCurrentEl.textContent = `${m}:${s}`;
+      }
+    }
+
+    waveformEl?.addEventListener('click', (e) => {
+      const rect = waveformEl.getBoundingClientRect();
+      progress = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      renderWaveform();
+    });
+    renderWaveform();
+  </script>
+
+
+</body></html>

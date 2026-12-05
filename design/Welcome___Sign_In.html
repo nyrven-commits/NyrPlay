@@ -1,0 +1,304 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NyrPlay — Welcome / Sign In</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="599cce41b12309f5===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-purple': '#7C3AED',
+        'lavender-glow': '#A476FF',
+        'obsidian-deep': '#0B0812',
+        'success': '#22C55E',
+        'warning': '#F59E0B',
+        'light-primary': '#630ED4',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7C3AED',
+        'light-on-primary-container': '#EDE0FF',
+        'light-secondary': '#6A4FA0',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4A7FF',
+        'light-on-secondary-container': '#523787',
+        'light-tertiary': '#7D3D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A15100',
+        'light-on-tertiary-container': '#FFE0CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF7FF',
+        'light-on-background': '#1D1A24',
+        'light-surface': '#FEF7FF',
+        'light-surface-dim': '#DFD7E6',
+        'light-surface-bright': '#FEF7FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F1FF',
+        'light-surface-container': '#F3EBFA',
+        'light-surface-container-high': '#EDE5F4',
+        'light-surface-container-highest': '#E8DFEE',
+        'light-on-surface': '#1D1A24',
+        'light-surface-variant': '#E9DEF4',
+        'light-on-surface-variant': '#4A4455',
+        'light-outline': '#7B7487',
+        'light-outline-variant': '#CCC3D8',
+        'light-inverse-surface': '#332F39',
+        'light-inverse-on-surface': '#F6EEFC',
+        'light-inverse-primary': '#D2BBFF',
+        'dark-primary': '#D2BBFF',
+        'dark-on-primary': '#3F008E',
+        'dark-primary-container': '#7C3AED',
+        'dark-on-primary-container': '#EDE0FF',
+        'dark-secondary': '#D2BBFF',
+        'dark-on-secondary': '#3B1E6F',
+        'dark-secondary-container': '#523787',
+        'dark-on-secondary-container': '#C3A6FF',
+        'dark-tertiary': '#FFB784',
+        'dark-on-tertiary': '#4F2500',
+        'dark-tertiary-container': '#A15100',
+        'dark-on-tertiary-container': '#FFE0CD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#15121B',
+        'dark-on-background': '#E8DFEE',
+        'dark-surface': '#15121B',
+        'dark-surface-dim': '#15121B',
+        'dark-surface-bright': '#3C3742',
+        'dark-surface-container-lowest': '#100D16',
+        'dark-surface-container-low': '#1D1A24',
+        'dark-surface-container': '#221E28',
+        'dark-surface-container-high': '#2C2833',
+        'dark-surface-container-highest': '#37333E',
+        'dark-on-surface': '#E8DFEE',
+        'dark-surface-variant': '#4A4455',
+        'dark-on-surface-variant': '#CCC3D8',
+        'dark-outline': '#958DA1',
+        'dark-outline-variant': '#4A4455',
+        'dark-inverse-surface': '#E8DFEE',
+        'dark-inverse-on-surface': '#332F39',
+        'dark-inverse-primary': '#732EE4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '28px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Afacad Flux"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'instant-feedback': '120ms',
+        'micro-interaction': '180ms',
+        'page-transition': '220ms',
+        'panel-slide': '280ms',
+        'shared-element': '360ms',
+      },
+      transitionDelay: {
+        'instant-feedback': '0ms',
+        'micro-interaction': '0ms',
+        'page-transition': '0ms',
+        'panel-slide': '0ms',
+        'shared-element': '0ms',
+      },
+      transitionTimingFunction: {
+        'instant-feedback': 'ease-out',
+        'micro-interaction': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'page-transition': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'panel-slide': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'shared-element': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes liquidDriftA {
+      0%, 100% { transform: translate(0px, 0px) scale(1); }
+      50% { transform: translate(24px, -18px) scale(1.06); }
+    }
+    @keyframes liquidDriftB {
+      0%, 100% { transform: translate(0px, 0px) scale(1); }
+      50% { transform: translate(-20px, 22px) scale(1.05); }
+    }
+    .ambient-a { animation: liquidDriftA 18s ease-in-out infinite; }
+    .ambient-b { animation: liquidDriftB 22s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-a, .ambient-b { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-obsidian-deep text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+
+  <div class="relative min-h-screen w-full flex flex-col justify-between overflow-hidden bg-obsidian-deep">
+    <!-- Adaptive Liquid Background (5-layer artwork diffusion + flowing light + grain) -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrAmNSXn_IqlWDWxZ7QZNG2Yju0TuXu2lauXuPMywWgKBHI7brUbAarAZhi-iyEEdk6iqFE3Vg9ParoAJ7mnqk_Tlz3xoWbBHYK9QN1zVcaipFVJLe1Wx9qsaHz4WzUW7MN7lOLPJ06-swH_Oa_gzedXTjNczsGw-IlEoAgdpHdh5SvBSCm5UGTrwBMeg9Y1-BwkXkbSNanWMh0Dwxd4UjIYdMrgqNqLo3o-WG4TcEPLsKlZByvLTAFFVq2W4-U3" alt class="w-full h-full object-cover opacity-30 blur-3xl scale-125" data-stitch-original-src="a4788965e3d9ccfb===../../images/album_lost_in_dreams.jpg">
+      <div class="absolute inset-0 bg-gradient-to-br from-obsidian-deep/80 via-dark-surface/65 to-obsidian-deep/85"></div>
+      <div class="ambient-a absolute -top-24 -left-24 w-96 h-96 rounded-full bg-electric-purple/45 blur-3xl"></div>
+      <div class="ambient-b absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-lavender-glow/25 blur-3xl"></div>
+      <div class="absolute top-1/3 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-dark-secondary-container/35 blur-3xl"></div>
+      <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(rgba(232,223,238,0.18) 1px, transparent 0); background-size: 24px 24px;"></div>
+    </div>
+
+    <!-- Windows Titlebar Chrome -->
+    <header class="relative z-10 flex items-center justify-between px-gutter-md py-2.5 border-b border-white/10 bg-dark-surface-container-lowest/45 backdrop-blur-xl backdrop-saturate-150">
+      <div class="flex items-center gap-gutter-sm">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD55cyMY-71Xr6u0PlDQMt_TEeNMGG5PNU8JzAMwxfVpDkqd3-rSAk9LsLUQt1F_VHRG_fTf-ekNlsybeEbTH4MtdHabCeRqFO8GT-_KSyn5j8nxx-yoky8XEVEWK768VuCxVFzKrMftuT42lDAdCD0-abm9F55bd0jiq9Bvxc9ikhGpPwMV-2GiH63FlOOdjfPPfQf51bzJg4MlfVxKVZiR13YvYW2kARhPfT_YBdyKr9ZL7E8dUKbFy8" alt="NyrPlay logo" class="w-5 h-5 object-contain" data-stitch-original-src="2bb12bb2cc72ed0b===../../uploads/logo-n-futuristik-dengan-ikon-putar-b537ac.png">
+        <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">NyrPlay</span>
+      </div>
+      <div class="flex items-center gap-1" aria-label="Window controls">
+        <button type="button" aria-label="Minimize" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high transition-colors duration-instant-feedback">
+          <span class="material-symbols-outlined text-title-md">remove</span>
+        </button>
+        <button type="button" aria-label="Close" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-error-container hover:text-dark-on-error-container transition-colors duration-instant-feedback">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Centered Authentication Card (~480x680 compact desktop window) -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-gutter-xl py-gutter-lg">
+      <div class="w-full max-w-md flex flex-col gap-gutter-lg">
+        <!-- Brand Identity -->
+        <div class="flex flex-col items-center text-center gap-gutter-sm">
+          <div class="w-16 h-16 rounded-xl bg-dark-surface-container-lowest/50 border border-white/15 backdrop-blur-2xl backdrop-saturate-150 flex items-center justify-center shadow-lg" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.18), 0 16px 32px -8px rgba(0,0,0,0.6);">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD55cyMY-71Xr6u0PlDQMt_TEeNMGG5PNU8JzAMwxfVpDkqd3-rSAk9LsLUQt1F_VHRG_fTf-ekNlsybeEbTH4MtdHabCeRqFO8GT-_KSyn5j8nxx-yoky8XEVEWK768VuCxVFzKrMftuT42lDAdCD0-abm9F55bd0jiq9Bvxc9ikhGpPwMV-2GiH63FlOOdjfPPfQf51bzJg4MlfVxKVZiR13YvYW2kARhPfT_YBdyKr9ZL7E8dUKbFy8" alt="NyrPlay logo" class="w-10 h-10 object-contain" data-stitch-original-src="2bb12bb2cc72ed0b===../../uploads/logo-n-futuristik-dengan-ikon-putar-b537ac.png">
+          </div>
+          <div class="flex flex-col gap-1">
+            <p class="font-label text-label-md text-dark-primary" data-design-text-token="label-md">Your Music. Your Atmosphere. Your Control.</p>
+            <h1 class="font-headline text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Welcome Back</h1>
+            <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Sign in to continue your music experience.</p>
+          </div>
+        </div>
+
+        <!-- Sign In Form -->
+        <form id="signin-form" class="flex flex-col gap-gutter-md bg-dark-surface-container-lowest/50 backdrop-blur-2xl backdrop-saturate-150 border border-white/15 rounded-xl p-gutter-lg" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.18), inset 0 -1px 0 0 rgba(255,255,255,0.04), 0 24px 48px -12px rgba(0,0,0,0.7);">
+          <!-- COMPONENT: input-field-icon -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Email Address</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3 z-10 text-dark-primary text-title-md pointer-events-none" aria-hidden="true">mail</span>
+              <input type="email" value="alex.rivera@nyrven.dev" placeholder="you@nyrven.dev" inputmode="email" required class="w-full pl-10 pr-gutter-md py-2.5 rounded-md bg-dark-surface-container-low/80 border border-white/15 text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none transition-colors duration-instant-feedback">
+            </div>
+          </label>
+
+          <!-- Password Field -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Password</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3 z-10 text-dark-primary text-title-md pointer-events-none" aria-hidden="true">lock</span>
+              <input id="password-input" type="password" value="••••••••••••" placeholder="Enter your password" required class="w-full pl-10 pr-10 py-2.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none transition-colors duration-instant-feedback">
+              <button id="toggle-password" type="button" aria-label="Toggle password visibility" class="absolute right-2.5 p-1 rounded text-dark-outline hover:text-dark-on-surface transition-colors duration-instant-feedback">
+                <span id="eye-icon" class="material-symbols-outlined text-title-md">visibility_off</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Remember Me & Forgot Password -->
+          <div class="flex items-center justify-between">
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" checked class="w-4 h-4 rounded-sm bg-dark-surface-container-low border-dark-outline-variant text-dark-primary-container focus:ring-dark-primary">
+              <span class="font-body text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Remember me</span>
+            </label>
+            <a href="#forgot-password" class="font-label text-label-md text-dark-primary hover:underline" data-design-text-token="label-md">Forgot password?</a>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg hover:brightness-110 active:scale-95 transition-transform duration-instant-feedback ease-instant-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+            <span data-design-text-token="label-lg">Sign In</span>
+          </button>
+
+          <!-- Divider -->
+          <div class="flex items-center gap-gutter-sm my-1">
+            <div class="h-px flex-1 bg-dark-outline-variant/40"></div>
+            <span class="font-label text-label-md text-dark-outline" data-design-text-token="label-md">or continue with</span>
+            <div class="h-px flex-1 bg-dark-outline-variant/40"></div>
+          </div>
+
+          <!-- Social Sign-In Options -->
+          <div class="grid grid-cols-3 gap-gutter-sm">
+            <button type="button" aria-label="Continue with Google" class="py-2 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright flex items-center justify-center gap-1.5 font-label text-label-md transition-colors duration-instant-feedback">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#E8DFEE" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"></path></svg>
+              <span>Google</span>
+            </button>
+            <button type="button" aria-label="Continue with GitHub" class="py-2 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright flex items-center justify-center gap-1.5 font-label text-label-md transition-colors duration-instant-feedback">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#E8DFEE" d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"></path></svg>
+              <span>GitHub</span>
+            </button>
+            <button type="button" aria-label="Continue with Apple" class="py-2 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright flex items-center justify-center gap-1.5 font-label text-label-md transition-colors duration-instant-feedback">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#E8DFEE" d="M17.05 20.28c-.98.95-2.05.8-3.08.35c-1.09-.46-2.09-.48-3.24 0c-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8c1.18-.24 2.31-.93 3.57-.84c1.51.12 2.65.72 3.4 1.8c-3.12 1.87-2.38 5.98.48 7.13c-.57 1.5-1.31 2.99-2.54 4.09l.01-.01ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25c.29 2.58-2.34 4.5-3.74 4.25Z"></path></svg>
+              <span>Apple</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Create Account Link -->
+        <p class="text-center font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+          Don&#39;t have an account?
+          <a href="#create-account" class="font-label text-label-lg text-dark-primary hover:underline ml-1" data-design-text-token="label-lg">Create Account</a>
+        </p>
+      </div>
+    </main>
+
+    <!-- Footer Metadata -->
+    <footer class="relative z-10 px-gutter-md py-3 flex items-center justify-between text-dark-on-surface-variant">
+      <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Nyrven Desktop v2.4.0</span>
+      <span class="font-label text-label-md" data-design-text-token="label-md">Offline-ready session</span>
+    </footer>
+  </div>
+
+  <script>
+    const pwdInput = document.getElementById('password-input');
+    const toggleBtn = document.getElementById('toggle-password');
+    const eyeIcon = document.getElementById('eye-icon');
+    toggleBtn?.addEventListener('click', () => {
+      const isHidden = pwdInput.type === 'password';
+      pwdInput.type = isHidden ? 'text' : 'password';
+      eyeIcon.textContent = isHidden ? 'visibility' : 'visibility_off';
+    });
+  </script>
+
+
+</body></html>

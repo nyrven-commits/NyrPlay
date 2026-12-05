@@ -1,0 +1,26 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="nyr-bg" x1="40" y1="32" x2="472" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8B5CF6"/>
+      <stop offset="0.55" stop-color="#6D28D9"/>
+      <stop offset="1" stop-color="#2E1065"/>
+    </linearGradient>
+    <linearGradient id="nyr-glow" x1="120" y1="100" x2="400" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5F3FF"/>
+      <stop offset="1" stop-color="#C4B5FD"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#nyr-bg)"/>
+  <circle cx="392" cy="122" r="150" fill="#FFFFFF" fill-opacity="0.10"/>
+  <circle cx="96" cy="432" r="190" fill="#0B0714" fill-opacity="0.22"/>
+  <path d="M168 352V160L344 352V160" stroke="url(#nyr-glow)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M120 386H392" stroke="#F5F3FF" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+  <g stroke="#C4B5FD" stroke-width="9" stroke-linecap="round">
+    <path d="M146 218V246"/>
+    <path d="M170 202V262"/>
+    <path d="M194 230V250"/>
+    <path d="M338 230V250"/>
+    <path d="M362 202V262"/>
+    <path d="M386 218V246"/>
+  </g>
+</svg>
