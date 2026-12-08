@@ -16,6 +16,8 @@ interface GlassSelectProps {
   label?: string;
   placeholder?: string;
   className?: string;
+  placement?: 'bottom' | 'top';
+  accentBorderClass?: string;
 }
 
 export const GlassSelect: React.FC<GlassSelectProps> = ({
@@ -25,6 +27,8 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
   label,
   placeholder = 'Select option...',
   className = '',
+  placement = 'bottom',
+  accentBorderClass,
 }) => {
   const id = useId();
   const popoverId = `glass-select-${id}`;
@@ -63,7 +67,7 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
         onClick={() => setActivePopoverId(open ? null : popoverId)}
         className={`w-full px-3.5 py-2.5 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/80 border flex items-center justify-between gap-2 text-left transition-all ${
           open
-            ? 'border-dark-primary ring-2 ring-dark-primary/25'
+            ? accentBorderClass || 'border-dark-primary ring-2 ring-dark-primary/25'
             : 'border-black/10 dark:border-white/15 hover:border-dark-primary/60'
         }`}
       >
@@ -90,11 +94,13 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
         {open && (
           <motion.div
             role="listbox"
-            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            initial={{ opacity: 0, y: placement === 'top' ? 6 : -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            exit={{ opacity: 0, y: placement === 'top' ? 6 : -6, scale: 0.97 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute top-full left-0 right-0 mt-2 z-50 p-1.5 rounded-xl liquid-glass border border-black/15 dark:border-white/20 shadow-2xl max-h-64 overflow-y-auto flex flex-col gap-1"
+            className={`absolute left-0 right-0 z-50 p-1.5 rounded-xl liquid-glass border border-black/15 dark:border-white/20 shadow-2xl max-h-64 overflow-y-auto flex flex-col gap-1 ${
+              placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
+            }`}
           >
             {normalized.map((opt) => {
               const isSelected = opt.value === value;

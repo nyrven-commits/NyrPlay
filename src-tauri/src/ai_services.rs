@@ -1,4 +1,3 @@
-use base64::{Engine as _, engine::general_purpose};
 use image::ImageFormat;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -6,26 +5,21 @@ use serde::{Deserialize, Serialize};
 /// Configuration for AI services loaded from environment
 #[derive(Debug, Clone)]
 pub struct AIServiceConfig {
-    pub gemini_api_key: String,
-    pub imagekit_public_key: String,
+    pub worker_url: String,
     pub imagekit_private_key: String,
     pub imagekit_url_endpoint: String,
 }
 
 impl AIServiceConfig {
     pub fn from_env() -> Result<Self, String> {
-        let gemini_api_key = std::env::var("GEMINI_API_KEY")
-            .map_err(|_| "GEMINI_API_KEY not set in environment".to_string())?;
-        let imagekit_public_key = std::env::var("IMAGEKIT_PUBLIC_KEY")
-            .map_err(|_| "IMAGEKIT_PUBLIC_KEY not set in environment".to_string())?;
+        let worker_url = std::env::var("NYRPLAY_AI_WORKER_URL").unwrap_or_default();
         let imagekit_private_key = std::env::var("IMAGEKIT_PRIVATE_KEY")
             .map_err(|_| "IMAGEKIT_PRIVATE_KEY not set in environment".to_string())?;
         let imagekit_url_endpoint = std::env::var("IMAGEKIT_URL_ENDPOINT")
             .map_err(|_| "IMAGEKIT_URL_ENDPOINT not set in environment".to_string())?;
 
         Ok(Self {
-            gemini_api_key,
-            imagekit_public_key,
+            worker_url,
             imagekit_private_key,
             imagekit_url_endpoint,
         })
@@ -41,6 +35,7 @@ pub enum TrackCategory {
     Speedrun,
     TrendingTikTok,
     Other,
+    Uncertain,
 }
 
 impl TrackCategory {
@@ -51,8 +46,14 @@ impl TrackCategory {
             TrackCategory::Speedrun => "speedrun",
             TrackCategory::TrendingTikTok => "trending_tiktok",
             TrackCategory::Other => "other",
+            TrackCategory::Uncertain => "uncertain",
         }
     }
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkerClassifyResponse {
+    category: TrackCategory,
 }
 
 /// Request for track classification
@@ -110,50 +111,40 @@ pub async fn classify_track(
     artist: &str,
     album: Option<&str>,
     duration_sec: Option<u32>,
+    id_token: Option<&str>,
 ) -> Result<TrackCategory, String> {
-    let prompt = build_classification_prompt(title, artist, album, duration_sec);
+    let worker_url = config.worker_url.trim().trim_end_matches('/');
+    if worker_url.is_empty() {
+        return Err("NYRPLAY_AI_WORKER_URL not configured".to_string());
+    }
+    let token = id_token.unwrap_or("").trim();
+    if token.is_empty() {
+        return Err("Firebase ID token required for Cloudflare Worker".to_string());
+    }
 
-    let request = GeminiClassifyRequest {
-        contents: vec![GeminiContent {
-            parts: vec![GeminiPart { text: prompt }],
-        }],
-        generation_config: GeminiGenerationConfig {
-            temperature: 0.1,
-            max_output_tokens: 50,
-            response_mime_type: "application/json".to_string(),
-        },
-    };
-
-    let url = format!(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={}",
-        config.gemini_api_key
-    );
+    let request = serde_json::json!({
+        "title": title,
+        "artist": artist,
+        "album": album,
+        "durationSec": duration_sec,
+    });
 
     let response = client
-        .post(&url)
+        .post(format!("{worker_url}/v1/ai/classify"))
+        .header("Authorization", format!("Bearer {token}"))
         .json(&request)
         .send()
         .await
-        .map_err(|e| format!("Gemini API request failed: {}", e))?;
+        .map_err(|_| "Cloudflare Worker request failed".to_string())?;
 
     if !response.status().is_success() {
-        let error_text = response.text().await.unwrap_or_default();
-        return Err(format!("Gemini API error: {}", error_text));
+        return Err(format!("Cloudflare Worker returned HTTP {}", response.status()));
     }
 
-    let gemini_response: GeminiResponse = response
-        .json()
+    response.json::<WorkerClassifyResponse>()
         .await
-        .map_err(|e| format!("Failed to parse Gemini response: {}", e))?;
-
-    let text = gemini_response
-        .candidates
-        .first()
-        .and_then(|c| c.content.parts.first())
-        .map(|p| p.text.trim())
-        .ok_or("Empty response from Gemini")?;
-
-    parse_classification_response(text)
+        .map(|value| value.category)
+        .map_err(|_| "Failed to parse Cloudflare Worker response".to_string())
 }
 
 fn build_classification_prompt(
@@ -243,72 +234,73 @@ pub async fn get_recommendations(
     favorite_artists: &[String],
     recent_plays: &[String],
     limit: usize,
+    id_token: Option<&str>,
 ) -> Result<Vec<RecommendationResult>, String> {
-    let prompt = build_recommendation_prompt(
-        user_tracks,
-        favorite_genres,
-        favorite_artists,
-        recent_plays,
-        limit,
-    );
+    let worker_url = config.worker_url.trim().trim_end_matches('/');
+    if worker_url.is_empty() {
+        return Err("NYRPLAY_AI_WORKER_URL not configured".to_string());
+    }
+    let token = id_token.unwrap_or("").trim();
+    if token.is_empty() {
+        return Err("Firebase ID token required for Cloudflare Worker".to_string());
+    }
 
-    let request = GeminiRecommendRequest {
-        contents: vec![GeminiContent {
-            parts: vec![GeminiPart { text: prompt }],
-        }],
-        generation_config: GeminiGenerationConfig {
-            temperature: 0.7,
-            max_output_tokens: 1000,
-            response_mime_type: "application/json".to_string(),
-        },
-    };
-
-    let url = format!(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={}",
-        config.gemini_api_key
-    );
+    let request = serde_json::json!({
+        "userTracks": user_tracks,
+        "candidates": user_tracks,
+        "favoriteGenres": favorite_genres,
+        "favoriteArtists": favorite_artists,
+        "recentPlays": recent_plays,
+        "limit": limit.min(50).max(1),
+    });
 
     let response = client
-        .post(&url)
+        .post(format!("{worker_url}/v1/ai/recommendation-assist"))
+        .header("Authorization", format!("Bearer {token}"))
         .json(&request)
         .send()
         .await
-        .map_err(|e| format!("Gemini API request failed: {}", e))?;
+        .map_err(|_| "Cloudflare Worker request failed".to_string())?;
 
     if !response.status().is_success() {
-        let error_text = response.text().await.unwrap_or_default();
-        return Err(format!("Gemini API error: {}", error_text));
+        return Err(format!("Cloudflare Worker returned HTTP {}", response.status()));
     }
 
-    let gemini_response: GeminiRecommendResponse = response
-        .json()
+    response.json::<WorkerRecommendationResponse>()
         .await
-        .map_err(|e| format!("Failed to parse Gemini response: {}", e))?;
-
-    let text = gemini_response
-        .candidates
-        .first()
-        .and_then(|c| c.content.parts.first())
-        .map(|p| p.text.trim())
-        .ok_or("Empty response from Gemini")?;
-
-    parse_recommendation_response(text)
+        .map(|value| value.recommendations)
+        .map_err(|_| "Failed to parse Cloudflare Worker response".to_string())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UserTrackSummary {
+    #[serde(default, alias = "trackId", alias = "id")]
+    pub track_id: String,
     pub title: String,
     pub artist: String,
+    #[serde(default)]
     pub genre: String,
+    #[serde(default)]
     pub plays: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RecommendationResult {
+    #[serde(default, alias = "trackId", alias = "id")]
+    pub track_id: String,
     pub title: String,
     pub artist: String,
     pub reason: String,
     pub confidence: f32,
+    #[serde(default, alias = "musicType")]
+    pub music_type: Option<String>,
+    #[serde(default, alias = "trendStatus")]
+    pub trend_status: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkerRecommendationResponse {
+    recommendations: Vec<RecommendationResult>,
 }
 
 fn build_recommendation_prompt(
@@ -380,16 +372,18 @@ fn parse_recommendation_response(text: &str) -> Result<Vec<RecommendationResult>
 /// ImageKit service for profile photo management
 pub mod imagekit {
     use super::*;
-    use uuid::Uuid;
 
-    const PROFILE_FOLDER: &str = "NyrPlay/Photo_Profile";
+    const PROFILE_FOLDER: &str = "/NyrPlay/Photo_Profile";
     const COMPRESSION_QUALITY: u8 = 80;
 
     #[derive(Debug, Serialize, Deserialize)]
     pub struct UploadResponse {
+        // ImageKit returns camelCase; the frontend consumes snake_case.
+        #[serde(alias = "fileId")]
         pub file_id: String,
         pub name: String,
         pub url: String,
+        #[serde(alias = "thumbnailUrl")]
         pub thumbnail_url: String,
         pub height: u32,
         pub width: u32,
@@ -401,8 +395,8 @@ pub mod imagekit {
         pub message: String,
     }
 
-    /// Compress image to 80% quality
-    fn compress_image(image_data: &[u8]) -> Result<Vec<u8>, String> {
+    /// Compress image and return (bytes, file_extension, mime_type).
+    fn compress_image(image_data: &[u8]) -> Result<(Vec<u8>, &'static str, &'static str), String> {
         let img = image::load_from_memory(image_data)
             .map_err(|e| format!("Failed to load image: {}", e))?;
 
@@ -410,32 +404,26 @@ pub mod imagekit {
         img.write_to(&mut std::io::Cursor::new(&mut output), ImageFormat::WebP)
             .map_err(|e| format!("Failed to compress image: {}", e))?;
 
-        // Further compress to target quality using JPEG if WebP is too large
+        // Further compress using JPEG if WebP is too large
         if output.len() > 500_000 {
             let mut jpeg_output = Vec::new();
             img.write_to(&mut std::io::Cursor::new(&mut jpeg_output), ImageFormat::Jpeg)
                 .map_err(|e| format!("Failed to compress to JPEG: {}", e))?;
-            Ok(jpeg_output)
+            Ok((jpeg_output, "jpg", "image/jpeg"))
         } else {
-            Ok(output)
+            Ok((output, "webp", "image/webp"))
         }
     }
 
-    /// Generate authentication signature for ImageKit
-    fn generate_signature(private_key: &str, token: &str, expire: i64) -> String {
-        use hmac::{Hmac, Mac};
-        use sha1::Sha1;
-        type HmacSha1 = Hmac<Sha1>;
-
-        let mut mac = HmacSha1::new_from_slice(private_key.as_bytes())
-            .expect("HMAC can take key of any size");
-        let data = format!("{}{}", token, expire);
-        mac.update(data.as_bytes());
-        let result = mac.finalize();
-        general_purpose::STANDARD.encode(result.into_bytes())
+    fn is_valid_file_id(file_id: &str) -> bool {
+        let len = file_id.len();
+        (6..=128).contains(&len)
+            && file_id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
     }
 
-    /// Upload profile photo for a user
+    /// Upload profile photo for a user (overwrites in-place and deletes old file after success)
     pub async fn upload_profile_photo(
         config: &AIServiceConfig,
         client: &Client,
@@ -443,41 +431,32 @@ pub mod imagekit {
         image_data: &[u8],
         old_file_id: Option<&str>,
     ) -> Result<UploadResponse, String> {
-        // Delete old photo if exists
-        if let Some(file_id) = old_file_id {
-            let _ = delete_file(config, client, file_id).await;
-        }
+        let (compressed, ext, mime) = compress_image(image_data)?;
 
-        // Compress image
-        let compressed = compress_image(image_data)?;
-
-        // Prepare upload
-        let token = Uuid::new_v4().to_string();
-        let expire = (chrono::Utc::now().timestamp() + 3600) as i64; // 1 hour
-        let signature = generate_signature(&config.imagekit_private_key, &token, expire);
-
-        let filename = format!("{}.webp", username);
+        let filename = format!("{username}.{ext}");
         let folder = PROFILE_FOLDER;
 
         let form = reqwest::multipart::Form::new()
             .text("fileName", filename.clone())
             .text("folder", folder.to_string())
-            .text("publicKey", config.imagekit_public_key.clone())
-            .text("signature", signature)
-            .text("expire", expire.to_string())
-            .text("token", token)
+            .text("useUniqueFileName", "false")
+            .text("overwriteFile", "true")
             .part(
                 "file",
                 reqwest::multipart::Part::bytes(compressed)
                     .file_name(filename)
-                    .mime_str("image/webp")
+                    .mime_str(mime)
                     .map_err(|e| format!("Invalid MIME type: {}", e))?,
             );
 
-        let url = format!("{}/api/v1/files/upload", config.imagekit_url_endpoint);
+        // IMAGEKIT_URL_ENDPOINT is the media delivery base (e.g.
+        // https://ik.imagekit.io/<id>), not the API host. Uploads must go to
+        // the fixed upload host or ImageKit's CDN rejects the request.
+        let url = "https://upload.imagekit.io/api/v1/files/upload".to_string();
 
         let response = client
             .post(&url)
+            .basic_auth(&config.imagekit_private_key, Some(""))
             .multipart(form)
             .send()
             .await
@@ -493,6 +472,12 @@ pub mod imagekit {
             .await
             .map_err(|e| format!("Failed to parse ImageKit response: {}", e))?;
 
+        if let Some(old_id) = old_file_id.map(str::trim).filter(|id| !id.is_empty()) {
+            if old_id != upload_response.file_id && is_valid_file_id(old_id) {
+                let _ = delete_file(config, client, old_id).await;
+            }
+        }
+
         Ok(upload_response)
     }
 
@@ -502,7 +487,11 @@ pub mod imagekit {
         client: &Client,
         file_id: &str,
     ) -> Result<(), String> {
-        let url = format!("{}/api/v1/files/{}", config.imagekit_url_endpoint, file_id);
+        let clean_id = file_id.trim();
+        if !is_valid_file_id(clean_id) {
+            return Err("Invalid ImageKit fileId".to_string());
+        }
+        let url = format!("https://api.imagekit.io/v1/files/{clean_id}");
 
         let response = client
             .delete(&url)
@@ -525,7 +514,7 @@ pub mod imagekit {
         client: &Client,
         file_id: &str,
     ) -> Result<UploadResponse, String> {
-        let url = format!("{}/api/v1/files/{}", config.imagekit_url_endpoint, file_id);
+        let url = format!("https://api.imagekit.io/v1/files/{}", file_id);
 
         let response = client
             .get(&url)
@@ -565,22 +554,13 @@ pub mod username {
         }
 
         pub fn claim(&self, username: &str) -> Result<(), String> {
-            let normalized = username.trim().to_lowercase();
-            if normalized.is_empty() {
-                return Err("Username cannot be empty".to_string());
-            }
-            if normalized.len() > 30 {
-                return Err("Username too long (max 30 characters)".to_string());
-            }
-            if !normalized.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-') {
-                return Err("Username can only contain letters, numbers, underscore, and hyphen".to_string());
-            }
+            let normalized = normalize(username)?;
 
             let mut used = self.used.lock().map_err(|_| "Lock poisoned".to_string())?;
             if used.contains(&normalized) {
                 return Err("Username already taken".to_string());
             }
-            used.insert(normalized.clone());
+            used.insert(normalized);
             Ok(())
         }
 
@@ -599,6 +579,27 @@ pub mod username {
                 false
             }
         }
+    }
+
+    /// Normalize and validate a username without reserving it. Used when the
+    /// username is only an input (for example, the avatar file name).
+    pub fn normalize(username: &str) -> Result<String, String> {
+        let normalized = username.trim().to_lowercase();
+        if normalized.is_empty() {
+            return Err("Username cannot be empty".to_string());
+        }
+        if normalized.len() > 30 {
+            return Err("Username too long (max 30 characters)".to_string());
+        }
+        if !normalized
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
+        {
+            return Err(
+                "Username can only contain letters, numbers, underscore, and hyphen".to_string(),
+            );
+        }
+        Ok(normalized)
     }
 
     impl Default for UsernameRegistry {

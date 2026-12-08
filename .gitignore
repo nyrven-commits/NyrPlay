@@ -1,62 +1,69 @@
-
 # Dependencies
 node_modules/
 .venv/
+venv/
 
-# Build outputs
+# Build & bundler outputs
 build/
 dist/
 coverage/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
-# Environment variables
-.env*
-!.env.example
-
-# Tauri / Rust
+.vite/
 src-tauri/target/
 src-tauri/gen/
+backend/build/
+backend/dist/
+*.spec
 
-# Backend resources
+# Packaged backend binaries (keep README placeholder)
 src-tauri/resources/backend/*
 !src-tauri/resources/backend/README.txt
 
-# Local databases
+# Environment variables & secrets
+.env
+.env.*
+.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+cloud/nyrplay-ai/wrangler.jsonc
+scripts/google-otp/Code.gs
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Cloud & Firebase caches / debug logs
+.wrangler/
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+database-debug.log*
+ui-debug.log*
+
+# Local databases & downloaded AI model artifacts
 *.sqlite
 *.sqlite3
 *.db
 *.db-wal
 *.db-shm
+*.onnx
+*.pth
+*.ckpt
 
-# Local editor settings
-.vscode/
-.idea/
-
-# Python
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.venv/
-venv/
-
-# Python cache
+# Python caches
 __pycache__/
 *.py[cod]
 *$py.class
-
-# Python environments
-.venv/
-venv/
-
-# Python test/cache
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Local IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

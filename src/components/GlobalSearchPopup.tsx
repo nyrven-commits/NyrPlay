@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useNyrPlay } from '../context/NyrPlayContext';
 import { api } from '../lib/api';
-import { LiquidImage } from './Shimmer';
+import { PlaylistCoverArtwork } from './PlaylistCoverArtwork';
+import { LiquidImage, ShimmerRow } from './Shimmer';
+import { CATEGORY_FILTER_OPTIONS } from './SpotifySearchBar';
 import type { Track, ArtistSummary, AlbumSummary, SearchResponse } from '../types/nyrplay';
 
 const SEARCH_TABS = ['All', 'Songs', 'Artists', 'Albums', 'Playlists'] as const;
@@ -13,15 +15,19 @@ interface SkeletonTrack {
 
 export const GlobalSearchPopup: React.FC = () => {
   const {
+    activeView,
     globalSearchQuery,
     setGlobalSearchQuery,
+    searchCategory,
+    setSearchCategory,
     navigate,
     setActiveModal,
     setCommandPaletteOpen,
-    registerTracks,
+    registerCatalogTracks,
     playTrackEntity,
     playPlaylist,
     addToQueue,
+    playNextTrack,
     pushToast,
     appearance,
   } = useNyrPlay();
@@ -34,6 +40,7 @@ export const GlobalSearchPopup: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const sequenceRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   const query = globalSearchQuery.trim();
 
   // Listen for global search open event
@@ -44,6 +51,16 @@ export const GlobalSearchPopup: React.FC = () => {
     window.addEventListener('nyrplay:global-search-open', handleOpenSearch);
     return () => window.removeEventListener('nyrplay:global-search-open', handleOpenSearch);
   }, []);
+
+  // Automatically close and clear popup state when navigating to another page
+  useEffect(() => {
+    abortRef.current?.abort();
+    setIsOpen(false);
+    setSearching(false);
+    setResults(null);
+    setSearchError('');
+    setSelectedIndex(0);
+  }, [activeView]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -100,37 +117,57 @@ export const GlobalSearchPopup: React.FC = () => {
     setSearchError('');
   };
 
-  const runSearch = useCallback(async (value: string, expand: boolean) => {
-    const seq = ++sequenceRef.current;
-    setSearching(true);
-    setSearchError('');
-    try {
-      const response = await api.search(value, { limit: 50, expand });
-      if (seq !== sequenceRef.current) return;
-      setResults(response);
-      registerTracks(response.tracks);
-    } catch (error) {
-      if (seq !== sequenceRef.current) return;
-      setSearchError(error instanceof Error ? error.message : 'Search failed. Please try again.');
-    } finally {
-      if (seq === sequenceRef.current) setSearching(false);
-    }
-  }, [registerTracks]);
+  const runSearch = useCallback(
+    async (value: string, category = searchCategory) => {
+      const seq = ++sequenceRef.current;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setSearching(true);
+      setSearchError('');
+      try {
+        const response = await api.search(value, {
+          limit: 40,
+          expand: false,
+          category,
+          signal: controller.signal,
+        });
+        if (seq !== sequenceRef.current) return;
+        setResults(response);
+        registerCatalogTracks(response.tracks);
+      } catch (error) {
+        if (seq !== sequenceRef.current) return;
+        if ((error as { code?: string })?.code === 'aborted') return;
+        setSearchError(error instanceof Error ? error.message : 'Pencarian gagal dijalankan.');
+      } finally {
+        if (seq === sequenceRef.current) setSearching(false);
+      }
+    },
+    [registerCatalogTracks, searchCategory]
+  );
 
-  // Debounced live search
+  // Debounced live search: immediately clear stale results and show shimmer
   useEffect(() => {
     if (!query) {
+      abortRef.current?.abort();
       setResults(null);
       setSearchError('');
       setSearching(false);
       return;
     }
+    abortRef.current?.abort();
+    setResults(null);
+    setSearchError('');
+    setSearching(true);
     setSelectedIndex(0);
     const timer = window.setTimeout(() => {
-      runSearch(query, true).catch(() => {});
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [query, runSearch]);
+      runSearch(query, searchCategory).catch(() => {});
+    }, 320);
+    return () => {
+      window.clearTimeout(timer);
+      abortRef.current?.abort();
+    };
+  }, [query, searchCategory, runSearch]);
 
   const handleSelection = () => {
     if (activeTab === 'Songs' && results?.tracks?.[selectedIndex]) {
@@ -171,8 +208,7 @@ export const GlobalSearchPopup: React.FC = () => {
         pushToast('Added to Queue', track.title, 'info');
         break;
       case 'next':
-        // Play next logic would go here
-        pushToast('Play Next', track.title, 'info');
+        playNextTrack(track.id);
         break;
     }
     setIsOpen(false);
@@ -248,50 +284,53 @@ export const GlobalSearchPopup: React.FC = () => {
             </div>
           </div>
 
-          {/* Tabs */}
-          <div className="flex border-b border-white/10 overflow-x-auto">
-            {SEARCH_TABS.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => { setActiveTab(tab); setSelectedIndex(0); }}
-                className={`px-4 py-2.5 font-label text-label-md whitespace-nowrap transition-colors relative flex items-center gap-2 ${
-                  activeTab === tab
-                    ? 'text-dark-primary'
-                    : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                }`}
-              >
-                {tab === 'All' && <span className="material-symbols-outlined text-title-sm">apps</span>}
-                {tab === 'Songs' && <span className="material-symbols-outlined text-title-sm">music_note</span>}
-                {tab === 'Artists' && <span className="material-symbols-outlined text-title-sm">person</span>}
-                {tab === 'Albums' && <span className="material-symbols-outlined text-title-sm">album</span>}
-                {tab === 'Playlists' && <span className="material-symbols-outlined text-title-sm">queue_music</span>}
-                {tab}
-                {activeTab !== 'All' && searching && (
-                  <span className="w-3 h-3 border-2 border-dark-primary border-t-transparent rounded-full animate-spin" />
-                )}
-              </button>
-            ))}
+          {/* Tabs + Category Filter */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2 border-b border-white/10">
+            <div className="flex overflow-x-auto">
+              {SEARCH_TABS.map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => { setActiveTab(tab); setSelectedIndex(0); }}
+                  className={`px-3.5 py-2.5 font-label text-label-md whitespace-nowrap transition-colors relative flex items-center gap-1.5 ${
+                    activeTab === tab
+                      ? 'text-dark-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  }`}
+                >
+                  {tab === 'All' && <span className="material-symbols-outlined text-title-sm">apps</span>}
+                  {tab === 'Songs' && <span className="material-symbols-outlined text-title-sm">music_note</span>}
+                  {tab === 'Artists' && <span className="material-symbols-outlined text-title-sm">person</span>}
+                  {tab === 'Albums' && <span className="material-symbols-outlined text-title-sm">album</span>}
+                  {tab === 'Playlists' && <span className="material-symbols-outlined text-title-sm">queue_music</span>}
+                  {tab}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1 py-1.5 overflow-x-auto no-scrollbar">
+              {CATEGORY_FILTER_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSearchCategory(opt.id)}
+                  className={`px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap transition-colors ${
+                    searchCategory === opt.id
+                      ? 'bg-dark-primary-container text-dark-on-primary-container'
+                      : 'bg-white/5 text-dark-on-surface-variant hover:bg-white/10'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Results */}
           <div className="max-h-[60vh] overflow-y-auto p-4">
             {searching && query && (
-              <div className="flex flex-col gap-3" role="status" aria-label="Loading search results">
+              <div className="flex flex-col divide-y divide-white/10" role="status" aria-label="Mencari musik">
                 {skeletonItems.map((item) => (
-                  <motion.div
-                    key={item.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.05 * parseInt(item.id.split('-')[1] || '0') }}
-                    className="flex items-center gap-3 p-2 rounded-xl"
-                  >
-                    <div className="w-12 h-12 rounded-lg bg-light-surface-container-highest dark:bg-dark-surface-container-highest/50 animate-pulse" />
-                    <div className="flex-1 flex flex-col gap-1.5">
-                      <div className="h-4 w-3/4 rounded bg-light-surface-container-highest dark:bg-dark-surface-container-highest/50 animate-pulse" />
-                      <div className="h-3 w-1/2 rounded bg-light-surface-container-highest dark:bg-dark-surface-container-highest/50 animate-pulse" />
-                    </div>
-                  </motion.div>
+                  <ShimmerRow key={item.id} className="py-2.5" />
                 ))}
               </div>
             )}
@@ -471,11 +510,14 @@ export const GlobalSearchPopup: React.FC = () => {
                             : 'text-light-on-surface dark:text-dark-on-surface hover:bg-black/5 dark:hover:bg-white/10'
                         }`}
                       >
-                        <LiquidImage
-                          src={playlist.cover}
+                        <PlaylistCoverArtwork
+                          playlistId={playlist.id}
+                          cover={playlist.cover}
                           alt={playlist.name}
-                          wrapperClassName="w-12 h-12 rounded-lg shrink-0 object-cover"
+                          wrapperClassName="w-12 h-12 rounded-lg shrink-0 overflow-hidden"
                           className="w-full h-full object-cover"
+                          iconSize="text-title-lg"
+                          compact
                         />
                         <div className="flex-1 min-w-0">
                           <p className="font-title text-body-md truncate">{playlist.name}</p>

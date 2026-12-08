@@ -1,24 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { AboutDeveloperSection } from '../components/AboutDeveloperSection';
 import { FixedPageHeader } from '../components/FixedPageHeader';
-import { ShimmerRow } from '../components/Shimmer';
+import { RobotEyesIcon } from '../components/RobotEyesIcon';
+import { LiquidImage, ShimmerRow } from '../components/Shimmer';
+import { SupportMeSection } from '../components/SupportMeSection';
 import { WindowHeaderControls } from '../components/WindowHeaderControls';
 import { useNyrPlay } from '../context/NyrPlayContext';
 import { EQ_PRESETS, IMAGES } from '../data/catalog';
-import { openExternal } from '../lib/desktop';
+import { LANGUAGE_OPTIONS, type TranslationKey } from '../i18n/translations';
+import { api } from '../lib/api';
 import type { SettingsTab, ThemePresetId } from '../types/nyrplay';
 
-const SETTINGS_NAV: { id: SettingsTab; label: string; icon: string }[] = [
-  { id: 'appearance', label: 'Appearance', icon: 'palette' },
-  { id: 'background', label: 'Background', icon: 'blur_on' },
-  { id: 'animation', label: 'Animation', icon: 'animation' },
-  { id: 'audio', label: 'Audio', icon: 'speaker' },
-  { id: 'equalizer', label: 'Equalizer', icon: 'equalizer' },
-  { id: 'sound-effects', label: 'Sound Effects', icon: 'graphic_eq' },
-  { id: 'lyrics', label: 'Lyrics', icon: 'lyrics' },
-  { id: 'playback', label: 'Playback', icon: 'play_circle' },
-  { id: 'library', label: 'Library', icon: 'folder' },
-  { id: 'integrations', label: 'Integrations', icon: 'hub' },
+const SETTINGS_NAV: { id: SettingsTab; labelKey: TranslationKey; icon: string }[] = [
+  { id: 'appearance', labelKey: 'settings.tab.appearance', icon: 'palette' },
+  { id: 'background', labelKey: 'settings.tab.background', icon: 'blur_on' },
+  { id: 'animation', labelKey: 'settings.tab.animation', icon: 'animation' },
+  { id: 'audio', labelKey: 'settings.tab.audio', icon: 'speaker' },
+  { id: 'equalizer', labelKey: 'settings.tab.equalizer', icon: 'equalizer' },
+  { id: 'sound-effects', labelKey: 'settings.tab.sound-effects', icon: 'graphic_eq' },
+  { id: 'lyrics', labelKey: 'settings.tab.lyrics', icon: 'lyrics' },
+  { id: 'playback', labelKey: 'settings.tab.playback', icon: 'play_circle' },
+  { id: 'library', labelKey: 'settings.tab.library', icon: 'folder' },
+  { id: 'integrations', labelKey: 'settings.tab.integrations', icon: 'hub' },
+  { id: 'language', labelKey: 'settings.tab.language', icon: 'translate' },
 ];
 
 const EQ_FREQS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
@@ -89,6 +94,8 @@ const TickStepper: React.FC<{
   signed?: boolean;
   onChange: (val: number) => void;
 }> = ({ label, value, min, max, step, decimals = 0, prefix = '', unit = '', signed = false, onChange }) => {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
   const ticks = 25;
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min)));
   const activeIndex = Math.round(pct * (ticks - 1));
@@ -99,44 +106,105 @@ const TickStepper: React.FC<{
     return `${prefix}${sign}${fixed}${unit}`;
   };
 
-  const clampStep = (delta: number) => {
-    const raw = Math.min(max, Math.max(min, value + delta));
-    const rounded = Math.round(raw * Math.pow(10, decimals)) / Math.pow(10, decimals);
+  const snapValue = (raw: number) => {
+    const clamped = Math.min(max, Math.max(min, raw));
+    const stepped = Math.round((clamped - min) / step) * step + min;
+    const rounded = Math.round(Math.min(max, Math.max(min, stepped)) * Math.pow(10, decimals)) / Math.pow(10, decimals);
     onChange(rounded);
+  };
+
+  const clampStep = (delta: number) => {
+    snapValue(value + delta);
+  };
+
+  const applyClientX = (clientX: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    snapValue(min + ratio * (max - min));
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">{label}</span>
-      <div className="flex justify-center">
-        <span className="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-dark-on-surface-variant" />
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">{label}</span>
+        <span className="font-mono text-mono-sm text-dark-primary tabular-nums">{formatNum(value)}</span>
       </div>
-      <div className="flex items-center justify-between h-5 px-1">
-        {Array.from({ length: ticks }, (_, i) => {
-          const isCenter = i === activeIndex;
-          const isMajor = i % 6 === 0;
-          return (
-            <button
-              key={i}
-              type="button"
-              aria-label={`${label} tick ${i}`}
-              onClick={() => {
-                const target = min + (i / (ticks - 1)) * (max - min);
-                const snapped = Math.round(target / step) * step;
-                onChange(Math.round(snapped * Math.pow(10, decimals)) / Math.pow(10, decimals));
-              }}
-              className={`w-[2px] rounded-full transition-all ${
-                isCenter
-                  ? 'h-4 bg-dark-primary shadow-[0_0_8px_rgba(210,187,255,0.8)]'
-                  : isMajor
-                    ? 'h-3 bg-light-on-surface/40 dark:bg-dark-on-surface/50'
-                    : 'h-2 bg-light-on-surface/20 dark:bg-dark-on-surface/25'
-              }`}
-            />
-          );
-        })}
+
+      {/* Gesture-enabled interactive track: drag, click, horizontal/vertical wheel scroll, or arrow keys */}
+      <div
+        ref={trackRef}
+        role="slider"
+        tabIndex={0}
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        onPointerDown={(e) => {
+          draggingRef.current = true;
+          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+          applyClientX(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          if (draggingRef.current) applyClientX(e.clientX);
+        }}
+        onPointerUp={() => {
+          draggingRef.current = false;
+        }}
+        onPointerCancel={() => {
+          draggingRef.current = false;
+        }}
+        onWheel={(e) => {
+          e.preventDefault();
+          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY;
+          if (Math.abs(delta) < 1) return;
+          clampStep(delta > 0 ? step : -step);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            clampStep(step);
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            clampStep(-step);
+          }
+        }}
+        className="relative py-2 px-1.5 rounded-lg cursor-ew-resize select-none touch-none hover:bg-black/5 dark:hover:bg-white/[0.04] focus:outline-none focus:ring-2 focus:ring-dark-primary/60 transition-colors"
+        title="Geser / drag atau scroll kanan-kiri untuk mengubah nilai"
+      >
+        <div
+          className="absolute left-1.5 bottom-0.5 h-[2px] rounded-full bg-dark-primary/70 transition-[width] duration-75"
+          style={{ width: `calc(${(pct * 100).toFixed(1)}% - 4px)` }}
+          aria-hidden="true"
+        />
+        <div className="flex items-center justify-between h-5">
+          {Array.from({ length: ticks }, (_, i) => {
+            const isCenter = i === activeIndex;
+            const isFilled = i <= activeIndex;
+            const isMajor = i % 6 === 0;
+            return (
+              <span
+                key={i}
+                className={`w-[2px] rounded-full transition-all pointer-events-none ${
+                  isCenter
+                    ? 'h-4.5 bg-dark-primary shadow-[0_0_8px_rgba(210,187,255,0.85)]'
+                    : isFilled
+                      ? isMajor
+                        ? 'h-3 bg-dark-primary/75'
+                        : 'h-2.5 bg-dark-primary/45'
+                      : isMajor
+                        ? 'h-3 bg-light-on-surface/40 dark:bg-dark-on-surface/50'
+                        : 'h-2 bg-light-on-surface/20 dark:bg-dark-on-surface/25'
+                }`}
+              />
+            );
+          })}
+        </div>
       </div>
-      <div className="flex items-center justify-between gap-2 pt-1">
+
+      <div className="flex items-center justify-between gap-2 pt-0.5">
         <button
           type="button"
           onClick={() => clampStep(-step)}
@@ -181,69 +249,89 @@ export const SettingsPage: React.FC = () => {
     isScanningLibrary,
     integrations,
     updateIntegrations,
+    importLocalFiles,
     importPlaylistFromUrl,
     isImportingPlaylist,
+    setOutputDeviceId,
+    t,
+    changeLanguageAndRestart,
     resetAllSettings,
     currentTrack,
+    tracks,
+    playlists,
+    navigate,
     profile,
-    sidebarCollapsed,
     setActiveModal,
     showAlert,
     pushToast,
+    karaokeModel,
+    karaokeReadyIds,
+    karaokeActiveJob,
+    isTrackKaraokeReady,
+    refreshKaraokeModelStatus,
+    refreshKaraokeLibrary,
+    deleteKaraokeModel,
+    startKaraokeProcessForTrack,
+    cancelKaraokeProcess,
+    deleteKaraokeStem,
+    playTrackInKaraoke,
   } = useNyrPlay();
 
   const importProfileRef = useRef<HTMLInputElement | null>(null);
-  const [newFolderPath, setNewFolderPath] = useState('E:\\Music\\HiRes FLAC');
+  const folderPickerRef = useRef<HTMLInputElement | null>(null);
+  const [newFolderPath, setNewFolderPath] = useState('');
   const [draggingBandIdx, setDraggingBandIdx] = useState<number | null>(null);
+  const [robotPreviewPlaying, setRobotPreviewPlaying] = useState(false);
+  const [outputDevices, setOutputDevices] = useState<Array<{ deviceId: string; label: string }>>([
+    { deviceId: 'default', label: 'System Default Audio' },
+  ]);
+  const [bridgeStatus, setBridgeStatus] = useState<'idle' | 'ok' | 'error'>('idle');
+  const [bridgeLatencyMs, setBridgeLatencyMs] = useState<number | null>(null);
 
-  const [supportCurrency, setSupportCurrency] = useState<'IDR' | 'USD'>('IDR');
-  const [supportTier, setSupportTier] = useState<'coffee' | 'hires' | 'patron' | 'custom'>('hires');
-  const [supportChannel, setSupportChannel] = useState<'qris' | 'saweria' | 'trakteer' | 'kofi'>('qris');
-  const [customSupportAmount, setCustomSupportAmount] = useState('75000');
-  const [supporterName, setSupporterName] = useState(profile.name || 'Audiophile');
-  const [supporterNote, setSupporterNote] = useState('');
-  const [supportGoalProgress, setSupportGoalProgress] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem('nyrplay_support_goal_v1');
-      return raw ? Number(raw) : 68;
-    } catch {
-      return 68;
-    }
-  });
-  const [supporterWall, setSupporterWall] = useState<
-    { id: string; name: string; tier: string; amount: string; channel: string; note: string; time: string }[]
-  >(() => {
-    try {
-      const raw = localStorage.getItem('nyrplay_support_wall_v1');
-      if (raw) return JSON.parse(raw);
-    } catch {
-      // ignore
-    }
-    return [
-      {
-        id: 'sup-1',
-        name: 'Alya Synth',
-        tier: 'Studio Patron',
-        amount: 'Rp 150.000',
-        channel: 'QRIS',
-        note: 'WASAPI + Slowed & Reverb on Midnight Glass hits different!',
-        time: '2h ago',
-      },
-      {
-        id: 'sup-2',
-        name: 'RakaDSP',
-        tier: 'Hi-Res Booster',
-        amount: 'Rp 50.000',
-        channel: 'Saweria',
-        note: 'Keep NyrPlay fast, clean, and ad-free forever.',
-        time: '1d ago',
-      },
-    ];
-  });
+  useEffect(() => {
+    if (settingsTab !== 'audio') return;
+    const md = navigator.mediaDevices;
+    if (!md?.enumerateDevices) return;
+    md.enumerateDevices()
+      .then((list) => {
+        const outs = list
+          .filter((d) => d.kind === 'audiooutput' && d.deviceId)
+          .map((d, i) => ({
+            deviceId: d.deviceId,
+            label: d.label || (d.deviceId === 'default' ? 'System Default Audio' : `Audio Output ${i + 1}`),
+          }));
+        if (outs.length > 0) {
+          setOutputDevices(outs);
+        }
+      })
+      .catch(() => {});
+  }, [settingsTab]);
+
+  useEffect(() => {
+    if (settingsTab !== 'integrations') return;
+    const t0 = performance.now();
+    api
+      .health()
+      .then(() => {
+        setBridgeStatus('ok');
+        setBridgeLatencyMs(Math.round(performance.now() - t0));
+      })
+      .catch(() => {
+        setBridgeStatus('error');
+        setBridgeLatencyMs(null);
+      });
+  }, [settingsTab]);
+
+  const activePresetLabel =
+    THEME_PRESETS.find((preset) => preset.id === appearance.themePreset)?.name ?? 'Custom Theme';
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [settingsTab]);
+    if (settingsTab === 'playback') {
+      void refreshKaraokeModelStatus();
+      void refreshKaraokeLibrary();
+    }
+  }, [settingsTab, refreshKaraokeModelStatus, refreshKaraokeLibrary]);
 
   const handleExportProfile = () => {
     const payload = JSON.stringify({ appearance, audio, lyrics, playback }, null, 2);
@@ -285,9 +373,11 @@ export const SettingsPage: React.FC = () => {
       {/* Fixed Settings Title + Subtitle Header */}
       <FixedPageHeader className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="min-w-0">
-          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Settings</h1>
+          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            {t('settings.title')}
+          </h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Customize your NyrPlay experience, adaptive lighting, and audio engine.
+            {t('settings.subtitle')}
           </p>
         </div>
 
@@ -311,12 +401,10 @@ export const SettingsPage: React.FC = () => {
         </div>
       </FixedPageHeader>
 
-      <div className="flex flex-col gap-6 min-w-0">
-        {/* Column 1: Fixed Settings Categories + Active Profile (behaves like fixed Sidebar) */}
+      <div className="flex flex-col md:flex-row items-start gap-6 min-w-0">
+        {/* Column 1: Sticky Settings Categories + Active Profile */}
         <aside
-          className={`md:fixed md:top-[8.25rem] lg:top-[7.5rem] md:bottom-32 md:w-56 lg:w-64 md:z-20 md:overflow-y-auto md:pr-1 flex flex-col gap-4 transition-[left] duration-page-transition ease-page-transition ${
-            sidebarCollapsed ? 'md:left-[8.75rem] lg:left-[9.25rem]' : 'md:left-[19.75rem] lg:left-[20.25rem]'
-          }`}
+          className="w-full md:w-56 lg:w-64 md:shrink-0 md:sticky md:top-[8.25rem] lg:top-[7.5rem] md:max-h-[calc(100vh-15.5rem)] md:overflow-y-auto md:pr-1 flex flex-col gap-4"
         >
           <div className="p-4 rounded-xl liquid-glass border border-white/15">
             <nav aria-label="Settings categories" className="flex flex-col gap-1">
@@ -343,7 +431,7 @@ export const SettingsPage: React.FC = () => {
                       />
                     )}
                     <span className="relative z-10 material-symbols-outlined text-title-md">{item.icon}</span>
-                    <span className="relative z-10">{item.label}</span>
+                    <span className="relative z-10">{t(item.labelKey)}</span>
                   </motion.button>
                 );
               })}
@@ -437,7 +525,7 @@ export const SettingsPage: React.FC = () => {
                 V1.0
               </span>
             </div>
-            <p className="font-title text-body-md text-light-on-surface dark:text-dark-on-surface">Midnight Glass</p>
+            <p className="font-title text-body-md text-light-on-surface dark:text-dark-on-surface">{activePresetLabel}</p>
             <input
               ref={importProfileRef}
               type="file"
@@ -465,7 +553,7 @@ export const SettingsPage: React.FC = () => {
         </aside>
 
         {/* Column 2: Scrollable Editorial Settings Panels (flows naturally with page scroll) */}
-        <div className="md:pl-[15.5rem] lg:pl-[17.5rem] flex flex-col gap-gutter-lg min-w-0">
+        <div className="flex-1 w-full flex flex-col gap-gutter-lg min-w-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={settingsTab}
@@ -1039,6 +1127,11 @@ export const SettingsPage: React.FC = () => {
                 </h3>
                 {[
                   {
+                    key: 'robotEyesPlayer' as const,
+                    title: 'Robot Eyes Play Button',
+                    sub: 'Animated sleeping, startled wake-up & music-vibing eyes on play/pause',
+                  },
+                  {
                     key: 'waveform60fps' as const,
                     title: '60fps Waveform Seekbar',
                     sub: 'Live glow & playhead spring',
@@ -1073,6 +1166,33 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
                 ))}
+
+                {appearance.robotEyesPlayer && (
+                  <div className="px-4 py-3.5 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                        Interactive Preview: {robotPreviewPlaying ? 'Vibing (Playing)' : 'Sleeping (Paused)'}
+                      </p>
+                      <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        Click the button to test the Sleeping → Startled Wake-up → Vibing transition live.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={robotPreviewPlaying ? 'Preview pause sleeping' : 'Preview play startled vibing'}
+                      onClick={() => setRobotPreviewPlaying((prev) => !prev)}
+                      className="w-12 h-12 shrink-0 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center hover:brightness-110 active:scale-95 transition-transform shadow-lg"
+                    >
+                      <RobotEyesIcon
+                        isPlaying={robotPreviewPlaying}
+                        bpm={118}
+                        size={40}
+                        readAudioEnergy={false}
+                        reducedMotion={appearance.motionProfile === 'reduced'}
+                      />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1086,28 +1206,18 @@ export const SettingsPage: React.FC = () => {
                     Audio Output Device
                   </h2>
                   <div className="flex flex-col gap-gutter-sm">
-                    {[
-                      {
-                        name: 'WASAPI Exclusive — Focusrite Scarlett 2i2',
-                        meta: '96 kHz • 24-bit • Bit-Perfect',
-                      },
-                      {
-                        name: 'DirectSound — Realtek HD Audio',
-                        meta: '48 kHz • 24-bit • Shared',
-                      },
-                      {
-                        name: 'Bluetooth LDAC — Sony WH-1000XM5',
-                        meta: '96 kHz • Wireless',
-                      },
-                    ].map((dev) => {
-                      const active = audio.outputDevice === dev.name;
+                    {outputDevices.map((dev) => {
+                      const active =
+                        audio.outputDevice === dev.label ||
+                        (dev.deviceId === 'default' && audio.outputDevice === 'System Default Audio');
                       return (
                         <button
-                          key={dev.name}
+                          key={dev.deviceId}
                           type="button"
-                          onClick={() => {
-                            updateAudio({ outputDevice: dev.name });
-                            pushToast('Output Device Switched', dev.name, 'info');
+                          onClick={async () => {
+                            await setOutputDeviceId(dev.deviceId);
+                            updateAudio({ outputDevice: dev.label });
+                            pushToast('Output Device Switched', dev.label, 'info');
                           }}
                           className={`px-4 py-3.5 rounded-lg border flex items-center justify-between text-left transition-colors ${
                             active
@@ -1117,10 +1227,10 @@ export const SettingsPage: React.FC = () => {
                         >
                           <div>
                             <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                              {dev.name}
+                              {dev.label}
                             </p>
                             <p className={`font-mono text-mono-sm ${active ? 'text-dark-primary' : 'text-dark-on-surface-variant'}`}>
-                              {dev.meta}
+                              {dev.deviceId === 'default' ? 'System Output • Active WebAudio Sink' : `Sink ID: ${dev.deviceId.slice(0, 18)}`}
                             </p>
                           </div>
                           {active && <span className="material-symbols-outlined text-title-md text-dark-primary">check_circle</span>}
@@ -1507,16 +1617,16 @@ export const SettingsPage: React.FC = () => {
                   <div className="p-gutter-md rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex items-center justify-between gap-gutter-sm">
                     <div className="min-w-0">
                       <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                        Smart Silence Trimmer
+                        Auto-Cut Silence (Intro &amp; Outro)
                       </p>
                       <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                        Skip dead air at track edges
+                        Potong hening di awal &amp; setelah vokal terakhir (bagian tengah tetap utuh)
                       </p>
                     </div>
                     <GlassSwitch
                       checked={audio.silenceTrimmer}
                       onChange={(v) => updateAudio({ silenceTrimmer: v })}
-                      ariaLabel="Smart Silence Trimmer"
+                      ariaLabel="Auto-Cut Silence (Intro & Outro)"
                     />
                   </div>
                 </div>
@@ -1674,7 +1784,7 @@ export const SettingsPage: React.FC = () => {
                       <button
                         key={b.id}
                         type="button"
-                        onClick={() => updatePlayback({ startupBehavior: b.id })}
+                        onClick={() => updatePlayback({ startupBehavior: b.id, startupBehaviorExplicit: true })}
                         className={segBtn(playback.startupBehavior === b.id)}
                       >
                         {b.label}
@@ -1756,6 +1866,318 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
               </div>
+
+              {/* Karaoke AI Model Manager */}
+              <div className="p-6 rounded-xl liquid-glass border border-white/15 flex flex-col gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-dark-primary-container/20 border border-dark-primary/35 flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-title-lg text-dark-primary">
+                        mic_off
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        Mode Karaoke — Model Pemisah Vokal AI
+                      </h3>
+                      <p className="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 max-w-xl">
+                        Unduhan opsional (~60 MB, hanya 1 kali) untuk memisahkan vokal dari instrumen secara
+                        bersih menggunakan AI tanpa menghabiskan kuota pengguna yang tidak memakai Karaoke.
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`px-3 py-1 rounded-full font-mono text-[11px] border shrink-0 ${
+                      karaokeModel.installed
+                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                        : karaokeModel.status === 'downloading'
+                          ? 'bg-dark-primary-container/25 border-dark-primary/50 text-dark-primary'
+                          : karaokeModel.status === 'error'
+                            ? 'bg-dark-error-container/30 border-dark-error/45 text-dark-error'
+                            : 'bg-white/5 border-white/15 text-dark-on-surface-variant'
+                    }`}
+                  >
+                    {karaokeModel.installed
+                      ? `Terpasang (${(karaokeModel.sizeBytes / (1024 * 1024)).toFixed(1)} MB)`
+                      : karaokeModel.status === 'downloading'
+                        ? `Mengunduh ${karaokeModel.progress}%`
+                        : karaokeModel.status === 'error'
+                          ? 'Unduhan Gagal'
+                          : 'Belum Terunduh'}
+                  </span>
+                </div>
+
+                {karaokeModel.status === 'downloading' && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="w-full h-2.5 rounded-full bg-black/25 dark:bg-dark-surface-container-highest overflow-hidden border border-white/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-dark-primary-container via-dark-primary to-emerald-400 transition-all duration-200"
+                        style={{ width: `${Math.max(4, karaokeModel.progress)}%` }}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-dark-on-surface-variant">
+                      <span>{karaokeModel.stage || 'Mengunduh model AI...'}</span>
+                      <span>
+                        {(karaokeModel.downloadedBytes / (1024 * 1024)).toFixed(1)} MB
+                        {karaokeModel.totalBytes > 0
+                          ? ` / ${(karaokeModel.totalBytes / (1024 * 1024)).toFixed(1)} MB`
+                          : ''}
+                        {karaokeModel.speedBps && karaokeModel.speedBps > 0
+                          ? ` • ${(karaokeModel.speedBps / (1024 * 1024)).toFixed(2)} MB/s`
+                          : ''}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {karaokeModel.status === 'error' && karaokeModel.error && (
+                  <p className="px-3 py-2 rounded-lg bg-dark-error-container/20 border border-dark-error/35 font-body text-label-sm text-dark-error">
+                    {karaokeModel.error}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <span className="font-mono text-mono-sm text-dark-outline">
+                    Model: {karaokeModel.modelName}
+                  </span>
+
+                  <div className="flex items-center gap-2">
+                    {karaokeModel.installed ? (
+                      <button
+                        type="button"
+                        onClick={() => void deleteKaraokeModel()}
+                        className="px-4 py-2 rounded-full bg-dark-error-container/25 border border-dark-error/40 font-label text-label-sm text-dark-error hover:bg-dark-error-container/40 inline-flex items-center gap-1.5"
+                      >
+                        <span className="material-symbols-outlined text-title-sm">delete</span>
+                        <span>Hapus Model</span>
+                      </button>
+                    ) : karaokeModel.status === 'downloading' ? (
+                      <button
+                        type="button"
+                        onClick={() => setActiveModal({ type: 'karaoke-model-download' })}
+                        className="px-4 py-2 rounded-full bg-dark-primary-container/25 border border-dark-primary/45 font-label text-label-sm text-dark-primary hover:bg-dark-primary-container/35 inline-flex items-center gap-1.5"
+                      >
+                        <span className="material-symbols-outlined text-title-sm animate-spin">sync</span>
+                        <span>Lihat Detail ({karaokeModel.progress}%)</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setActiveModal({ type: 'karaoke-model-download' })}
+                        className="px-4 py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm hover:brightness-110 inline-flex items-center gap-1.5 shadow-md"
+                      >
+                        <span className="material-symbols-outlined text-title-sm">download</span>
+                        <span>Unduh Model Karaoke (~60 MB)</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Add Karaoke Music Studio (Pre-Processing + "My Karaoke Music" Playlist) */}
+              <div className="p-6 rounded-xl liquid-glass border border-white/15 flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        Add Karaoke Music
+                      </h3>
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 font-mono text-[11px] text-emerald-300">
+                        {karaokeReadyIds.length} Lagu Siap
+                      </span>
+                    </div>
+                    <p className="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                      Proses lagu pilihan di sini agar Karaoke instan &amp; ringan saat diputar (maks. 1 lagu diproses bersamaan). Otomatis masuk ke playlist &ldquo;My Karaoke Music&rdquo;.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(() => {
+                      const karaokePl = playlists.find(
+                        (pl) =>
+                          pl.id === 'pl-my-karaoke-music' ||
+                          pl.name.trim().toLowerCase() === 'my karaoke music'
+                      );
+                      if (!karaokePl) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => navigate('playlists', { playlistId: karaokePl.id })}
+                          className="px-3.5 py-2 rounded-full bg-white/5 border border-white/15 font-label text-label-sm text-dark-on-surface hover:bg-white/10 inline-flex items-center gap-1.5"
+                        >
+                          <span className="material-symbols-outlined text-title-sm text-emerald-300">queue_music</span>
+                          <span>My Karaoke Music</span>
+                        </button>
+                      );
+                    })()}
+                    <button
+                      type="button"
+                      disabled={!karaokeModel.installed || karaokeActiveJob?.status === 'processing'}
+                      onClick={() => setActiveModal({ type: 'add-karaoke-music' })}
+                      className="px-4 py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm hover:brightness-110 disabled:opacity-45 inline-flex items-center gap-1.5 shadow-md"
+                    >
+                      <span className="material-symbols-outlined text-title-sm">add</span>
+                      <span>Tambah Musik Karaoke</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick-add banner for the currently playing track when not processed yet */}
+                {karaokeModel.installed &&
+                  currentTrack.id &&
+                  !currentTrack.localUrl &&
+                  !isTrackKaraokeReady(currentTrack) &&
+                  karaokeActiveJob?.videoId !== (currentTrack.videoId || currentTrack.id) && (
+                    <div className="p-3.5 rounded-xl bg-dark-primary-container/10 border border-dark-primary/30 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <LiquidImage
+                          src={currentTrack.cover}
+                          alt={currentTrack.title}
+                          wrapperClassName="w-11 h-11 rounded-lg border border-white/15 shrink-0"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-label text-label-sm text-dark-primary">
+                            Sedang diputar · Belum diproses Karaoke
+                          </p>
+                          <p className="font-title text-body-md text-dark-on-surface truncate">
+                            {currentTrack.title} — {currentTrack.artist}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={karaokeActiveJob?.status === 'processing'}
+                        onClick={() => void startKaraokeProcessForTrack(currentTrack)}
+                        className="px-4 py-1.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm hover:brightness-110 disabled:opacity-45 inline-flex items-center gap-1.5 shrink-0"
+                      >
+                        <span className="material-symbols-outlined text-title-sm">mic_off</span>
+                        <span>Proses Lagu Ini</span>
+                      </button>
+                    </div>
+                  )}
+
+                {/* Single Active AI Processing Card (max 1 track) */}
+                {karaokeActiveJob && karaokeActiveJob.status === 'processing' && (
+                  <div className="p-4 rounded-xl bg-[#131318] border border-dark-primary/35 flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <LiquidImage
+                          src={karaokeActiveJob.cover}
+                          alt={karaokeActiveJob.title}
+                          wrapperClassName="w-11 h-11 rounded-lg border border-white/15 shrink-0"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-title text-body-md text-dark-on-surface truncate">
+                              {karaokeActiveJob.title}
+                            </p>
+                            <span className="px-2 py-0.5 rounded-full bg-dark-primary-container/25 font-mono text-[10px] text-dark-primary shrink-0">
+                              1/1 Proses Aktif
+                            </span>
+                          </div>
+                          <p className="font-body text-label-sm text-dark-on-surface-variant truncate">
+                            {karaokeActiveJob.artist} • {karaokeActiveJob.stage}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="font-mono text-title-sm text-dark-primary tabular-nums">
+                          {karaokeActiveJob.progress}%
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void cancelKaraokeProcess()}
+                          className="px-3 py-1 rounded-full bg-white/5 border border-white/15 font-label text-label-sm text-dark-on-surface-variant hover:text-dark-error hover:border-dark-error/40"
+                        >
+                          Batalkan
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="w-full h-2.5 rounded-full bg-black/45 border border-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-dark-primary-container via-dark-primary to-emerald-400 transition-all duration-300"
+                        style={{ width: `${Math.max(4, karaokeActiveJob.progress)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Ready Karaoke Music List */}
+                {karaokeReadyIds.length === 0 ? (
+                  <div className="py-5 px-4 rounded-xl bg-black/10 dark:bg-dark-surface-container-low/50 border border-white/10 text-center">
+                    <p className="font-body text-body-sm text-dark-on-surface-variant">
+                      {karaokeModel.installed
+                        ? 'Belum ada lagu Karaoke yang diproses. Klik "+ Tambah Musik Karaoke" untuk memilih lagu.'
+                        : 'Unduh Model Pemisah Vokal AI di atas terlebih dahulu untuk menambahkan musik Karaoke.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-white/10 rounded-xl bg-black/10 dark:bg-dark-surface-container-low/50 border border-white/10 px-3">
+                    {karaokeReadyIds.map((vid) => {
+                      const matched = tracks.find(
+                        (tr) => tr.videoId === vid || tr.id === vid
+                      );
+                      return (
+                        <div key={vid} className="py-2.5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {matched ? (
+                              <LiquidImage
+                                src={matched.cover}
+                                alt={matched.title}
+                                wrapperClassName="w-10 h-10 rounded-md border border-emerald-400/35 shrink-0"
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 rounded-md bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center shrink-0">
+                                <span className="material-symbols-outlined text-title-md text-emerald-300">
+                                  mic_off
+                                </span>
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-title text-body-md text-dark-on-surface truncate">
+                                {matched ? matched.title : `Track ${vid}`}
+                              </p>
+                              <p className="font-body text-label-sm text-emerald-300/85 truncate">
+                                {matched ? `${matched.artist} • Siap Karaoke` : 'Instrumen Karaoke Tersimpan'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {matched && (
+                              <button
+                                type="button"
+                                onClick={() => playTrackInKaraoke(matched)}
+                                className="px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 font-label text-label-sm text-emerald-200 hover:bg-emerald-500/30 inline-flex items-center gap-1"
+                              >
+                                <span className="material-symbols-outlined text-title-sm material-symbols-filled">
+                                  play_arrow
+                                </span>
+                                <span>Putar Karaoke</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              aria-label="Hapus stem karaoke"
+                              title="Hapus file instrumen karaoke"
+                              onClick={() => void deleteKaraokeStem(vid)}
+                              className="p-1.5 rounded-full text-dark-outline hover:text-dark-error hover:bg-white/10"
+                            >
+                              <span className="material-symbols-outlined text-title-sm">delete</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -1793,11 +2215,36 @@ export const SettingsPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Inline Add Watched Folder Bar */}
+                {/* Inline Add Watched Folder Bar + Real Folder Audio Scanner */}
+                  <input
+                    ref={folderPickerRef}
+                    type="file"
+                    multiple
+                    webkitdirectory=""
+                    className="hidden"
+                  onChange={(e) => {
+                    const files = e.target.files;
+                    if (!files || files.length === 0) return;
+                    const firstRel = (files[0] as File & { webkitRelativePath?: string }).webkitRelativePath || '';
+                    const folderName = firstRel.split('/')[0] || 'Local Music Folder';
+                    const audioFiles = Array.from(files).filter((f) => /\.(mp3|wav|flac|ogg|m4a|aac|opus)$/i.test(f.name) || f.type.startsWith('audio/'));
+                    if (audioFiles.length > 0) {
+                      importLocalFiles(audioFiles);
+                    }
+                    updateLibrary({
+                      watchedFolders: [
+                        { id: `f-${Date.now()}`, path: folderName, count: audioFiles.length, active: true },
+                        ...library.watchedFolders.filter((f) => f.path !== folderName),
+                      ],
+                    });
+                    e.target.value = '';
+                  }}
+                />
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     addWatchedFolder(newFolderPath);
+                    setNewFolderPath('');
                   }}
                   className="flex flex-wrap items-center gap-2.5"
                 >
@@ -1809,10 +2256,17 @@ export const SettingsPage: React.FC = () => {
                     className="flex-1 min-w-[220px] px-4 py-2.5 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/75 border border-black/10 dark:border-white/15 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:border-dark-primary focus:outline-none"
                   />
                   <button
+                    type="button"
+                    onClick={() => folderPickerRef.current?.click()}
+                    className="px-4 py-2.5 rounded-lg bg-black/10 dark:bg-dark-surface-container-high border border-white/15 font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-dark-surface-bright shrink-0"
+                  >
+                    Browse Folder
+                  </button>
+                  <button
                     type="submit"
                     className="px-4 py-2.5 rounded-lg bg-dark-primary-container/25 border border-dark-primary/45 font-label text-label-md text-dark-primary hover:bg-dark-primary-container/40 shrink-0"
                   >
-                    + Watch Folder
+                    + Watch Path
                   </button>
                 </form>
 
@@ -1910,103 +2364,35 @@ export const SettingsPage: React.FC = () => {
           {/* 10. INTEGRATIONS */}
           {settingsTab === 'integrations' && (
             <div className="flex flex-col gap-gutter-lg">
-              <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-gutter-md">
-                <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-                  <div className="flex items-center gap-gutter-md min-w-0">
-                    <div className="w-12 h-12 rounded-xl bg-dark-error-container/35 border border-dark-error/40 flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-title-lg text-dark-error material-symbols-filled">
-                        play_circle
-                      </span>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
-                          Music Service
-                        </h2>
-                        <span
-                          className={`px-2 py-0.5 rounded-full border font-mono text-mono-sm ${
-                            integrations.ytmConnected
-                              ? 'bg-success/20 border-success/40 text-success'
-                              : 'bg-black/10 dark:bg-dark-surface-container-high/80 border-white/10 text-dark-on-surface-variant'
-                          }`}
-                        >
-                          {integrations.ytmConnected ? `Connected as ${integrations.ytmAccountName}` : 'Not Connected'}
-                        </span>
-                      </div>
-                      <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                        Stream your music library, liked songs & mixes directly inside NyrPlay
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !integrations.ytmConnected;
-                      updateIntegrations({ ytmConnected: next });
-                      pushToast(
-                        next ? 'Music Service Connected' : 'Music Service Disconnected',
-                        next ? `Signed in as ${integrations.ytmAccountName}` : 'Cloud stream paused.',
-                        'info'
-                      );
-                    }}
-                    className={`px-4 py-2 rounded-full font-label text-label-md shrink-0 transition-colors ${
-                      integrations.ytmConnected
-                        ? 'bg-black/10 dark:bg-dark-surface-container-high border border-white/15 text-dark-on-surface'
-                        : 'bg-dark-primary-container text-dark-on-primary-container hover:brightness-110'
-                    }`}
-                  >
-                    {integrations.ytmConnected ? 'Disconnect Account' : 'Connect Music Service'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                  <div className="p-gutter-md rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex items-center justify-between gap-gutter-sm">
-                    <div className="min-w-0">
-                      <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                        Sync Liked Songs & History
-                      </p>
-                      <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                        Keep service favorites in Collection
-                      </p>
-                    </div>
-                    <GlassSwitch
-                      checked={integrations.syncYtmLiked}
-                      onChange={(v) => updateIntegrations({ syncYtmLiked: v })}
-                      ariaLabel="Sync Liked Songs"
-                    />
-                  </div>
-                  <div className="p-gutter-md rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex items-center justify-between gap-gutter-sm">
-                    <div className="min-w-0">
-                      <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                        256kbps AAC / Opus Stream
-                      </p>
-                      <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                        Use highest available bitrate
-                      </p>
-                    </div>
-                    <GlassSwitch
-                      checked={integrations.highBitrateYtm}
-                      onChange={(v) => updateIntegrations({ highBitrateYtm: v })}
-                      ariaLabel="256kbps Stream"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Import Playlist via URL */}
+              {/* Import Playlist via URL (Spotify & YouTube Music) */}
               <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-gutter-md">
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <div>
                     <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                      Import Playlist via URL
+                      Import Playlist from Spotify &amp; YouTube Music
                     </h2>
                     <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Paste a public playlist link; only new tracks are added to your library
+                      Tempel tautan playlist publik Spotify atau YouTube Music. Seluruh lagu, urutan, dan nama playlist dimuat utuh tanpa pengurangan.
                     </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 font-mono text-[10.5px] text-emerald-300">
+                      Spotify
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 font-mono text-[10.5px] text-rose-300">
+                      YT Music
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-gutter-sm">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!integrations.importUrl.trim() || isImportingPlaylist) return;
+                    importPlaylistFromUrl(integrations.importUrl);
+                  }}
+                  className="flex flex-wrap items-center gap-gutter-sm"
+                >
                   <div className="relative flex-1 min-w-[240px] flex items-center">
                     <span className="material-symbols-outlined absolute left-3.5 text-title-md text-dark-on-surface-variant pointer-events-none">
                       link
@@ -2015,98 +2401,111 @@ export const SettingsPage: React.FC = () => {
                       type="url"
                       value={integrations.importUrl}
                       onChange={(e) => updateIntegrations({ importUrl: e.target.value })}
-                      placeholder="https://open.spotify.com/playlist/... or https://music.youtube.com/playlist?list=..."
+                      placeholder="https://open.spotify.com/playlist/... atau https://music.youtube.com/playlist?list=..."
                       className="w-full pl-10 pr-4 py-2.5 rounded-full bg-black/5 dark:bg-dark-surface-container-low/75 border border-black/10 dark:border-white/15 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-dark-primary"
                     />
                   </div>
                   <motion.button
                     whileHover={{ scale: 1.03 }}
                     whileTap={{ scale: 0.96 }}
-                    type="button"
+                    type="submit"
                     disabled={isImportingPlaylist || !integrations.importUrl.trim()}
-                    onClick={() => importPlaylistFromUrl(integrations.importUrl, 'ytm')}
                     className="px-5 py-2.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md hover:brightness-110 shrink-0 disabled:opacity-70"
                   >
                     {isImportingPlaylist ? 'Importing...' : 'Import Playlist'}
                   </motion.button>
-                </div>
-
-                <div className="p-gutter-md rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-dark-primary/35 flex items-center justify-between gap-gutter-md">
-                  <div className="flex items-center gap-gutter-md min-w-0">
-                    <span className="material-symbols-outlined text-title-lg text-dark-primary">playlist_play</span>
-                    <div className="min-w-0">
-                      <p className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface truncate">
-                        Resolved through the local bridge
-                      </p>
-                      <p className="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        Tracks already in your library are skipped; new songs are inserted once with real metadata.
-                      </p>
-                    </div>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-dark-primary-container/25 border border-dark-primary/40 font-label text-label-sm text-dark-primary shrink-0">
-                    Music Service
-                  </span>
-                </div>
+                </form>
               </div>
 
-              {/* Connected Services */}
+              {/* Active Playback Integrations & Real Local Bridge Health */}
               <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-gutter-md">
-                <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                  Connected Services
-                </h3>
-                <div className="flex flex-col gap-gutter-sm">
-                  {[
-                    {
-                      key: 'discordRpc' as const,
-                      title: 'Discord Rich Presence',
-                      sub: integrations.discordRpc
-                        ? `Live: Listening to ${currentTrack.title} — ${currentTrack.artist}`
-                        : 'Show active track & album art on profile',
-                    },
-                    {
-                      key: 'lastFmScrobble' as const,
-                      title: 'Last.fm Scrobbling',
-                      sub: 'Sync listening history automatically after 50% played',
-                    },
-                    {
-                      key: 'windowsSmtc' as const,
-                      title: 'Windows Media Overlay (SMTC)',
-                      sub: 'Lock screen & volume flyout controls via MediaSession',
-                    },
-                  ].map((s) => (
-                    <div
-                      key={s.key}
-                      className="px-4 py-3.5 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex items-center justify-between gap-4"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                          {s.title}
-                        </p>
-                        <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                          {s.sub}
-                        </p>
-                      </div>
-                      <GlassSwitch
-                        checked={integrations[s.key]}
-                        onChange={(v) => updateIntegrations({ [s.key]: v })}
-                        ariaLabel={s.title}
-                      />
-                    </div>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                    Desktop Bridge &amp; Media Services
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const t0 = performance.now();
+                      api
+                        .health()
+                        .then(() => {
+                          setBridgeStatus('ok');
+                          setBridgeLatencyMs(Math.round(performance.now() - t0));
+                          pushToast('Bridge Online', 'Local music bridge merespons normal.', 'success');
+                        })
+                        .catch(() => {
+                          setBridgeStatus('error');
+                          setBridgeLatencyMs(null);
+                          pushToast('Bridge Offline', 'Pastikan nyrven-bridge berjalan.', 'error');
+                        });
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-mono text-mono-sm ${
+                      bridgeStatus === 'ok'
+                        ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                        : bridgeStatus === 'error'
+                          ? 'bg-rose-500/15 border-rose-400/40 text-rose-300'
+                          : 'bg-white/5 border-white/15 text-dark-on-surface-variant'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${bridgeStatus === 'ok' ? 'bg-success' : bridgeStatus === 'error' ? 'bg-dark-error' : 'bg-dark-outline'}`} />
+                    <span>
+                      {bridgeStatus === 'ok'
+                        ? `Bridge Online${bridgeLatencyMs !== null ? ` (${bridgeLatencyMs}ms)` : ''}`
+                        : bridgeStatus === 'error'
+                          ? 'Bridge Offline (Retry)'
+                          : 'Check Bridge'}
+                    </span>
+                  </button>
                 </div>
-                <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
+
+                <div className="flex flex-col gap-gutter-sm">
+                  <div className="px-4 py-3.5 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                        Windows Media Overlay (SMTC)
+                      </p>
+                      <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        Lock screen &amp; hardware media flyout controls via MediaSession
+                      </p>
+                    </div>
+                    <GlassSwitch
+                      checked={integrations.windowsSmtc}
+                      onChange={(v) => updateIntegrations({ windowsSmtc: v })}
+                      ariaLabel="Windows Media Overlay"
+                    />
+                  </div>
+                  <div className="px-4 py-3.5 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                        Half-Way Track Milestone Signal
+                      </p>
+                      <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        Notify &amp; record completion telemetry when reaching 50% of a track
+                      </p>
+                    </div>
+                    <GlassSwitch
+                      checked={integrations.lastFmScrobble}
+                      onChange={(v) => updateIntegrations({ lastFmScrobble: v })}
+                      ariaLabel="Half-Way Track Milestone Signal"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-1 flex flex-wrap items-center justify-between gap-4">
                   <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Local WebSocket Bridge
+                    Local Bridge HTTP Endpoint
                   </span>
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard?.writeText('ws://127.0.0.1:4892/nyrplay').catch(() => {});
-                      pushToast('WebSocket Endpoint Copied', 'ws://127.0.0.1:4892/nyrplay', 'info');
+                      const endpoint = integrations.ytmApiBridgeUrl || 'http://127.0.0.1:8797';
+                      navigator.clipboard?.writeText(endpoint).catch(() => {});
+                      pushToast('Endpoint Disalin', endpoint, 'info');
                     }}
                     className="px-3.5 py-2 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 hover:border-dark-primary/50 font-mono text-mono-sm text-dark-primary inline-flex items-center gap-2 transition-colors"
                   >
-                    <span>ws://127.0.0.1:4892/nyrplay</span>
+                    <span>{integrations.ytmApiBridgeUrl || 'http://127.0.0.1:8797'}</span>
                     <span className="material-symbols-outlined text-label-md">content_copy</span>
                   </button>
                 </div>
@@ -2114,470 +2513,69 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
-          {/* 11. ABOUT NYRVEN */}
-          {settingsTab === 'about-nyrven' && (
+          {/* 11. LANGUAGE */}
+          {settingsTab === 'language' && (
             <div className="flex flex-col gap-gutter-lg">
               <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-gutter-md">
-                <div className="flex items-center gap-gutter-md">
-                  <div className="w-16 h-16 rounded-xl bg-dark-primary-container/25 border border-dark-primary/40 flex items-center justify-center shrink-0">
-                    <img src={IMAGES.avatarNyrven} alt="Nyrven" referrerPolicy="no-referrer" className="w-10 h-10 object-contain" />
-                  </div>
-                  <div>
-                    <span className="px-2 py-0.5 rounded-full bg-dark-primary-container/25 font-mono text-mono-sm text-dark-primary">
-                      Creator & Lead Developer
-                    </span>
-                    <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-1">
-                      Nyrven
-                    </h2>
-                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Architect of NyrPlay Desktop & Liquid Glass 2.0 UI
-                    </p>
-                  </div>
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                    {t('lang.heading')}
+                  </h2>
+                  <p className="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {t('lang.subtitle')}
+                  </p>
                 </div>
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  NyrPlay is crafted by Nyrven as a distraction-free, audiophile-grade desktop music player combining bit-perfect WASAPI playback, real-time Web Audio DSP, and adaptive album-art lighting.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
-                  <div className="p-gutter-sm rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-white/10">
-                    <p className="font-mono text-mono-sm text-dark-on-surface-variant">Version</p>
-                    <p className="font-title text-label-lg text-dark-primary">V1.0</p>
-                  </div>
-                  <div className="p-gutter-sm rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-white/10">
-                    <p className="font-mono text-mono-sm text-dark-on-surface-variant">Audio Core</p>
-                    <p className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">WASAPI 32b</p>
-                  </div>
-                  <div className="p-gutter-sm rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-white/10">
-                    <p className="font-mono text-mono-sm text-dark-on-surface-variant">Platform</p>
-                    <p className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">Win / macOS</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-gutter-sm">
-                <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                  Release Highlights
-                </h3>
-                <ul className="flex flex-col gap-2 font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <li className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-title-md text-dark-primary">check_circle</span>
-                    <span>Modular Bento Settings with 11 live sections & JSON profile export</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-title-md text-dark-primary">check_circle</span>
-                    <span>Full-screen immersive Lyrics stage with timed lyrics</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-title-md text-dark-primary">check_circle</span>
-                    <span>Real-time Web Audio 10-band EQ + Slowed & Reverb studio DSP</span>
-                  </li>
-                </ul>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      pushToast('NyrPlay V1.0 is Up to Date', 'You are running the latest Nyrven release build.', 'success')
-                    }
-                    className="py-2.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg hover:brightness-110"
-                  >
-                    Check for Updates
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openExternal('https://nyrven.dev')}
-                    className="py-2.5 rounded-full bg-black/5 dark:bg-dark-surface-container-high border border-white/15 text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-dark-surface-bright"
-                  >
-                    Official website
-                  </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {LANGUAGE_OPTIONS.map((opt) => {
+                    const active = appearance.language === opt.code;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => changeLanguageAndRestart(opt.code)}
+                        className={`p-4 rounded-xl border flex items-center justify-between gap-3 text-left transition-all ${
+                          active
+                            ? 'bg-dark-primary-container/25 border-dark-primary shadow-md'
+                            : 'bg-black/5 dark:bg-dark-surface-container-low/65 border-black/10 dark:border-white/10 hover:border-dark-primary/45'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-9 h-9 rounded-lg font-mono text-label-md flex items-center justify-center shrink-0 ${
+                              active
+                                ? 'bg-dark-primary-container text-dark-on-primary-container'
+                                : 'bg-black/10 dark:bg-dark-surface-container-high text-dark-on-surface'
+                            }`}
+                          >
+                            {opt.badge}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                              {opt.nativeName}
+                            </p>
+                            <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                              {opt.englishName}
+                            </p>
+                          </div>
+                        </div>
+                        {active && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-mono text-[10px] shrink-0">
+                            {t('lang.currentBadge')}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
           )}
 
+          {/* 11. ABOUT NYRVEN */}
+          {settingsTab === 'about-nyrven' && <AboutDeveloperSection />}
+
           {/* 12. SUPPORT ME / DONATE */}
-          {settingsTab === 'support' && (() => {
-            const tierMeta = {
-              coffee: {
-                name: 'Espresso Shot',
-                idr: 'Rp 15.000',
-                usd: '$2',
-                desc: 'Fuel a late-night DSP bugfix & coffee refill',
-                icon: 'local_cafe',
-              },
-              hires: {
-                name: 'Hi-Res Booster',
-                idr: 'Rp 50.000',
-                usd: '$5',
-                desc: 'Keep hosting, LRC sync & ad-free builds alive',
-                icon: 'graphic_eq',
-              },
-              patron: {
-                name: 'Studio Patron',
-                idr: 'Rp 150.000',
-                usd: '$15',
-                desc: 'Priority feature vote & name in NyrPlay credits',
-                icon: 'workspace_premium',
-              },
-              custom: {
-                name: 'Custom Support',
-                idr: `Rp ${Number(customSupportAmount || 0).toLocaleString('id-ID')}`,
-                usd: `$${customSupportAmount || '10'}`,
-                desc: 'Any amount helps NyrPlay stay 100% independent',
-                icon: 'favorite',
-              },
-            }[supportTier];
-
-            const activeAmountLabel = supportCurrency === 'IDR' ? tierMeta.idr : tierMeta.usd;
-
-            const channelMeta = {
-              qris: {
-                label: 'QRIS / E-Wallet',
-                sub: 'GoPay, OVO, DANA, ShopeePay, BCA',
-                handle: 'NYRVEN-AUDIO-QRIS-2409',
-                badge: 'Instant Zero Fee',
-              },
-              saweria: {
-                label: 'Saweria',
-                sub: 'saweria.co/nyrven',
-                handle: 'https://saweria.co/nyrven',
-                badge: 'ID Local',
-              },
-              trakteer: {
-                label: 'Trakteer',
-                sub: 'trakteer.id/nyrven',
-                handle: 'https://trakteer.id/nyrven',
-                badge: 'ID Local',
-              },
-              kofi: {
-                label: 'Ko-fi / PayPal',
-                sub: 'ko-fi.com/nyrven',
-                handle: 'https://ko-fi.com/nyrven',
-                badge: 'Global',
-              },
-            }[supportChannel];
-
-            const handleSubmitSupport = (e: React.FormEvent) => {
-              e.preventDefault();
-              const cleanName = supporterName.trim() || 'Anonymous Listener';
-              const nextEntry = {
-                id: `sup-${Date.now()}`,
-                name: cleanName,
-                tier: tierMeta.name,
-                amount: activeAmountLabel,
-                channel: channelMeta.label.split(' ')[0],
-                note: supporterNote.trim() || 'Thank you for building NyrPlay!',
-                time: 'Just now',
-              };
-              const updatedWall = [nextEntry, ...supporterWall].slice(0, 6);
-              const nextGoal = Math.min(100, supportGoalProgress + (supportTier === 'patron' ? 12 : supportTier === 'hires' ? 6 : 3));
-              setSupporterWall(updatedWall);
-              setSupportGoalProgress(nextGoal);
-              setSupporterNote('');
-              try {
-                localStorage.setItem('nyrplay_support_wall_v1', JSON.stringify(updatedWall));
-                localStorage.setItem('nyrplay_support_goal_v1', String(nextGoal));
-              } catch {
-                // ignore storage errors
-              }
-              pushToast(
-                'Terima kasih atas dukungannya!',
-                `${cleanName} • ${activeAmountLabel} via ${channelMeta.label}`,
-                'success'
-              );
-            };
-
-            return (
-              <div className="flex flex-col gap-gutter-lg">
-                {/* Hero Support Card */}
-                <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-5 relative overflow-hidden">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-xl bg-pink-500/20 border border-pink-400/40 flex items-center justify-center shrink-0">
-                        <span className="material-symbols-outlined material-symbols-filled text-headline-md text-pink-400">
-                          volunteer_activism
-                        </span>
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-pink-500/15 font-mono text-mono-sm text-pink-400">
-                            100% Indie & Ad-Free
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full bg-dark-primary-container/25 font-mono text-mono-sm text-dark-primary">
-                            Support NyrPlay
-                          </span>
-                        </div>
-                        <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-1">
-                          Support Me & Keep the Audio Pure
-                        </h2>
-                      </div>
-                    </div>
-
-                    <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-black/10 dark:bg-dark-surface-container-low/80 border border-white/10">
-                      {(['IDR', 'USD'] as const).map((cur) => (
-                        <button
-                          key={cur}
-                          type="button"
-                          onClick={() => {
-                            setSupportCurrency(cur);
-                            if (supportTier === 'custom') {
-                              setCustomSupportAmount(cur === 'IDR' ? '75000' : '10');
-                            }
-                          }}
-                          className={`px-3 py-1 rounded font-mono text-mono-sm transition-colors ${
-                            supportCurrency === cur
-                              ? 'bg-dark-primary-container text-dark-on-primary-container'
-                              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface'
-                          }`}
-                        >
-                          {cur}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    NyrPlay dibangun oleh Nyrven tanpa iklan, tanpa paywall kualitas audio, dan tanpa pelacakan data. Dukunganmu membantu biaya server LRC, sertifikat rilis desktop, dan pengembangan fitur DSP baru.
-                  </p>
-
-                  {/* Monthly Server & Build Goal */}
-                  <div className="p-4 rounded-xl bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                        Monthly Server &amp; Signing Certificate Goal
-                      </span>
-                      <span className="font-mono text-mono-sm text-dark-primary tabular-nums">
-                        {supportGoalProgress}% Funded
-                      </span>
-                    </div>
-                    <div className="h-2.5 rounded-full bg-black/15 dark:bg-dark-surface-container-highest overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-dark-primary-container to-pink-400 transition-all duration-500"
-                        style={{ width: `${supportGoalProgress}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tier Selection + Payment Channel */}
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
-                  <div className="xl:col-span-7 p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-4">
-                    <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                      1. Choose Support Tier
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {(
-                        [
-                          { id: 'coffee', label: 'Espresso Shot', idr: 'Rp 15.000', usd: '$2', icon: 'local_cafe', sub: 'Quick caffeine boost' },
-                          { id: 'hires', label: 'Hi-Res Booster', idr: 'Rp 50.000', usd: '$5', icon: 'graphic_eq', sub: 'Most popular tier' },
-                          { id: 'patron', label: 'Studio Patron', idr: 'Rp 150.000', usd: '$15', icon: 'workspace_premium', sub: 'Priority roadmap vote' },
-                          { id: 'custom', label: 'Custom Amount', idr: 'Flexible', usd: 'Flexible', icon: 'favorite', sub: 'Enter any amount' },
-                        ] as const
-                      ).map((t) => {
-                        const active = supportTier === t.id;
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => setSupportTier(t.id)}
-                            className={`p-4 rounded-xl border text-left transition-all flex flex-col gap-2 ${
-                              active
-                                ? 'bg-dark-primary-container/25 border-dark-primary shadow-md'
-                                : 'bg-black/5 dark:bg-dark-surface-container-low/65 border-black/10 dark:border-white/10 hover:border-dark-primary/40'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="material-symbols-outlined text-title-lg text-dark-primary">
-                                {t.icon}
-                              </span>
-                              <span className="font-mono text-mono-sm text-dark-primary font-semibold">
-                                {supportCurrency === 'IDR' ? t.idr : t.usd}
-                              </span>
-                            </div>
-                            <div>
-                              <p className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">
-                                {t.label}
-                              </p>
-                              <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                                {t.sub}
-                              </p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {supportTier === 'custom' && (
-                      <div className="flex items-center gap-3 pt-1">
-                        <span className="font-mono text-mono-md text-dark-primary px-3 py-2 rounded-lg bg-black/10 dark:bg-dark-surface-container-low/80 border border-white/10">
-                          {supportCurrency === 'IDR' ? 'Rp' : '$'}
-                        </span>
-                        <input
-                          type="number"
-                          min={1}
-                          value={customSupportAmount}
-                          onChange={(e) => setCustomSupportAmount(e.target.value)}
-                          placeholder={supportCurrency === 'IDR' ? '50000' : '10'}
-                          className="flex-1 px-4 py-2 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/80 border border-black/10 dark:border-white/15 font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface focus:border-dark-primary focus:outline-none"
-                        />
-                      </div>
-                    )}
-
-                    <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface pt-2">
-                      2. Payment Method
-                    </h3>
-                    <div className="flex flex-wrap gap-2.5">
-                      {(
-                        [
-                          { id: 'qris', label: 'QRIS' },
-                          { id: 'saweria', label: 'Saweria' },
-                          { id: 'trakteer', label: 'Trakteer' },
-                          { id: 'kofi', label: 'Ko-fi' },
-                        ] as const
-                      ).map((ch) => (
-                        <button
-                          key={ch.id}
-                          type="button"
-                          onClick={() => setSupportChannel(ch.id)}
-                          className={segBtn(supportChannel === ch.id)}
-                        >
-                          {ch.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Pledge Note Form */}
-                    <form onSubmit={handleSubmitSupport} className="flex flex-col gap-3 pt-2 border-t border-white/10">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <label className="flex flex-col gap-1.5">
-                          <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                            Your Name / Alias
-                          </span>
-                          <input
-                            type="text"
-                            value={supporterName}
-                            onChange={(e) => setSupporterName(e.target.value)}
-                            placeholder="Supporter name"
-                            className="px-3.5 py-2 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/80 border border-black/10 dark:border-white/15 text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-dark-primary focus:outline-none"
-                          />
-                        </label>
-                        <label className="flex flex-col gap-1.5">
-                          <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                            Message for Nyrven (Optional)
-                          </span>
-                          <input
-                            type="text"
-                            value={supporterNote}
-                            onChange={(e) => setSupporterNote(e.target.value)}
-                            placeholder="Semangat terus update NyrPlay!"
-                            className="px-3.5 py-2 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/80 border border-black/10 dark:border-white/15 text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-dark-primary focus:outline-none"
-                          />
-                        </label>
-                      </div>
-                      <button
-                        type="submit"
-                        className="mt-1 py-3 px-6 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg hover:brightness-110 inline-flex items-center justify-center gap-2 transition-all shadow-lg"
-                      >
-                        <span className="material-symbols-outlined material-symbols-filled text-title-md">favorite</span>
-                        <span>
-                          Send {activeAmountLabel} via {channelMeta.label.split(' ')[0]}
-                        </span>
-                      </button>
-                    </form>
-                  </div>
-
-                  {/* QR / Direct Link Card + Supporter Wall */}
-                  <div className="xl:col-span-5 flex flex-col gap-gutter-lg">
-                    <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col items-center text-center gap-3.5">
-                      <div className="w-full flex items-center justify-between">
-                        <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                          {channelMeta.label}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-success/15 font-mono text-mono-sm text-success">
-                          {channelMeta.badge}
-                        </span>
-                      </div>
-
-                      {/* Stylized QRIS / Support Matrix */}
-                      <div className="p-4 rounded-xl bg-white text-obsidian-deep shadow-lg flex flex-col items-center gap-2">
-                        <svg viewBox="0 0 120 120" className="w-32 h-32" aria-label="Support QR Matrix">
-                          <rect x="6" y="6" width="32" height="32" rx="4" fill="none" stroke="#10091E" strokeWidth="6" />
-                          <rect x="16" y="16" width="12" height="12" rx="2" fill="#7C3AED" />
-                          <rect x="82" y="6" width="32" height="32" rx="4" fill="none" stroke="#10091E" strokeWidth="6" />
-                          <rect x="92" y="16" width="12" height="12" rx="2" fill="#7C3AED" />
-                          <rect x="6" y="82" width="32" height="32" rx="4" fill="none" stroke="#10091E" strokeWidth="6" />
-                          <rect x="16" y="92" width="12" height="12" rx="2" fill="#7C3AED" />
-                          <rect x="48" y="10" width="8" height="8" fill="#10091E" />
-                          <rect x="62" y="10" width="8" height="8" fill="#10091E" />
-                          <rect x="48" y="24" width="16" height="8" fill="#10091E" />
-                          <rect x="10" y="48" width="14" height="8" fill="#10091E" />
-                          <rect x="30" y="48" width="10" height="22" fill="#10091E" />
-                          <rect x="48" y="48" width="24" height="24" rx="5" fill="#7C3AED" />
-                          <rect x="80" y="48" width="10" height="14" fill="#10091E" />
-                          <rect x="98" y="48" width="14" height="22" fill="#10091E" />
-                          <rect x="10" y="64" width="12" height="10" fill="#10091E" />
-                          <rect x="48" y="82" width="10" height="12" fill="#10091E" />
-                          <rect x="66" y="82" width="16" height="8" fill="#10091E" />
-                          <rect x="52" y="102" width="22" height="10" fill="#10091E" />
-                          <rect x="84" y="90" width="14" height="22" fill="#10091E" />
-                          <rect x="104" y="84" width="8" height="16" fill="#10091E" />
-                        </svg>
-                        <span className="font-mono text-[10px] tracking-wider font-semibold text-obsidian-deep uppercase">
-                          Nyrven Studio • {activeAmountLabel}
-                        </span>
-                      </div>
-
-                      <p className="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {channelMeta.sub}
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(channelMeta.handle).catch(() => {});
-                          pushToast('Support Link Copied', channelMeta.handle, 'info');
-                        }}
-                        className="w-full px-3.5 py-2 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 hover:border-dark-primary/50 font-mono text-mono-sm text-dark-primary inline-flex items-center justify-center gap-2 transition-colors"
-                      >
-                        <span className="truncate">{channelMeta.handle}</span>
-                        <span className="material-symbols-outlined text-label-md shrink-0">content_copy</span>
-                      </button>
-                    </div>
-
-                    {/* Recent Supporters Wall */}
-                    <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-3">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                          Recent Supporters
-                        </h3>
-                        <span className="font-mono text-mono-sm text-dark-primary">
-                          {supporterWall.length} pledges
-                        </span>
-                      </div>
-                      <div className="flex flex-col gap-2.5">
-                        {supporterWall.slice(0, 4).map((sup) => (
-                          <div
-                            key={sup.id}
-                            className="p-3 rounded-lg bg-black/5 dark:bg-dark-surface-container-low/65 border border-black/10 dark:border-white/10 flex flex-col gap-1"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                                {sup.name}
-                              </span>
-                              <span className="font-mono text-mono-sm text-pink-400 shrink-0">
-                                {sup.amount} • {sup.channel}
-                              </span>
-                            </div>
-                            <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                              “{sup.note}”
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
+          {settingsTab === 'support' && <SupportMeSection />}
             </motion.div>
           </AnimatePresence>
         </div>

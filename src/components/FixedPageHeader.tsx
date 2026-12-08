@@ -12,7 +12,8 @@ export const FixedPageHeader: React.FC<FixedPageHeaderProps> = ({ children, clas
 
   useEffect(() => {
     const onScroll = () => {
-      setIsScrolled(window.scrollY > 12);
+      const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      setIsScrolled(scrollTop > 12);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -21,7 +22,7 @@ export const FixedPageHeader: React.FC<FixedPageHeaderProps> = ({ children, clas
 
   return (
     <header
-      className={`fixed top-5 right-5 z-20 rounded-xl px-5 py-3 border transition-all duration-300 ease-out ${
+      className={`fixed top-5 right-5 z-30 rounded-xl px-5 py-3 border transition-all duration-300 ease-out ${
         sidebarCollapsed ? 'left-[7.5rem]' : 'left-[18.5rem]'
       } ${
         isScrolled

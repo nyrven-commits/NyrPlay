@@ -24,7 +24,6 @@ export interface TrackFilterOptions {
  * Keywords that indicate non-official/unwanted track variations
  */
 const NON_OFFICIAL_KEYWORDS = [
-  // Speed/pitch modifications
   'slowed',
   'sped up',
   'speed up',
@@ -39,8 +38,6 @@ const NON_OFFICIAL_KEYWORDS = [
   '1.75x',
   'nightcore',
   'daycore',
-
-  // Reverb/echo modifications
   'reverb',
   'echo',
   'reverbed',
@@ -49,71 +46,75 @@ const NON_OFFICIAL_KEYWORDS = [
   'slowed and reverb',
   'slowed reverb',
   'reverb version',
-
-  // Pitch modifications
   'pitched',
   'pitch up',
   'pitch down',
   'chipmunk',
   'deep voice',
-
-  // Low quality/unofficial
   'unofficial',
   'fan made',
   'fanmade',
   'bootleg',
   'leak',
-  'demo',
   'snippet',
   'preview',
-  'extended',
-  'extended mix',
   '10 hour',
   '1 hour',
-  'loop',
-  'looped',
-
-  // Mashups/edits (unless official)
   'mashup',
   'mash up',
-  'edit',
-  'flip',
-  'refix',
-  'vip',
-  'vip mix',
-  'bootleg',
-
-  // Audio quality indicators
   'low quality',
-  'hq',
-  'hq audio',
-  'hq version',
   '8d audio',
   '8d',
   '3d audio',
-  'spatial audio',
   'bass boosted',
   'bass boost',
   'earrape',
-
-  // Visual/lyric videos
-  'lyrics',
   'lyric video',
-  'visualizer',
-  'visualiser',
-  'audio only',
-  'official audio',
-
-  // Covers/remakes
-  'cover',
-  'cover version',
-  'remake',
+  'lirik video',
+  'cover by',
+  'piano cover',
+  'guitar cover',
+  'acoustic cover',
   'tribute',
   'karaoke',
   'instrumental',
   'acapella',
-  'acapella version',
+  'ringtone',
+  'podcast',
+  'reaction',
+  'tutorial',
+  'full album',
+  'tiktok',
+  'tiktok version',
+  'jersey club',
+  'jerseyclub',
+  'jedag jedug',
+  'pargoy',
+  'full bass',
+  'terjemahan',
+  'audio edit',
+  'capcut',
 ];
+
+const GENERIC_ARTISTS = new Set([
+  '',
+  'unknown',
+  'unknown artist',
+  'various',
+  'various artists',
+  'no artist',
+  'audio',
+  'music',
+  'lyrics',
+  'lirik',
+  'karaoke',
+  'podcast',
+  'radio',
+  'dj mix',
+  'nonstop',
+  'compilation',
+  'playlist',
+]);
 
 /**
  * Keywords that indicate official/desirable content
@@ -145,7 +146,13 @@ const OFFICIAL_INDICATORS = [
  */
 export function hasNonOfficialKeywords(title: string): boolean {
   const lowerTitle = title.toLowerCase();
-  return NON_OFFICIAL_KEYWORDS.some(keyword => lowerTitle.includes(keyword.toLowerCase()));
+  if (NON_OFFICIAL_KEYWORDS.some(keyword => lowerTitle.includes(keyword.toLowerCase()))) {
+    return true;
+  }
+  if (/\bedit\b/i.test(lowerTitle) && !/\b(radio|single)\s+edit\b/i.test(lowerTitle)) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -194,8 +201,12 @@ export function isOfficialTrack(
   }
 
   const lowerTitle = title.toLowerCase();
-  const lowerArtist = artist?.toLowerCase() || '';
+  const lowerArtist = artist?.toLowerCase().trim() || '';
   const lowerAlbum = album?.toLowerCase() || '';
+
+  if (lowerArtist && GENERIC_ARTISTS.has(lowerArtist)) {
+    return false;
+  }
 
   // Check for non-official keywords in title
   if (hasNonOfficialKeywords(title)) {
@@ -226,14 +237,6 @@ export function isOfficialTrack(
   // Check for instrumental versions
   if (!allowInstrumental && lowerTitle.includes('instrumental')) {
     return false;
-  }
-
-  // Check for remixes
-  if (!allowOfficialRemix && lowerTitle.includes('remix')) {
-    // Allow if official remix indicator present
-    if (!lowerTitle.includes('official remix') && !lowerAlbum.includes('remix')) {
-      return false;
-    }
   }
 
   return true;
@@ -328,11 +331,11 @@ export function sortByOfficialness<T extends {
  */
 export const DEFAULT_LIBRARY_FILTER_OPTIONS: TrackFilterOptions = {
   allowExplicit: true,
-  allowLive: false,
-  allowAcoustic: false,
+  allowLive: true,
+  allowAcoustic: true,
   allowInstrumental: false,
   allowOfficialRemix: true,
-  minPopularity: 10,
+  minPopularity: 0,
   maxDurationSeconds: 600,
 };
 

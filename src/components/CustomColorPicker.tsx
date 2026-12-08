@@ -244,8 +244,28 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({ initialHex
             aria-valuetext={activeHex}
             tabIndex={0}
             onPointerDown={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
               draggingMode.current = 'sat';
+              e.currentTarget.setPointerCapture?.(e.pointerId);
               updateSatFromPointer(e.clientX, e.clientY);
+            }}
+            onPointerMove={(e) => {
+              if (draggingMode.current === 'sat') {
+                e.stopPropagation();
+                updateSatFromPointer(e.clientX, e.clientY);
+              }
+            }}
+            onPointerUp={(e) => {
+              if (draggingMode.current === 'sat') {
+                draggingMode.current = null;
+                if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture?.(e.pointerId);
+                }
+              }
+            }}
+            onPointerCancel={() => {
+              draggingMode.current = null;
             }}
             className="relative w-full h-44 rounded-xl overflow-hidden cursor-crosshair border border-white/20 select-none touch-none"
             style={{ backgroundColor: hueColor }}
@@ -276,8 +296,28 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({ initialHex
               aria-valuenow={hsb.h}
               tabIndex={0}
               onPointerDown={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
                 draggingMode.current = 'hue';
+                e.currentTarget.setPointerCapture?.(e.pointerId);
                 updateHueFromPointer(e.clientX);
+              }}
+              onPointerMove={(e) => {
+                if (draggingMode.current === 'hue') {
+                  e.stopPropagation();
+                  updateHueFromPointer(e.clientX);
+                }
+              }}
+              onPointerUp={(e) => {
+                if (draggingMode.current === 'hue') {
+                  draggingMode.current = null;
+                  if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                    e.currentTarget.releasePointerCapture?.(e.pointerId);
+                  }
+                }
+              }}
+              onPointerCancel={() => {
+                draggingMode.current = null;
               }}
               className="relative h-4 w-full rounded-full cursor-ew-resize border border-white/20 select-none touch-none"
               style={{

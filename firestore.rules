@@ -1,0 +1,290 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'nyrven.project@gmail.com';
+    }
+
+    function validOptionalString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function validSafeString(val, maxLen) {
+      return val == null || (
+        val is string
+        && val.size() <= maxLen
+        && !val.matches('.*[<>].*')
+        && !val.matches('(?i).*javascript\\s*:.*')
+        && !val.matches('(?i).*data\\s*:\\s*text/html.*')
+      );
+    }
+
+    function validHttpsOrEmpty(val, maxLen) {
+      return val == null || (
+        val is string
+        && val.size() <= maxLen
+        && (
+          val == ''
+          || (
+            val.matches('^https://[^\\s"\'<>]+$')
+            && !val.matches('(?i).*javascript\\s*:.*')
+          )
+        )
+      );
+    }
+
+    function validTier(val) {
+      return val == null || (
+        val is string
+        && val in [
+          'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond',
+          'Master', 'Pro', 'GrandMaster', 'GOD',
+          'FREE LISTENER', 'LOCAL LISTENER', 'PRO LISTENER', 'ADMIN'
+        ]
+        && (val != 'ADMIN' || isAdmin())
+      );
+    }
+
+    function validCooldownTs(val) {
+      return val == null || val is timestamp;
+    }
+
+    function profileCommonValid() {
+      return request.resource.data.keys().hasOnly([
+          'id',
+          'name',
+          'username',
+          'email',
+          'bio',
+          'avatar',
+          'avatarFileId',
+          'avatarUpdatedAt',
+          'nameUpdatedAt',
+          'usernameUpdatedAt',
+          'streakDays',
+          'tier',
+          'vibe',
+          'publicProfile',
+          'shareActivity',
+          'weeklyRecap',
+          'updated_at'
+        ])
+        && validSafeString(request.resource.data.get('name', null), 120)
+        && validSafeString(request.resource.data.get('username', null), 64)
+        && validSafeString(request.resource.data.get('email', null), 254)
+        && validSafeString(request.resource.data.get('bio', null), 500)
+        && validHttpsOrEmpty(request.resource.data.get('avatar', null), 2048)
+        && validSafeString(request.resource.data.get('avatarFileId', null), 160)
+        && validTier(request.resource.data.get('tier', null))
+        && validSafeString(request.resource.data.get('vibe', null), 64)
+        && validCooldownTs(request.resource.data.get('avatarUpdatedAt', null))
+        && validCooldownTs(request.resource.data.get('nameUpdatedAt', null))
+        && validCooldownTs(request.resource.data.get('usernameUpdatedAt', null));
+    }
+
+    function avatarUpdateAllowed() {
+      let nextVal = request.resource.data.get('avatar', '');
+      let prevVal = resource.data.get('avatar', '');
+      let nextTs = request.resource.data.get('avatarUpdatedAt', null);
+      let prevTs = resource.data.get('avatarUpdatedAt', null);
+      return (nextVal == prevVal || nextVal == '')
+        ? (nextTs == prevTs)
+        : (nextTs == request.time && (prevTs == null || request.time >= prevTs + duration.value(7, 'd')));
+    }
+
+    function nameUpdateAllowed() {
+      let nextVal = request.resource.data.get('name', '');
+      let prevVal = resource.data.get('name', '');
+      let nextTs = request.resource.data.get('nameUpdatedAt', null);
+      let prevTs = resource.data.get('nameUpdatedAt', null);
+      return (nextVal == prevVal)
+        ? (nextTs == prevTs)
+        : (nextTs == request.time && (prevTs == null || request.time >= prevTs + duration.value(14, 'd')));
+    }
+
+    function usernameUpdateAllowed() {
+      let nextVal = request.resource.data.get('username', '');
+      let prevVal = resource.data.get('username', '');
+      let nextTs = request.resource.data.get('usernameUpdatedAt', null);
+      let prevTs = resource.data.get('usernameUpdatedAt', null);
+      return (nextVal == prevVal)
+        ? (nextTs == prevTs)
+        : (nextTs == request.time && (prevTs == null || request.time >= prevTs + duration.value(30, 'd')));
+    }
+
+    match /profiles/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && profileCommonValid()
+        && (
+          request.resource.data.get('email', '') == ''
+          || request.auth.token.email == null
+          || request.resource.data.get('email', '') == request.auth.token.email
+        )
+        && (request.resource.data.get('avatarUpdatedAt', null) == null || request.resource.data.get('avatarUpdatedAt', null) == request.time)
+        && (request.resource.data.get('nameUpdatedAt', null) == null || request.resource.data.get('nameUpdatedAt', null) == request.time)
+        && (request.resource.data.get('usernameUpdatedAt', null) == null || request.resource.data.get('usernameUpdatedAt', null) == request.time);
+
+      allow update: if isOwner(uid)
+        && profileCommonValid()
+        && (
+          (resource.data.get('email', '') != '' && request.resource.data.get('email', '') == resource.data.get('email', ''))
+          || (
+            resource.data.get('email', '') == ''
+            && (
+              request.resource.data.get('email', '') == ''
+              || request.auth.token.email == null
+              || request.resource.data.get('email', '') == request.auth.token.email
+            )
+          )
+        )
+        && avatarUpdateAllowed()
+        && nameUpdateAllowed()
+        && usernameUpdateAllowed();
+    }
+
+    match /user_data/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.user_id == uid
+        && request.resource.data.keys().hasOnly([
+          'user_id',
+          'favorite_ids',
+          'play_history',
+          'playlists',
+          'taste_profile',
+          'updated_at'
+        ])
+        && (!('favorite_ids' in request.resource.data)
+            || (request.resource.data.favorite_ids is list && request.resource.data.favorite_ids.size() <= 1000))
+        && (!('play_history' in request.resource.data)
+            || (request.resource.data.play_history is list && request.resource.data.play_history.size() <= 200))
+        && (!('playlists' in request.resource.data)
+            || (request.resource.data.playlists is list && request.resource.data.playlists.size() <= 100))
+        && (!('taste_profile' in request.resource.data)
+            || (
+              request.resource.data.taste_profile is map
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) is number
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) >= 0
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) <= 86400
+            ));
+
+      allow update: if isOwner(uid)
+        && request.resource.data.user_id == uid
+        && request.resource.data.keys().hasOnly([
+          'user_id',
+          'favorite_ids',
+          'play_history',
+          'playlists',
+          'taste_profile',
+          'updated_at'
+        ])
+        && (!('favorite_ids' in request.resource.data)
+            || (request.resource.data.favorite_ids is list && request.resource.data.favorite_ids.size() <= 1000))
+        && (!('play_history' in request.resource.data)
+            || (request.resource.data.play_history is list && request.resource.data.play_history.size() <= 200))
+        && (!('playlists' in request.resource.data)
+            || (request.resource.data.playlists is list && request.resource.data.playlists.size() <= 100))
+        && (!('taste_profile' in request.resource.data)
+            || (
+              request.resource.data.taste_profile is map
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) is number
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) >= 0
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) <= 50000000
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) <= resource.data.get('taste_profile', {}).get('totalListeningSec', 0) + 86400
+            ));
+    }
+
+    match /usernames/{handle} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && handle.matches('^[a-z0-9._-]{2,32}$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'updated_at'])
+        && validSafeString(request.resource.data.get('username', null), 64);
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && handle.matches('^[a-z0-9._-]{2,32}$')
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'updated_at'])
+        && validSafeString(request.resource.data.get('username', null), 64);
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /tracks/{trackId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && trackId.matches('^[A-Za-z0-9_-]{3,128}$')
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'videoId',
+          'title',
+          'artist',
+          'artistId',
+          'album',
+          'albumId',
+          'durationSec',
+          'durationLabel',
+          'year',
+          'cover',
+          'genre',
+          'category',
+          'categories',
+          'explicit',
+          'format',
+          'sampleRate',
+          'bitDepth',
+          'sourceType',
+          'verifiedArtist',
+          'updated_at'
+        ])
+        && validSafeString(request.resource.data.get('title', null), 240)
+        && validSafeString(request.resource.data.get('artist', null), 200)
+        && validSafeString(request.resource.data.get('category', null), 64)
+        && validHttpsOrEmpty(request.resource.data.get('cover', null), 2048);
+      allow update: if isAdmin()
+        && trackId.matches('^[A-Za-z0-9_-]{3,128}$')
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'videoId',
+          'title',
+          'artist',
+          'artistId',
+          'album',
+          'albumId',
+          'durationSec',
+          'durationLabel',
+          'year',
+          'cover',
+          'genre',
+          'category',
+          'categories',
+          'explicit',
+          'format',
+          'sampleRate',
+          'bitDepth',
+          'sourceType',
+          'verifiedArtist',
+          'updated_at'
+        ])
+        && validSafeString(request.resource.data.get('title', null), 240)
+        && validSafeString(request.resource.data.get('artist', null), 200)
+        && validSafeString(request.resource.data.get('category', null), 64)
+        && validHttpsOrEmpty(request.resource.data.get('cover', null), 2048);
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

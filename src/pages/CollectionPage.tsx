@@ -33,6 +33,7 @@ export const CollectionPage: React.FC = () => {
   const {
     tracks,
     favoriteIds,
+    playHistory,
     currentTrack,
     playTrack,
     playTrackEntity,
@@ -130,11 +131,20 @@ export const CollectionPage: React.FC = () => {
     let list = tracks;
     if (tab === 'Favorites') list = list.filter((track) => favoriteIds.includes(track.id));
     if (tab === 'Recently Played') {
-      list = [...list].sort((a, b) => b.plays - a.plays);
+      const rank = new Map<string, number>();
+      playHistory.forEach((id, idx) => rank.set(id, idx));
+      list = [...list]
+        .filter((tr) => rank.has(tr.id) || tr.plays > 0)
+        .sort((a, b) => {
+          const ra = rank.get(a.id) ?? 99999;
+          const rb = rank.get(b.id) ?? 99999;
+          if (ra !== rb) return ra - rb;
+          return b.plays - a.plays;
+        });
     }
     if (genreFilter) list = list.filter((track) => track.genre === genreFilter);
     return list;
-  }, [tab, tracks, favoriteIds, genreFilter]);
+  }, [tab, tracks, favoriteIds, playHistory, genreFilter]);
 
   const pageLimit = 15;
   const visibleAlbums = showAll ? albums : albums.slice(0, pageLimit);
@@ -281,7 +291,10 @@ export const CollectionPage: React.FC = () => {
                 <motion.button
                   whileTap={{ scale: 0.94 }}
                   type="button"
-                  onClick={() => checkedIds.forEach((id) => addToQueue(id))}
+                  onClick={() => {
+                    checkedIds.forEach((id) => addToQueue(id));
+                    setCheckedIds([]);
+                  }}
                   className="px-2.5 py-0.5 rounded-full bg-dark-primary-container/25 font-label text-label-sm text-dark-primary hover:bg-dark-primary-container/40"
                 >
                   Queue Selected
@@ -331,8 +344,7 @@ export const CollectionPage: React.FC = () => {
                 <span className="material-symbols-outlined text-[44px] text-dark-primary">library_music</span>
                 <h2 className="font-headline text-headline-md text-dark-on-surface">Your collection is empty</h2>
                 <p className="font-body text-body-md text-dark-on-surface-variant max-w-md">
-                  Search a song or artist. NyrPlay downloads real metadata and album art into the local
-                  SQLite library.
+                  Search a song or artist to build your music library.
                 </p>
                 <button
                   type="button"
@@ -432,7 +444,7 @@ export const CollectionPage: React.FC = () => {
               >
                 {artists.length === 0 ? (
                   <p className="col-span-full rounded-xl liquid-glass border border-white/15 px-5 py-6 text-center font-body text-label-md text-dark-on-surface-variant">
-                    Artist profiles appear after the first search or artist harvest.
+                    Profil artis akan tampil setelah kamu memutar atau mencari lagu.
                   </p>
                 ) : (
                   visibleArtists.map((artist, index) => (

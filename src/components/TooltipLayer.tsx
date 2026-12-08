@@ -101,8 +101,12 @@ export const TooltipLayer: React.FC = () => {
     const onPointerOver = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return;
       const trigger = findTrigger(event.target);
-      if (!trigger || trigger === activeElement) return;
-      show(trigger, 320);
+      if (!trigger) {
+        if (activeElement) hide();
+        return;
+      }
+      if (trigger === activeElement) return;
+      show(trigger, 1500);
     };
 
     const onPointerOut = (event: PointerEvent) => {
@@ -114,7 +118,9 @@ export const TooltipLayer: React.FC = () => {
 
     const onFocusIn = (event: FocusEvent) => {
       const trigger = findTrigger(event.target);
-      if (trigger) show(trigger, 60);
+      if (trigger && trigger.matches(':focus-visible')) {
+        show(trigger, 450);
+      }
     };
 
     const onFocusOut = (event: FocusEvent) => {

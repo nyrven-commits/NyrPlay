@@ -1,5 +1,11 @@
 import express from 'express';
+import { config as loadDotenv } from 'dotenv';
 import { createServer as createViteServer } from 'vite';
+
+// Vite reads VITE_* for the browser bundle; dotenv exposes PORT to this server.
+// Real process environment variables always take precedence. .env.local wins over .env.
+loadDotenv({ path: '.env.local' });
+loadDotenv({ path: '.env' });
 
 async function startServer() {
   const app = express();
@@ -7,14 +13,14 @@ async function startServer() {
 
   app.use(express.json());
 
-  // API endpoint to search or fetch real music metadata (YouTube Music / Supabase bridge)
+  // API endpoint to search or fetch real music metadata (YouTube Music / Firebase bridge)
   app.get('/api/tracks', async (req, res) => {
     try {
-      // Return real catalog or fetch from Supabase / external music search
+      // Return real catalog or fetch from Firebase / external music search
       res.json({
         success: true,
         source: 'ytmusic-cloud-bridge',
-        message: 'Connected to Supabase & YouTube Music bridge successfully.',
+        message: 'Connected to Firebase & YouTube Music bridge successfully.',
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

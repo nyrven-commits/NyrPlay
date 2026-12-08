@@ -1,0 +1,46 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "chat_cooldowns": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.isNumber() && newData.val() === now && (!data.exists() || now - data.val() >= 120000)"
+      }
+    },
+    "global_chats": {
+      "$channel": {
+        ".read": "auth != null && ($channel === 'general' || $channel === 'synthwave-room' || $channel === 'audio-gear')",
+        ".indexOn": ["createdAt"],
+        "$messageId": {
+          ".write": "auth != null && ($channel === 'general' || $channel === 'synthwave-room' || $channel === 'audio-gear') && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().parent().child('chat_cooldowns').child(auth.uid).val() === now && (!root.child('chat_cooldowns').child(auth.uid).exists() || now - root.child('chat_cooldowns').child(auth.uid).val() >= 120000)) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.token.email === 'nyrven.project@gmail.com')))",
+          ".validate": "($channel === 'general' || $channel === 'synthwave-room' || $channel === 'audio-gear') && newData.hasChildren(['uid', 'author', 'tier', 'isAdmin', 'text', 'createdAt'])",
+          "uid": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "author": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80 && !newData.val().matches(/[<>]/)"
+          },
+          "tier": {
+            ".validate": "newData.isString() && (newData.val() === 'Bronze' || newData.val() === 'Silver' || newData.val() === 'Gold' || newData.val() === 'Platinum' || newData.val() === 'Diamond' || newData.val() === 'Master' || newData.val() === 'Pro' || newData.val() === 'GrandMaster' || newData.val() === 'GOD' || (newData.val() === 'ADMIN' && auth.token.email === 'nyrven.project@gmail.com'))"
+          },
+          "isAdmin": {
+            ".validate": "newData.isBoolean() && (newData.val() === false || auth.token.email === 'nyrven.project@gmail.com')"
+          },
+          "avatar": {
+            ".validate": "newData.isString() && newData.val().length <= 2048 && (newData.val() === '' || newData.val().matches(/^https:\\/\\/[^\\s\"'<>]+$/))"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 800 && !newData.val().matches(/[<>]/) && !newData.val().matches(/javascript\\s*:/i) && !newData.val().matches(/data\\s*:\\s*text\\/html/i)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Local only. Never commit .dev.vars.
+# `npx wrangler secret put OPENROUTER_API_KEY` for production.
+# `npx wrangler secret put GEMINI_API_KEY` for production fallback.
+# FIREBASE_PROJECT_ID, OPENROUTER_MODEL, and GEMINI_MODEL are non-sensitive vars in wrangler.jsonc.
+OPENROUTER_API_KEY="replace-with-cloudflare-worker-secret"
+GEMINI_API_KEY="replace-with-cloudflare-worker-secret"
+IMAGEKIT_PUBLIC_KEY="replace-with-cloudflare-worker-secret"
+IMAGEKIT_PRIVATE_KEY="replace-with-cloudflare-worker-secret"

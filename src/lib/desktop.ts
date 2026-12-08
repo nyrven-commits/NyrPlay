@@ -44,6 +44,11 @@ export async function closeDesktopWindow(): Promise<void> {
   await invokeDesktop('close_window');
 }
 
+/** Closes the main window and brings back the portrait setup/login window. */
+export async function returnToSetupWindow(): Promise<void> {
+  await invokeDesktop('return_to_setup');
+}
+
 export async function openAuthWindow(): Promise<void> {
   await invokeDesktop('open_auth_window');
 }
@@ -61,24 +66,67 @@ export async function notifyBackendReady(): Promise<void> {
   await invokeDesktop('backend_ready');
 }
 
-// ===== AI Services (Gemini) =====
+export interface BridgeConfig {
+  baseUrl: string;
+  secret: string | null;
+  owned: boolean;
+  verified?: boolean;
+  runtimeMode?: string | null;
+  buildId?: string | null;
+  error?: string | null;
+}
+
+export async function getBridgeConfig(): Promise<BridgeConfig | null> {
+  const cfg = await invokeDesktop<BridgeConfig | null>('get_bridge_config');
+  if (!cfg || typeof cfg.baseUrl !== 'string' || !cfg.baseUrl.trim()) {
+    return null;
+  }
+  return {
+    baseUrl: cfg.baseUrl.replace(/\/$/, ''),
+    secret: typeof cfg.secret === 'string' && cfg.secret.trim() ? cfg.secret.trim() : null,
+    owned: Boolean(cfg.owned),
+    verified: typeof cfg.verified === 'boolean' ? cfg.verified : undefined,
+    runtimeMode: typeof cfg.runtimeMode === 'string' ? cfg.runtimeMode : null,
+    buildId: typeof cfg.buildId === 'string' ? cfg.buildId : null,
+    error: typeof cfg.error === 'string' && cfg.error.trim() ? cfg.error.trim() : null,
+  };
+}
+
+export async function getBridgeSecret(): Promise<string | null> {
+  const secret = await invokeDesktop<string | null>('get_bridge_secret');
+  return typeof secret === 'string' && secret.trim() ? secret.trim() : null;
+}
+
+// ===== AI Services (Cloudflare Worker -> Gemini) =====
+
+export type TrackCategoryName =
+  | 'official'
+  | 'slowed_reverb'
+  | 'speedrun'
+  | 'trending_tiktok'
+  | 'other'
+  | 'uncertain';
 
 export interface TrackCategory {
-  category: 'official' | 'slowed_reverb' | 'speedrun' | 'trending_tiktok' | 'other';
+  category: TrackCategoryName;
 }
 
 export interface UserTrackSummary {
+  trackId: string;
   title: string;
   artist: string;
-  genre: string;
-  plays: number;
+  genre?: string;
+  plays?: number;
 }
 
 export interface RecommendationResult {
+  trackId: string;
   title: string;
   artist: string;
   reason: string;
   confidence: number;
+  musicType?: string;
+  trendStatus?: string;
 }
 
 export async function classifyTrack(
@@ -86,8 +134,11 @@ export async function classifyTrack(
   artist: string,
   album?: string,
   durationSec?: number
-): Promise<TrackCategory | null> {
-  return invokeDesktop('classify_track', { title, artist, album, duration_sec: durationSec });
+): Promise<TrackCategoryName | null> {
+  const { getFirebaseIdToken } = await import('./firebaseAuth');
+  const idToken = await getFirebaseIdToken(false);
+  if (!idToken) return null;
+  return invokeDesktop('classify_track', { title, artist, album, durationSec, idToken });
 }
 
 export async function getAIRecommendations(
@@ -97,12 +148,16 @@ export async function getAIRecommendations(
   recentPlays: string[],
   limit?: number
 ): Promise<RecommendationResult[] | null> {
+  const { getFirebaseIdToken } = await import('./firebaseAuth');
+  const idToken = await getFirebaseIdToken(false);
+  if (!idToken) return null;
   return invokeDesktop('get_ai_recommendations', {
-    user_tracks: userTracks,
-    favorite_genres: favoriteGenres,
-    favorite_artists: favoriteArtists,
-    recent_plays: recentPlays,
+    userTracks,
+    favoriteGenres,
+    favoriteArtists,
+    recentPlays,
     limit,
+    idToken,
   });
 }
 
@@ -125,13 +180,13 @@ export async function uploadProfilePhoto(
 ): Promise<ImageKitUploadResponse | null> {
   return invokeDesktop('upload_profile_photo', {
     username,
-    image_base64: imageBase64,
-    old_file_id: oldFileId,
+    imageBase64,
+    oldFileId,
   });
 }
 
 export async function deleteProfilePhoto(fileId: string): Promise<void> {
-  await invokeDesktop('delete_profile_photo', { file_id: fileId });
+  await invokeDesktop('delete_profile_photo', { fileId });
 }
 
 // ===== Username Management =====
@@ -146,4 +201,16 @@ export async function claimUsername(username: string): Promise<void> {
 
 export async function releaseUsername(username: string): Promise<void> {
   await invokeDesktop('release_username', { username });
+}
+
+export async function restartDesktopApp(): Promise<void> {
+  if (isTauri()) {
+    try {
+      await invokeDesktop('restart_app');
+      return;
+    } catch {
+      // Fallback to browser reload if restart command is unavailable
+    }
+  }
+  window.location.reload();
 }

@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { WaveformSeekbar, formatTime } from '../components/FloatingPlayer';
+import { LyricsAuroraCanvas } from '../components/LyricsAuroraCanvas';
+import { CollabSlot, useLyricsCollabStage } from '../components/LyricsCollabStage';
+import { RobotEyesIcon } from '../components/RobotEyesIcon';
 import { LiquidImage } from '../components/Shimmer';
 import { WindowHeaderControls } from '../components/WindowHeaderControls';
 import { useNyrPlay } from '../context/NyrPlayContext';
@@ -40,9 +43,11 @@ export const LyricsPage: React.FC = () => {
     setQueueOpen,
     lyrics,
     updateLyrics,
+    appearance,
     audio,
     playback,
     navigate,
+    closeLyricsView,
     toggleFavorite,
     togglePlayPause,
     playNext,
@@ -52,12 +57,20 @@ export const LyricsPage: React.FC = () => {
     setVolume,
     toggleShuffle,
     cycleRepeat,
+    toggleKaraokeMode,
+    karaokeStatus,
+    isTrackKaraokeReady,
     playTrack,
     removeFromQueue,
+    activeModal,
     setActiveModal,
+    commandPaletteOpen,
+    notificationsOpen,
     pushToast,
   } = useNyrPlay();
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const { auroraVisible, reduced } = useLyricsCollabStage();
   const volRef = useRef<HTMLDivElement | null>(null);
   const volDragRef = useRef(false);
   const lyricCache = useRef<Map<string, LyricsState>>(new Map());
@@ -69,15 +82,34 @@ export const LyricsPage: React.FC = () => {
 
   const isFav = favoriteIds.includes(currentTrack.id);
   const videoId = currentTrack.videoId || currentTrack.id;
+  const isKaraokeActive = Boolean(audio.karaokeMode);
+  const isCurrentReady = isTrackKaraokeReady(currentTrack);
 
   useEffect(() => {
+    const scrollContainer = rootRef.current?.closest('[data-lyrics-scroll-container]') as HTMLElement | null;
     const onScroll = () => {
-      setIsScrolled(window.scrollY > 12);
+      const top = scrollContainer ? scrollContainer.scrollTop : window.scrollY;
+      setIsScrolled(top > 12);
     };
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const target: EventTarget = scrollContainer || window;
+    target.addEventListener('scroll', onScroll, { passive: true } as AddEventListenerOptions);
+    return () => target.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (activeModal || commandPaletteOpen || notificationsOpen) return;
+      if (queueOpen) {
+        setQueueOpen(false);
+        return;
+      }
+      closeLyricsView();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeModal, commandPaletteOpen, notificationsOpen, queueOpen, setQueueOpen, closeLyricsView]);
 
   const loadLyrics = useCallback(
     async (targetVideoId: string, options?: { force?: boolean }) => {
@@ -372,7 +404,7 @@ export const LyricsPage: React.FC = () => {
                   seekTo(Math.max(0, line.timeSec - lyrics.offsetSec));
                 }
               }}
-              className={`group flex flex-col gap-1.5 transition-all duration-200 focus:outline-none ${
+              className={`group w-full flex flex-col gap-1.5 transition-all duration-200 focus:outline-none ${
                 lyrics.alignment === 'center' ? 'items-center text-center' : 'items-start text-left'
               } ${
                 lyrics.clickLineToSeek && timingAvailable
@@ -382,7 +414,9 @@ export const LyricsPage: React.FC = () => {
             >
               {isActive && effectiveSyncMode === 'word' ? (
                 <span
-                  className={`font-headline ${activeFontClass} flex flex-wrap gap-x-2`}
+                  className={`font-headline ${activeFontClass} w-full flex flex-wrap gap-x-2 ${
+                    lyrics.alignment === 'center' ? 'justify-center text-center' : 'justify-start text-left'
+                  }`}
                   style={{ textShadow: '0 0 28px rgba(196,181,253,0.4)' }}
                 >
                   {words.map((word, wIdx) => {
@@ -393,7 +427,9 @@ export const LyricsPage: React.FC = () => {
                         key={`${word}-${wIdx}`}
                         className={`transition-colors duration-150 ${
                           sung
-                            ? 'text-light-primary dark:text-dark-primary'
+                            ? isKaraokeActive
+                              ? 'text-emerald-300'
+                              : 'text-light-primary dark:text-dark-primary'
                             : 'text-light-on-surface-variant/55 dark:text-dark-on-surface-variant/45'
                         }`}
                       >
@@ -404,12 +440,26 @@ export const LyricsPage: React.FC = () => {
                 </span>
               ) : (
                 <span
-                  className={`font-headline transition-all duration-300 ${
+                  className={`font-headline w-full transition-all duration-300 ${
+                    lyrics.alignment === 'center' ? 'text-center' : 'text-left'
+                  } ${
                     isActive
-                      ? `${activeFontClass} text-light-primary dark:text-dark-primary`
+                      ? `${activeFontClass} ${
+                          isKaraokeActive
+                            ? 'text-emerald-300'
+                            : 'text-light-primary dark:text-dark-primary'
+                        }`
                       : `${inactiveFontClass} text-light-on-surface-variant dark:text-dark-on-surface-variant ${opacityClass}`
                   }`}
-                  style={isActive ? { textShadow: '0 0 28px rgba(196,181,253,0.4)' } : undefined}
+                  style={
+                    isActive
+                      ? {
+                          textShadow: isKaraokeActive
+                            ? '0 0 32px rgba(52, 211, 153, 0.55)'
+                            : '0 0 28px rgba(196,181,253,0.4)',
+                        }
+                      : undefined
+                  }
                 >
                   {line.text}
                 </span>
@@ -422,184 +472,279 @@ export const LyricsPage: React.FC = () => {
   };
 
   return (
-    <div className="relative z-10 min-h-screen w-full flex flex-col justify-between overflow-x-clip">
+    <div ref={rootRef} className="relative z-10 min-h-screen w-full flex flex-col justify-between overflow-x-clip text-dark-on-surface">
+      <motion.div
+        aria-hidden="true"
+        initial={false}
+        animate={{
+          opacity: auroraVisible ? 1 : 0,
+          y: auroraVisible ? 0 : 36,
+        }}
+        transition={{
+          duration: reduced ? 0.16 : 0.42,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="pointer-events-none fixed inset-0 z-0"
+      >
+        <LyricsAuroraCanvas
+          isPlaying={isPlaying}
+          accentColor={appearance.accentColor}
+          reducedMotion={appearance.motionProfile === 'reduced'}
+        />
+      </motion.div>
+
+      {/* Distinct Karaoke Concert Stage Backdrop (only rendered when Karaoke Mode is ON) */}
+      <AnimatePresence>
+        {isKaraokeActive && (
+          <motion.div
+            key="karaoke-stage-aura"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6 }}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+          >
+            <div
+              className="absolute -top-32 left-1/4 w-[38rem] h-[38rem] rounded-full blur-[120px] opacity-35"
+              style={{
+                background: 'radial-gradient(circle, rgba(16,185,129,0.55) 0%, rgba(6,182,212,0.18) 55%, transparent 75%)',
+              }}
+            />
+            <div
+              className="absolute -bottom-32 right-1/5 w-[36rem] h-[36rem] rounded-full blur-[130px] opacity-30"
+              style={{
+                background: 'radial-gradient(circle, rgba(168,85,247,0.45) 0%, rgba(16,185,129,0.2) 55%, transparent 75%)',
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Minimalist Top Bar */}
       <header
         className={`sticky top-5 z-20 mx-5 mt-5 px-5 py-3 rounded-xl border transition-all duration-300 flex flex-wrap items-center justify-between gap-4 ${
           isScrolled ? 'liquid-glass border-white/15 shadow-lg' : 'bg-transparent border-transparent shadow-none'
         }`}
       >
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => navigate('home')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full liquid-glass border border-white/15 font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-black/5 dark:hover:bg-dark-surface-container-high/60 transition-colors"
-          >
-            <span className="material-symbols-outlined text-title-md">arrow_back</span>
-            <span>Back</span>
-          </button>
+        <CollabSlot id="topbar-left" variant="bar">
+          <div className="flex items-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={closeLyricsView}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full liquid-glass border border-white/15 font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-black/5 dark:hover:bg-dark-surface-container-high/60 transition-colors"
+            >
+              <span className="material-symbols-outlined text-title-md">arrow_back</span>
+              <span>Back</span>
+            </button>
 
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full liquid-glass border border-white/15">
-            <img src={logo} alt="NyrPlay logo" className="w-5 h-5 object-contain" />
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              Now Playing
-            </span>
-            <span className="px-2 py-0.5 rounded-sm bg-dark-primary-container/25 border border-dark-primary/30 font-mono text-mono-sm text-light-primary dark:text-dark-primary">
-              {currentTrack.format} • {audio.sampleRate.split(' / ')[0]}
-            </span>
+            {isKaraokeActive ? (
+              <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-500/15 border border-emerald-400/45 shadow-[0_0_24px_rgba(16,185,129,0.22)]">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="font-label text-label-md text-emerald-200 tracking-wide">
+                  KARAOKE STAGE • VOCAL OFF
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleKaraokeMode}
+                  className="ml-1 px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 font-mono text-[11px] text-white transition-colors"
+                >
+                  Matikan
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 px-4 py-2 rounded-full liquid-glass border border-white/15">
+                <img src={logo} alt="NyrPlay logo" className="w-5 h-5 object-contain" />
+                <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  Now Playing
+                </span>
+                <span className="px-2 py-0.5 rounded-sm bg-dark-primary-container/25 border border-dark-primary/30 font-mono text-mono-sm text-light-primary dark:text-dark-primary">
+                  {currentTrack.format} • {audio.sampleRate.split(' / ')[0]}
+                </span>
+              </div>
+            )}
           </div>
-        </div>
+        </CollabSlot>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <motion.button
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.96 }}
-            type="button"
-            disabled={lyricState.status === 'loading' || !videoId}
-            onClick={requestLyrics}
-            className={`px-3.5 py-1.5 rounded-full liquid-glass border font-label text-label-md inline-flex items-center gap-1.5 disabled:opacity-60 ${
-              lyricState.status === 'ready'
-                ? 'border-white/15 text-light-primary dark:text-dark-primary'
-                : 'border-dark-primary/40 text-dark-primary'
-            }`}
-          >
-            <span
-              className={`material-symbols-outlined text-label-md ${
-                lyricState.status === 'loading' ? 'animate-spin' : ''
+        <CollabSlot id="topbar-right" variant="bar">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              type="button"
+              disabled={lyricState.status === 'loading' || !videoId}
+              onClick={requestLyrics}
+              className={`px-3.5 py-1.5 rounded-full liquid-glass border font-label text-label-md inline-flex items-center gap-1.5 disabled:opacity-60 ${
+                lyricState.status === 'ready'
+                  ? 'border-white/15 text-light-primary dark:text-dark-primary'
+                  : 'border-dark-primary/40 text-dark-primary'
               }`}
             >
-              {lyricState.status === 'loading'
-                ? 'sync'
-                : lyricState.status === 'ready'
-                  ? 'verified'
-                  : 'download'}
-            </span>
-            <span>{syncBadge}</span>
-          </motion.button>
+              <span
+                className={`material-symbols-outlined text-label-md ${
+                  lyricState.status === 'loading' ? 'animate-spin' : ''
+                }`}
+              >
+                {lyricState.status === 'loading'
+                  ? 'sync'
+                  : lyricState.status === 'ready'
+                    ? 'verified'
+                    : 'download'}
+              </span>
+              <span>{syncBadge}</span>
+            </motion.button>
 
-          {/* Offset Stepper */}
-          <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full liquid-glass border border-white/15 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {/* Offset Stepper */}
+            <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full liquid-glass border border-white/15 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <button
+                type="button"
+                aria-label="Decrease lyric offset"
+                onClick={() => stepOffset(-0.5)}
+                className="w-5 h-5 rounded-full hover:bg-white/10 flex items-center justify-center text-dark-primary"
+              >
+                -
+              </button>
+              <span className="px-1 tabular-nums">
+                Offset: {lyrics.offsetSec >= 0 ? `+${lyrics.offsetSec.toFixed(1)}s` : `${lyrics.offsetSec.toFixed(1)}s`}
+              </span>
+              <button
+                type="button"
+                aria-label="Increase lyric offset"
+                onClick={() => stepOffset(0.5)}
+                className="w-5 h-5 rounded-full hover:bg-white/10 flex items-center justify-center text-dark-primary"
+              >
+                +
+              </button>
+            </div>
+
             <button
               type="button"
-              aria-label="Decrease lyric offset"
-              onClick={() => stepOffset(-0.5)}
-              className="w-5 h-5 rounded-full hover:bg-white/10 flex items-center justify-center text-dark-primary"
+              aria-label="Toggle alignment"
+              title={`Alignment: ${lyrics.alignment}`}
+              onClick={() => updateLyrics({ alignment: lyrics.alignment === 'left' ? 'center' : 'left' })}
+              className="p-2 rounded-full liquid-glass border border-white/15 text-light-primary dark:text-dark-primary hover:bg-white/10"
             >
-              -
+              <span className="material-symbols-outlined text-title-md">
+                {lyrics.alignment === 'center' ? 'format_align_center' : 'format_align_left'}
+              </span>
             </button>
-            <span className="px-1 tabular-nums">
-              Offset: {lyrics.offsetSec >= 0 ? `+${lyrics.offsetSec.toFixed(1)}s` : `${lyrics.offsetSec.toFixed(1)}s`}
-            </span>
+
             <button
               type="button"
-              aria-label="Increase lyric offset"
-              onClick={() => stepOffset(0.5)}
-              className="w-5 h-5 rounded-full hover:bg-white/10 flex items-center justify-center text-dark-primary"
+              aria-label="Decrease font size"
+              onClick={() => adjustFontSize('down')}
+              className="px-3 py-1.5 rounded-full liquid-glass border border-white/15 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface"
             >
-              +
+              Aa-
             </button>
+            <button
+              type="button"
+              aria-label="Increase font size"
+              onClick={() => adjustFontSize('up')}
+              className="px-3 py-1.5 rounded-full liquid-glass border border-white/15 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface"
+            >
+              Aa+
+            </button>
+
+            <WindowHeaderControls />
           </div>
-
-          <button
-            type="button"
-            aria-label="Toggle alignment"
-            title={`Alignment: ${lyrics.alignment}`}
-            onClick={() => updateLyrics({ alignment: lyrics.alignment === 'left' ? 'center' : 'left' })}
-            className="p-2 rounded-full liquid-glass border border-white/15 text-light-primary dark:text-dark-primary hover:bg-white/10"
-          >
-            <span className="material-symbols-outlined text-title-md">
-              {lyrics.alignment === 'center' ? 'format_align_center' : 'format_align_left'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            aria-label="Decrease font size"
-            onClick={() => adjustFontSize('down')}
-            className="px-3 py-1.5 rounded-full liquid-glass border border-white/15 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface"
-          >
-            Aa-
-          </button>
-          <button
-            type="button"
-            aria-label="Increase font size"
-            onClick={() => adjustFontSize('up')}
-            className="px-3 py-1.5 rounded-full liquid-glass border border-white/15 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-on-surface"
-          >
-            Aa+
-          </button>
-
-          <WindowHeaderControls />
-        </div>
+        </CollabSlot>
       </header>
 
       {/* Full-Screen Player Main Stage */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-8 lg:px-10 py-8">
         <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left 5 Columns: Artwork + Track Meta + Integrated Player Controls */}
-          <section className="lg:col-span-5 flex flex-col gap-gutter-lg">
-            <div className="relative">
-              <div
-                className="absolute -inset-4 rounded-3xl bg-gradient-to-tr from-electric-purple/35 via-lavender-glow/20 to-transparent blur-2xl pointer-events-none"
-                aria-hidden="true"
-              />
-              {currentTrack.cover ? (
-                <motion.img
-                  key={currentTrack.id}
-                  initial={{ opacity: 0.5, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.35 }}
-                  src={currentTrack.cover}
-                  alt={currentTrack.title}
-                  referrerPolicy="no-referrer"
-                  className="relative w-full aspect-square rounded-2xl object-cover shadow-2xl border border-white/15"
-                />
-              ) : (
-                <div className="relative w-full aspect-square rounded-2xl border border-white/15 bg-dark-surface-container-high flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[80px] text-dark-outline">album</span>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between gap-gutter-md">
-              <div className="flex flex-col min-w-0">
-                <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface truncate">
-                  {currentTrack.title}
-                </h1>
-                <button
-                  type="button"
-                  onClick={() => navigate('artist')}
-                  className="font-body text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-primary truncate text-left"
-                >
-                  {currentTrack.artist} • {currentTrack.album}
-                </button>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  aria-label="Favorite track"
-                  onClick={() => toggleFavorite(currentTrack.id)}
-                  className={`p-2.5 rounded-full liquid-glass border border-white/15 transition-colors ${
-                    isFav ? 'text-dark-primary' : 'text-dark-on-surface-variant hover:text-dark-on-surface'
+          {/* Left Column: Standard 5-Col Now Playing vs Compact 4-Col Karaoke Stage Deck */}
+          <motion.section
+            layout
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className={`${isKaraokeActive ? 'lg:col-span-4' : 'lg:col-span-5'} flex flex-col gap-gutter-lg`}
+          >
+            <CollabSlot id="artwork" variant="card" className="w-full">
+              <div className={`relative ${isKaraokeActive ? 'max-w-[260px] mx-auto w-full' : 'w-full'}`}>
+                <div
+                  className={`absolute -inset-4 rounded-3xl blur-2xl pointer-events-none transition-colors duration-500 ${
+                    isKaraokeActive
+                      ? 'bg-gradient-to-tr from-emerald-500/45 via-cyan-400/25 to-violet-500/30'
+                      : 'bg-gradient-to-tr from-electric-purple/35 via-lavender-glow/20 to-transparent'
                   }`}
-                >
-                  <span className={`material-symbols-outlined text-title-md ${isFav ? 'material-symbols-filled' : ''}`}>
-                    favorite
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="Track details"
-                  onClick={() => setActiveModal({ type: 'track-details', trackId: currentTrack.id })}
-                  className="p-2.5 rounded-full liquid-glass border border-white/15 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors"
-                >
-                  <span className="material-symbols-outlined text-title-md">more_horiz</span>
-                </button>
+                  aria-hidden="true"
+                />
+                {currentTrack.cover ? (
+                  <motion.img
+                    key={currentTrack.id}
+                    initial={{ opacity: 0.5, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.35 }}
+                    src={currentTrack.cover}
+                    alt={currentTrack.title}
+                    referrerPolicy="no-referrer"
+                    className={`relative w-full aspect-square rounded-2xl object-cover shadow-2xl border transition-colors duration-500 ${
+                      isKaraokeActive ? 'border-emerald-400/55 ring-2 ring-emerald-400/25' : 'border-white/15'
+                    }`}
+                  />
+                ) : (
+                  <div className="relative w-full aspect-square rounded-2xl border border-white/15 bg-dark-surface-container-high flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[80px] text-dark-outline">album</span>
+                  </div>
+                )}
+                {isKaraokeActive && (
+                  <div className="absolute bottom-3 left-3 right-3 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-emerald-400/40 flex items-center justify-between">
+                    <span className="font-mono text-[10px] tracking-wider text-emerald-300 uppercase">
+                      Instrumental Stage
+                    </span>
+                    <span className="flex items-end gap-0.5 h-3">
+                      <span className="w-1 bg-emerald-400 rounded-full animate-pulse h-2" />
+                      <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-3" />
+                      <span className="w-1 bg-emerald-300 rounded-full animate-pulse h-1.5" />
+                    </span>
+                  </div>
+                )}
               </div>
-            </div>
+            </CollabSlot>
+
+            <CollabSlot id="track-meta" variant="text">
+              <div className="flex items-center justify-between gap-gutter-md">
+                <div className="flex flex-col min-w-0">
+                  <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface truncate">
+                    {currentTrack.title}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => navigate('artist')}
+                    className="font-body text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-primary truncate text-left"
+                  >
+                    {currentTrack.artist} • {currentTrack.album}
+                  </button>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Favorite track"
+                    onClick={() => toggleFavorite(currentTrack.id)}
+                    className={`p-2.5 rounded-full liquid-glass border border-white/15 transition-colors ${
+                      isFav ? 'text-dark-primary' : 'text-dark-on-surface-variant hover:text-dark-on-surface'
+                    }`}
+                  >
+                    <span className={`material-symbols-outlined text-title-md ${isFav ? 'material-symbols-filled' : ''}`}>
+                      favorite
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Track details"
+                    onClick={() => setActiveModal({ type: 'track-details', trackId: currentTrack.id })}
+                    className="p-2.5 rounded-full liquid-glass border border-white/15 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-title-md">more_horiz</span>
+                  </button>
+                </div>
+              </div>
+            </CollabSlot>
 
             {/* Integrated Waveform + Transport */}
-            <div className="p-5 rounded-2xl liquid-glass border border-white/15 flex flex-col gap-4">
+            <CollabSlot id="player-deck" variant="card">
+              <div className="p-5 rounded-2xl liquid-glass border border-white/15 flex flex-col gap-4">
               <div className="flex flex-col gap-1.5 group">
                 <WaveformSeekbar heightClass="h-7" barMaxPx={22} />
                 <div className="flex items-center justify-between font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums px-1">
@@ -643,9 +788,19 @@ export const LyricsPage: React.FC = () => {
                   onClick={togglePlayPause}
                   className="w-14 h-14 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center hover:brightness-110 active:scale-95 transition-transform shadow-xl"
                 >
-                  <span className="material-symbols-outlined text-headline-md material-symbols-filled">
-                    {isPlaying ? 'pause' : 'play_arrow'}
-                  </span>
+                  {appearance.robotEyesPlayer !== false ? (
+                    <RobotEyesIcon
+                      isPlaying={isPlaying}
+                      bpm={currentTrack.bpm}
+                      size={46}
+                      trackId={currentTrack.id}
+                      reducedMotion={appearance.motionProfile === 'reduced'}
+                    />
+                  ) : (
+                    <span className="material-symbols-outlined text-headline-md material-symbols-filled">
+                      {isPlaying ? 'pause' : 'play_arrow'}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -721,6 +876,36 @@ export const LyricsPage: React.FC = () => {
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    aria-label="Karaoke Mode"
+                    aria-pressed={isKaraokeActive}
+                    title={
+                      isKaraokeActive
+                        ? 'Mode Karaoke Aktif — klik untuk mematikan (fade kembali 3 detik)'
+                        : isCurrentReady
+                          ? 'Lagu Siap Karaoke! Klik untuk aktifkan Mode Karaoke (fade 3 detik)'
+                          : 'Lagu belum diproses Karaoke — klik untuk menuju Add Karaoke Music di Settings → Playback'
+                    }
+                    onClick={toggleKaraokeMode}
+                    className={`relative p-2 rounded-full transition-colors ${
+                      isKaraokeActive
+                        ? 'bg-emerald-500/25 text-emerald-300 ring-1 ring-emerald-400/60 shadow-[0_0_12px_rgba(16,185,129,0.35)]'
+                        : isCurrentReady
+                          ? 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                          : 'text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-title-md">
+                      {isKaraokeActive ? 'mic_off' : 'mic'}
+                    </span>
+                    {isCurrentReady && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"
+                      />
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     aria-label="Equalizer"
                     title="Equalizer Settings"
                     onClick={() => navigate('settings', { settingsTab: 'equalizer' })}
@@ -743,7 +928,7 @@ export const LyricsPage: React.FC = () => {
                     type="button"
                     aria-label="Exit full screen"
                     title="Exit Full Screen"
-                    onClick={() => navigate('home')}
+                    onClick={closeLyricsView}
                     className="p-2 rounded-full text-dark-on-surface-variant hover:text-dark-primary hover:bg-white/10"
                   >
                     <span className="material-symbols-outlined text-title-md">fullscreen_exit</span>
@@ -751,33 +936,66 @@ export const LyricsPage: React.FC = () => {
                 </div>
               </div>
             </div>
-          </section>
+            </CollabSlot>
+          </motion.section>
 
-          {/* Right 7 Columns: Synchronized Lyrics Stage */}
-          <section className="lg:col-span-7 p-7 lg:p-8 rounded-2xl liquid-glass border border-white/15 flex flex-col gap-6 max-h-[75vh] min-h-[420px]">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <span className="font-label text-label-md text-light-primary dark:text-dark-primary uppercase tracking-wider">
-                  {timingAvailable ? 'Synchronized Lyrics' : 'Lyrics'}
-                </span>
-                <span className="font-mono text-mono-sm text-dark-outline">
-                  •{' '}
-                  {lyricState.status !== 'ready'
-                    ? 'Not loaded'
-                    : effectiveSyncMode === 'word'
-                      ? 'Word-by-Word'
-                      : effectiveSyncMode === 'line'
-                        ? 'Line Sync'
-                        : 'Static Sheet'}
-                </span>
-              </div>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                {formatTime(progressSec)} / {currentTrack.durationLabel}
-              </span>
-            </div>
+          {/* Right Stage: Standard 7-Col Lyrics vs Expanded 8-Col Concert Karaoke Stage */}
+          <CollabSlot
+            id="lyrics-panel"
+            variant="card"
+            className={isKaraokeActive ? 'lg:col-span-8' : 'lg:col-span-7'}
+          >
+            <motion.section
+              layout
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className={`${
+                isKaraokeActive
+                  ? 'border-emerald-400/35 shadow-[0_0_50px_rgba(16,185,129,0.14)]'
+                  : 'border-white/15'
+              } w-full p-7 lg:p-8 rounded-2xl liquid-glass border flex flex-col gap-6 max-h-[75vh] min-h-[420px] transition-colors duration-500`}
+            >
+              <CollabSlot id="lyrics-divider" variant="divider" className="pb-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`font-label text-label-md uppercase tracking-wider ${
+                        isKaraokeActive ? 'text-emerald-300' : 'text-light-primary dark:text-dark-primary'
+                      }`}
+                    >
+                      {isKaraokeActive
+                        ? 'Karaoke Sing-Along Stage'
+                        : timingAvailable
+                          ? 'Synchronized Lyrics'
+                          : 'Lyrics'}
+                    </span>
+                    {isKaraokeActive && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 font-mono text-[11px] text-emerald-200 inline-flex items-center gap-1">
+                        <span className="material-symbols-outlined text-label-sm">mic_off</span>
+                        <span>Vocal Muted • Instrumental AI</span>
+                      </span>
+                    )}
+                    <span className="font-mono text-mono-sm text-dark-outline">
+                      •{' '}
+                      {lyricState.status !== 'ready'
+                        ? 'Not loaded'
+                        : effectiveSyncMode === 'word'
+                          ? 'Word-by-Word'
+                          : effectiveSyncMode === 'line'
+                            ? 'Line Sync'
+                            : 'Static Sheet'}
+                    </span>
+                  </div>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    {formatTime(progressSec)} / {currentTrack.durationLabel}
+                  </span>
+                </div>
+              </CollabSlot>
 
-            <AnimatePresence mode="wait">{renderLyricsBody()}</AnimatePresence>
-          </section>
+              <CollabSlot id="lyrics-body" variant="text" className="flex-1 min-h-0 flex flex-col">
+                <AnimatePresence mode="wait">{renderLyricsBody()}</AnimatePresence>
+              </CollabSlot>
+            </motion.section>
+          </CollabSlot>
         </div>
       </main>
 

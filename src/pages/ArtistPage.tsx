@@ -28,12 +28,15 @@ export const ArtistPage: React.FC = () => {
     selectedArtistId,
     navigate,
     playTrackEntity,
+    addToQueue,
+    shuffle,
+    toggleShuffle,
     globalSearchQuery,
     setGlobalSearchQuery,
     setCommandPaletteOpen,
     pushToast,
     appearance,
-    registerTracks,
+    registerCatalogTracks,
     refreshLibrary,
   } = useNyrPlay();
 
@@ -55,7 +58,7 @@ export const ArtistPage: React.FC = () => {
     async (id: string, ensure: boolean) => {
       const response = await api.artist(id, ensure);
       setData(response);
-      registerTracks([
+      registerCatalogTracks([
         ...response.tracks,
         ...response.albums.flatMap((album) => album.tracks ?? []),
       ]);
@@ -69,7 +72,7 @@ export const ArtistPage: React.FC = () => {
       }
       return response;
     },
-    [registerTracks]
+    [registerCatalogTracks]
   );
 
   useEffect(() => {
@@ -354,7 +357,12 @@ export const ArtistPage: React.FC = () => {
                   whileTap={{ scale: 0.95 }}
                   type="button"
                   disabled={!data?.tracks.length}
-                  onClick={() => data?.tracks[0] && playTrackEntity(data.tracks[0])}
+                  onClick={() => {
+                    const list = data?.tracks ?? [];
+                    if (list.length === 0) return;
+                    playTrackEntity(list[0]);
+                    list.slice(1, 25).forEach((tr) => addToQueue(tr.id));
+                  }}
                   className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg shadow-lg hover:brightness-110 disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-title-md material-symbols-filled">play_arrow</span>
@@ -368,7 +376,13 @@ export const ArtistPage: React.FC = () => {
                   onClick={() => {
                     const pool = data?.tracks ?? [];
                     if (pool.length > 0) {
-                      playTrackEntity(pool[Math.floor(Math.random() * pool.length)]);
+                      if (!shuffle) toggleShuffle();
+                      const firstIdx = Math.floor(Math.random() * pool.length);
+                      playTrackEntity(pool[firstIdx]);
+                      pool
+                        .filter((_, idx) => idx !== firstIdx)
+                        .slice(0, 20)
+                        .forEach((tr) => addToQueue(tr.id));
                     }
                   }}
                   className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-full bg-dark-surface-container-high/80 backdrop-blur-md text-dark-on-surface border border-white/15 font-label text-label-lg hover:bg-dark-surface-bright disabled:opacity-50"
@@ -466,7 +480,7 @@ export const ArtistPage: React.FC = () => {
                 <div className="rounded-xl liquid-glass border border-white/15 p-8 text-center">
                   <p className="font-title text-title-md text-dark-on-surface">No releases match this filter</p>
                   <p className="mt-1 font-body text-label-md text-dark-on-surface-variant">
-                    The artist harvest adds albums and singles automatically.
+                    Album dan single akan dimuat saat profil artis dibuka.
                   </p>
                 </div>
               ) : (
@@ -609,7 +623,11 @@ export const ArtistPage: React.FC = () => {
                       whileTap={{ scale: 0.96 }}
                       type="button"
                       disabled={spotlightTracks.length === 0}
-                      onClick={() => spotlightTracks[0] && playTrackEntity(spotlightTracks[0])}
+                      onClick={() => {
+                        if (spotlightTracks.length === 0) return;
+                        playTrackEntity(spotlightTracks[0]);
+                        spotlightTracks.slice(1).forEach((tr) => addToQueue(tr.id));
+                      }}
                       className="inline-flex items-center gap-gutter-xs px-4 py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md hover:brightness-110 disabled:opacity-50"
                     >
                       <span className="material-symbols-outlined text-title-md material-symbols-filled">play_arrow</span>

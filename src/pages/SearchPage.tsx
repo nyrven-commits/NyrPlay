@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { FixedPageHeader } from '../components/FixedPageHeader';
-import { LiquidImage } from '../components/Shimmer';
+import { PlaylistCoverArtwork } from '../components/PlaylistCoverArtwork';
+import { LiquidImage, ShimmerCard, ShimmerRow } from '../components/Shimmer';
+import { CATEGORY_FILTER_OPTIONS, SpotifySearchBar } from '../components/SpotifySearchBar';
 import { TrackDropdown } from '../components/TrackDropdown';
 import { WindowHeaderControls } from '../components/WindowHeaderControls';
 import { useNyrPlay } from '../context/NyrPlayContext';
 import { api, ApiError } from '../lib/api';
 import type {
   ArtistSummary,
-  HarvestJob,
+  MusicCategory,
   SearchResponse,
   Track,
 } from '../types/nyrplay';
@@ -47,9 +49,10 @@ export const SearchPage: React.FC = () => {
     tracks,
     playlists,
     favoriteIds,
-    libraryTotal,
     globalSearchQuery,
     setGlobalSearchQuery,
+    searchCategory,
+    setSearchCategory,
     playTrackEntity,
     playPlaylist,
     toggleFavorite,
@@ -57,13 +60,10 @@ export const SearchPage: React.FC = () => {
     playNextTrack,
     importPlaylistFromUrl,
     isImportingPlaylist,
-    showAlert,
     navigate,
     setActiveModal,
-    setCommandPaletteOpen,
     appearance,
-    registerTracks,
-    refreshLibrary,
+    registerCatalogTracks,
     pushToast,
   } = useNyrPlay();
 
@@ -71,94 +71,65 @@ export const SearchPage: React.FC = () => {
   const [results, setResults] = useState<SearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [harvestJobId, setHarvestJobId] = useState('');
-  const [harvestJob, setHarvestJob] = useState<HarvestJob | null>(null);
   const sequenceRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   const query = globalSearchQuery.trim();
 
   const runSearch = useCallback(
-    async (value: string, expand: boolean) => {
+    async (value: string, category: 'all' | MusicCategory) => {
       const seq = ++sequenceRef.current;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       setSearching(true);
       setSearchError('');
       try {
-        const response = await api.search(value, { limit: 50, expand });
+        const response = await api.search(value, {
+          limit: 40,
+          expand: true,
+          category,
+          signal: controller.signal,
+        });
         if (seq !== sequenceRef.current) return;
         setResults(response);
-        registerTracks(response.tracks);
-        if (response.harvest?.jobId) {
-          setHarvestJobId(response.harvest.jobId);
-        }
+        registerCatalogTracks(response.tracks);
       } catch (error) {
         if (seq !== sequenceRef.current) return;
+        if (error instanceof ApiError && error.code === 'aborted') return;
         setSearchError(
-          error instanceof ApiError ? error.message : 'Music search failed.'
+          error instanceof ApiError ? error.message : 'Pencarian musik gagal dijalankan.'
         );
       } finally {
         if (seq === sequenceRef.current) setSearching(false);
       }
     },
-    [registerTracks]
+    [registerCatalogTracks]
   );
 
-  // Debounced live search against the bridge. No local-only filtering.
+  // Debounced live search: clear stale results immediately so shimmer shows cleanly while fetching.
   useEffect(() => {
     if (!query) {
+      abortRef.current?.abort();
       setResults(null);
       setSearchError('');
       setSearching(false);
-      setHarvestJobId('');
-      setHarvestJob(null);
       return;
     }
+    abortRef.current?.abort();
+    setResults(null);
+    setSearchError('');
+    setSearching(true);
+
     const timer = window.setTimeout(() => {
-      runSearch(query, true).catch(() => {});
-    }, 420);
-    return () => window.clearTimeout(timer);
-  }, [query, runSearch]);
+      runSearch(query, searchCategory).catch(() => {});
+    }, 380);
 
-  // Follow the aggressive discography harvest, then refresh ranked results.
-  useEffect(() => {
-    if (!harvestJobId) return;
-    let cancelled = false;
-    let timer = 0;
-    let lastStage = '';
-
-    const poll = async () => {
-      try {
-        const job = await api.job(harvestJobId);
-        if (cancelled) return;
-        setHarvestJob(job);
-        if (job.stage !== lastStage) {
-          lastStage = job.stage;
-        }
-        if (job.status === 'completed' || job.status === 'failed') {
-          setHarvestJobId('');
-          if (job.status === 'completed') {
-            await refreshLibrary();
-            if (query) await runSearch(query, false);
-            pushToast(
-              'Discography indexed',
-              `${job.artistName || 'Artist'} • ${job.newTracks} new / ${job.trackCount ?? job.newTracks + job.existingTracks} total tracks`,
-              'success'
-            );
-          } else {
-            pushToast('Discography harvest failed', job.error || 'Try the artist page again.', 'warning');
-          }
-          return;
-        }
-        timer = window.setTimeout(poll, 1200);
-      } catch {
-        if (!cancelled) timer = window.setTimeout(poll, 2400);
-      }
-    };
-
-    poll();
     return () => {
-      cancelled = true;
       window.clearTimeout(timer);
+      abortRef.current?.abort();
     };
-  }, [harvestJobId, query, refreshLibrary, runSearch, pushToast]);
+  }, [query, searchCategory, runSearch]);
 
   const localArtists = useMemo<ArtistCard[]>(() => {
     const map = new Map<string, ArtistCard>();
@@ -205,27 +176,27 @@ export const SearchPage: React.FC = () => {
   }, [tracks]);
 
   const artistCards = useMemo<ArtistCard[]>(() => {
-    const map = new Map<string, ArtistCard>();
-    const add = (artist: Partial<ArtistSummary>) => {
-      if (!artist?.id || !artist.name || map.has(artist.id)) return;
-      map.set(artist.id, {
-        id: artist.id,
-        name: artist.name,
-        cover: artist.cover || '',
-        trackCount: artist.tracksInLibrary ?? artist.trackCount ?? 0,
-        listeners: artist.monthlyListeners || artist.subscribers || '',
-      });
-    };
-    if (results?.primaryArtist) add(results.primaryArtist);
-    (results?.artists ?? []).forEach(add);
-    localArtists.forEach((artist) => {
-      if (!map.has(artist.id)) map.set(artist.id, artist);
-    });
-    return [...map.values()].slice(0, 8);
-  }, [results, localArtists]);
+    if (query) {
+      const map = new Map<string, ArtistCard>();
+      const add = (artist: Partial<ArtistSummary>) => {
+        if (!artist?.id || !artist.name || map.has(artist.id)) return;
+        map.set(artist.id, {
+          id: artist.id,
+          name: artist.name,
+          cover: artist.cover || '',
+          trackCount: artist.tracksInLibrary ?? artist.trackCount ?? 0,
+          listeners: artist.monthlyListeners || artist.subscribers || '',
+        });
+      };
+      if (results?.primaryArtist) add(results.primaryArtist);
+      (results?.artists ?? []).forEach(add);
+      return [...map.values()].slice(0, 8);
+    }
+    return localArtists.slice(0, 8);
+  }, [query, results, localArtists]);
 
   const albumCards = useMemo<AlbumCard[]>(() => {
-    const source = query && results ? results.albums : localAlbums;
+    const source = query && results ? results.albums : query ? [] : localAlbums;
     const map = new Map<string, AlbumCard>();
     source.forEach((album) => {
       if (!album?.id || !album.title) return;
@@ -255,30 +226,104 @@ export const SearchPage: React.FC = () => {
         local: false,
       });
     });
-    playlists.forEach((playlist) => {
-      map.set(`local:${playlist.id}`, {
-        id: playlist.id,
-        name: playlist.name,
-        author: playlist.description || 'Your playlist',
-        cover: playlist.cover,
-        trackCount: playlist.trackIds.length,
-        local: true,
+    if (!query) {
+      playlists.forEach((playlist) => {
+        map.set(`local:${playlist.id}`, {
+          id: playlist.id,
+          name: playlist.name,
+          author: playlist.description || 'Playlist kamu',
+          cover: playlist.cover,
+          trackCount: playlist.trackIds.length,
+          local: true,
+        });
       });
-    });
+    }
     return [...map.values()].slice(0, 6);
-  }, [results, playlists]);
+  }, [query, results, playlists]);
+
+  const libraryIdSet = useMemo(() => new Set(tracks.map((tr) => tr.id)), [tracks]);
+
+  const localLibraryMatches = useMemo<Track[]>(() => {
+    if (!query) return [];
+    const normalizeLookup = (val?: string) => (val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const qLower = normalizeLookup(query);
+    const qTokens = qLower.split(' ').filter(Boolean);
+    if (qTokens.length === 0) return [];
+
+    const scored: { score: number; track: Track }[] = [];
+    for (const tr of tracks) {
+      if (
+        searchCategory !== 'all' &&
+        tr.category !== searchCategory &&
+        (!Array.isArray(tr.categories) || !tr.categories.includes(searchCategory))
+      ) {
+        continue;
+      }
+      const titleNorm = normalizeLookup(tr.title);
+      const artistNorm = normalizeLookup(tr.artist);
+      const albumNorm = normalizeLookup(tr.album);
+      const haystack = `${titleNorm} ${artistNorm} ${albumNorm}`;
+      const phraseHit =
+        titleNorm.includes(qLower) || artistNorm.includes(qLower) || albumNorm.includes(qLower);
+      const tokensHit = qTokens.every((tok) => haystack.includes(tok));
+      if (!phraseHit && !tokensHit) continue;
+
+      let score = 0;
+      if (titleNorm === qLower) score += 120;
+      else if (titleNorm.startsWith(qLower)) score += 90;
+      else if (titleNorm.includes(qLower)) score += 65;
+      if (artistNorm === qLower) score += 80;
+      else if (artistNorm.startsWith(qLower)) score += 55;
+      else if (artistNorm.includes(qLower)) score += 40;
+      if (tokensHit) score += 20;
+      score += Math.min(10, (tr.plays || 0) * 0.5);
+      scored.push({ score, track: tr });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((entry) => entry.track);
+  }, [query, tracks, searchCategory]);
 
   const resultTracks = useMemo<Track[]>(() => {
-    if (query && results) return results.tracks;
-    return tracks.slice(0, 40);
-  }, [query, results, tracks]);
+    if (query) {
+      const merged: Track[] = [];
+      const seenIds = new Set<string>();
+      const seenKeys = new Set<string>();
+      const dedupeKey = (tr: Track) =>
+        `${(tr.title || '').trim().toLowerCase()}|${(tr.artist || '').split(',')[0].trim().toLowerCase()}`;
+
+      for (const tr of localLibraryMatches) {
+        const key = dedupeKey(tr);
+        if (seenIds.has(tr.id) || seenKeys.has(key)) continue;
+        seenIds.add(tr.id);
+        seenKeys.add(key);
+        merged.push(tr);
+      }
+      for (const tr of results?.tracks ?? []) {
+        const key = dedupeKey(tr);
+        if (seenIds.has(tr.id) || seenKeys.has(key)) continue;
+        seenIds.add(tr.id);
+        seenKeys.add(key);
+        merged.push(tr);
+      }
+      return merged;
+    }
+    const base =
+      searchCategory === 'all'
+        ? tracks
+        : tracks.filter(
+            (t) =>
+              t.category === searchCategory ||
+              (Array.isArray(t.categories) && t.categories.includes(searchCategory))
+          );
+    return base.slice(0, 40);
+  }, [query, results, localLibraryMatches, tracks, searchCategory]);
 
   const visibleTracks = useMemo(() => resultTracks.slice(0, 60), [resultTracks]);
 
   const openArtist = (artistId: string, artistName?: string) => {
     if (!artistId || artistId.startsWith('name:')) {
       setGlobalSearchQuery(artistName || '');
-      pushToast('Artist channel not resolved', 'Search the artist name to load their discography.', 'info');
+      pushToast('Detail artis belum tersedia', 'Cari nama artis untuk melihat daftar lagunya.', 'info');
       return;
     }
     navigate('artist', { artistId });
@@ -289,7 +334,7 @@ export const SearchPage: React.FC = () => {
       openArtist(album.artistId, album.artist);
       return;
     }
-    pushToast('Album catalogued', `${album.title} • ${album.trackCount} tracks`, 'info');
+    pushToast('Album', `${album.title} • ${album.trackCount} lagu`, 'info');
   };
 
   const openPlaylist = (playlist: PlaylistCard) => {
@@ -298,80 +343,29 @@ export const SearchPage: React.FC = () => {
       return;
     }
     importPlaylistFromUrl(`https://music.youtube.com/playlist?list=${playlist.id}`, 'ytm');
-    navigate('playlists');
   };
 
-  const harvestLive =
-    harvestJob?.status === 'queued' ||
-    harvestJob?.status === 'running' ||
-    (Boolean(harvestJobId) && !harvestJob);
-  const harvestPercent =
-    harvestJob && harvestJob.albumsTotal > 0
-      ? Math.min(100, Math.round((harvestJob.albumsDone / harvestJob.albumsTotal) * 100))
-      : 8;
+  const showShimmer = searching && Boolean(query);
 
   return (
     <main className="flex-1 min-w-0 px-8 lg:px-10 pt-[6.25rem] pb-10 flex flex-col gap-7">
       <FixedPageHeader className="flex items-center justify-between gap-gutter-lg">
-        <div className="relative flex-1 max-w-2xl">
-          <span
-            className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 z-10 text-dark-primary text-title-md pointer-events-none"
-            aria-hidden="true"
-          >
-            search
-          </span>
-          <input
-            type="search"
-            value={globalSearchQuery}
-            onChange={(e) => setGlobalSearchQuery(e.target.value)}
-            placeholder="Search every song, artist, album, or playlist..."
-            className="w-full pl-11 pr-36 py-2.5 rounded-full bg-light-surface-container/80 dark:bg-dark-surface-container/60 backdrop-blur-xl border border-black/10 dark:border-white/15 text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none"
-          />
-          {searching && (
-            <span
-              aria-label="Searching"
-              className="material-symbols-outlined absolute right-32 top-1/2 -translate-y-1/2 z-10 animate-spin text-dark-primary text-title-md pointer-events-none"
-            >
-              progress_activity
-            </span>
-          )}
-          <AnimatePresence>
-            {globalSearchQuery && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setGlobalSearchQuery('')}
-                className="absolute right-24 top-1/2 -translate-y-1/2 z-10 p-1 text-dark-outline hover:text-dark-on-surface"
-              >
-                <span className="material-symbols-outlined text-title-md">close</span>
-              </motion.button>
-            )}
-          </AnimatePresence>
-          <button
-            type="button"
-            onClick={() => setCommandPaletteOpen(true)}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 z-10 px-2.5 py-0.5 rounded bg-dark-surface-container-high/80 border border-dark-outline-variant/40 text-dark-on-surface-variant font-mono text-mono-sm"
-          >
-            Ctrl + K
-          </button>
-        </div>
-
-        <div className="flex items-center gap-gutter-sm">
-          <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-surface-container/70 border border-white/15 font-label text-label-md text-dark-on-surface-variant">
-            <span className={`h-1.5 w-1.5 rounded-full ${searching ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
-            {searching ? 'Searching...' : `${libraryTotal.toLocaleString()} local tracks`}
-          </span>
-          <WindowHeaderControls showNotifications={false} />
-        </div>
+        <SpotifySearchBar
+          autoFocus
+          placeholder="Bosen? Cari Lagu Disini..."
+          onSubmitSearch={(next) => {
+            if (next.trim()) {
+              runSearch(next.trim(), searchCategory).catch(() => {});
+            }
+          }}
+        />
+        <WindowHeaderControls showNotifications={false} />
       </FixedPageHeader>
 
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div
           role="tablist"
-          aria-label="Search categories"
+          aria-label="Jenis hasil pencarian"
           className="inline-flex items-center gap-1.5 p-1.5 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-black/10 dark:border-dark-outline-variant/40"
         >
           {SEARCH_TABS.map((tab) => {
@@ -403,63 +397,31 @@ export const SearchPage: React.FC = () => {
           })}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-surface-container/70 border border-white/15 font-label text-label-md text-dark-on-surface-variant">
-            <span className="material-symbols-outlined text-title-md text-dark-primary">auto_awesome</span>
-            Ranked for you
-          </span>
+        {/* Category Filter Bar */}
+        <div
+          role="group"
+          aria-label="Filter kategori musik"
+          className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full liquid-glass border border-black/10 dark:border-white/15"
+        >
+          {CATEGORY_FILTER_OPTIONS.map((opt) => {
+            const active = searchCategory === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSearchCategory(opt.id)}
+                className={`px-3 py-1 rounded-full font-label text-label-sm transition-colors ${
+                  active
+                    ? 'bg-dark-primary-container text-dark-on-primary-container'
+                    : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
       </div>
-
-      <AnimatePresence>
-        {(harvestLive || harvestJob?.status === 'completed') && (
-          <motion.section
-            key="harvest-progress"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="rounded-xl liquid-glass border border-dark-primary/35 p-4 flex flex-col gap-2.5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className={`material-symbols-outlined text-title-md text-dark-primary ${harvestLive ? 'animate-spin' : ''}`}>
-                  {harvestLive ? 'progress_activity' : 'verified'}
-                </span>
-                <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
-                  {harvestLive
-                    ? `Aggressively indexing ${harvestJob?.artistName || 'artist discography'}`
-                    : `Discography ready • ${harvestJob?.artistName || 'artist'}`}
-                </p>
-              </div>
-              <div className="flex items-center gap-3 font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">
-                <span>{harvestJob?.newTracks ?? 0} new</span>
-                <span>•</span>
-                <span>{harvestJob?.existingTracks ?? 0} known</span>
-                {harvestJob?.albumsTotal ? (
-                  <>
-                    <span>•</span>
-                    <span>
-                      {harvestJob.albumsDone}/{harvestJob.albumsTotal} releases
-                    </span>
-                  </>
-                ) : null}
-              </div>
-            </div>
-            <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-              <motion.div
-                animate={{ width: `${harvestLive ? Math.max(8, harvestPercent) : 100}%` }}
-                transition={{ duration: 0.4 }}
-                className="h-full rounded-full bg-gradient-to-r from-dark-primary-container to-lavender-glow"
-              />
-            </div>
-            <p className="font-body text-label-md text-dark-on-surface-variant">
-              {harvestLive
-                ? `${harvestJob?.stage === 'songs' ? 'Scanning popular songs' : harvestJob?.stage === 'videos' ? 'Checking music videos' : `Reading ${harvestJob?.currentAlbum || 'the discography'}`} — every release is fetched, and tracks already in your library are skipped.`
-                : 'All tracks by this artist are now in the local library and available to the recommendation model.'}
-            </p>
-          </motion.section>
-        )}
-      </AnimatePresence>
 
       {searchError && (
         <p className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-[12px] text-amber-100/85">
@@ -481,131 +443,157 @@ export const SearchPage: React.FC = () => {
             className="grid grid-cols-12 gap-gutter-lg items-start"
           >
             {(activeTab === 'All' || activeTab === 'Songs') && (
-              <section className={`${activeTab === 'Songs' ? 'col-span-12' : 'col-span-12 lg:col-span-8'} flex flex-col gap-gutter-sm`}>
+              <section
+                className={`${
+                  activeTab === 'Songs' ? 'col-span-12' : 'col-span-12 lg:col-span-8'
+                } flex flex-col gap-gutter-sm`}
+              >
                 <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                  {query ? 'Matching Tracks' : 'In Your Library'} ({visibleTracks.length})
+                  {query ? 'Hasil Lagu' : 'Pernah Didengar'}
+                  {!showShimmer ? ` (${visibleTracks.length})` : ''}
                 </h2>
                 <div className="rounded-xl liquid-glass border border-white/15 divide-y divide-white/10 overflow-hidden">
-                  {visibleTracks.length === 0 ? (
+                  {showShimmer && visibleTracks.length === 0 ? (
+                    <div className="divide-y divide-white/10" role="status" aria-label="Mencari musik">
+                      {Array.from({ length: 6 }, (_, index) => (
+                        <ShimmerRow key={`search-shimmer-row-${index}`} />
+                      ))}
+                    </div>
+                  ) : visibleTracks.length === 0 ? (
                     <div className="p-gutter-xl text-center flex flex-col items-center gap-2">
                       <span className="material-symbols-outlined text-headline-lg text-dark-outline">
-                        {searching ? 'hourglass_top' : 'search_off'}
+                        search_off
                       </span>
                       <p className="font-title text-title-md text-dark-on-surface">
-                        {searching
-                          ? 'Searching…'
-                          : query
-                            ? 'No matching tracks found'
-                            : 'Your library is empty'}
+                        {query
+                          ? 'Tidak ada lagu terverifikasi yang cocok'
+                          : 'Belum ada lagu yang pernah diputar'}
                       </p>
                       <p className="font-body text-label-md text-dark-on-surface-variant max-w-sm">
                         {query
-                          ? 'Try the artist name on its own to trigger a full discography harvest.'
-                          : 'Search for a song or artist to import music metadata.'}
+                          ? 'Gunakan filter Semua atau cari judul resmi beserta nama penyanyinya.'
+                          : 'Cari lagu official atau viral favoritmu, lalu putar agar tersimpan offline.'}
                       </p>
-                      {!query && (
-                        <button
-                          type="button"
-                          onClick={() => navigate('search')}
-                          className="mt-1 px-4 py-1.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md"
-                        >
-                          Start searching
-                        </button>
-                      )}
                     </div>
                   ) : (
-                    visibleTracks.map((tr) => {
-                      const isFav = favoriteIds.includes(tr.id);
-                      return (
-                        <motion.div
-                          key={tr.id}
-                          layout
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, x: -16 }}
-                          transition={{ duration: 0.2 }}
-                          className="flex items-center justify-between px-5 py-3.5 gap-4 hover:bg-white/5 transition-colors"
-                        >
-                          <div className="flex items-center gap-gutter-md min-w-0 flex-1 text-left">
-                            <LiquidImage
-                              src={tr.cover}
-                              alt={tr.title}
-                              wrapperClassName="w-11 h-11 rounded shrink-0"
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="flex flex-col min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => playTrackEntity(tr)}
-                                className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate text-left hover:text-dark-primary"
-                              >
-                                {tr.title}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openArtist(tr.artistId || `name:${tr.artist}`, tr.artist)}
-                                className="font-body text-label-md text-dark-on-surface-variant truncate text-left hover:text-dark-primary"
-                              >
-                                {tr.artist}
-                              </button>
-                              <span className="font-body text-label-sm text-dark-on-surface-variant/70 truncate">
-                                {tr.album ? `${tr.album}` : ''}
-                                {tr.score ? ` • match ${Math.round(tr.score * 100)}%` : ''}
-                              </span>
+                    <>
+                      {visibleTracks.map((tr) => {
+                        const isFav = favoriteIds.includes(tr.id);
+                        const inLibrary = Boolean(query && libraryIdSet.has(tr.id));
+                        return (
+                          <motion.div
+                            key={tr.id}
+                            layout
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.2 }}
+                            className="flex items-center justify-between px-5 py-3.5 gap-4 hover:bg-white/5 transition-colors"
+                          >
+                            <div className="flex items-center gap-gutter-md min-w-0 flex-1 text-left">
+                              <LiquidImage
+                                src={tr.cover}
+                                alt={tr.title}
+                                wrapperClassName="w-11 h-11 rounded shrink-0"
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="flex flex-col min-w-0">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => playTrackEntity(tr)}
+                                    className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate text-left hover:text-dark-primary"
+                                  >
+                                    {tr.title}
+                                  </button>
+                                  {inLibrary && (
+                                    <span className="px-2 py-0.5 rounded bg-dark-primary-container/25 border border-dark-primary/30 font-mono text-[10px] text-dark-primary shrink-0">
+                                      Di Library
+                                    </span>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openArtist(tr.artistId || `name:${tr.artist}`, tr.artist)
+                                  }
+                                  className="font-body text-label-md text-dark-on-surface-variant truncate text-left hover:text-dark-primary"
+                                >
+                                  {tr.artist}
+                                </button>
+                                <span className="font-body text-label-sm text-dark-on-surface-variant/75 truncate">
+                                  {[tr.album, tr.category].filter(Boolean).join(' • ')}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-gutter-md shrink-0">
-                            <span className="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
-                              {tr.durationLabel}
-                            </span>
-                            <motion.button
-                              whileTap={{ scale: 0.85 }}
-                              type="button"
-                              aria-label="Favorite"
-                              onClick={() => toggleFavorite(tr.id)}
-                              className={`p-1 ${isFav ? 'text-dark-primary' : 'text-dark-outline hover:text-dark-primary'}`}
-                            >
-                              <span
-                                className={`material-symbols-outlined text-title-md ${
-                                  isFav ? 'material-symbols-filled' : ''
+                            <div className="flex items-center gap-gutter-md shrink-0">
+                              <span className="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
+                                {tr.durationLabel}
+                              </span>
+                              <motion.button
+                                whileTap={{ scale: 0.85 }}
+                                type="button"
+                                aria-label="Favorite"
+                                onClick={() => toggleFavorite(tr.id)}
+                                className={`p-1 ${
+                                  isFav
+                                    ? 'text-dark-primary'
+                                    : 'text-dark-outline hover:text-dark-primary'
                                 }`}
                               >
-                                favorite
-                              </span>
-                            </motion.button>
-                            <TrackDropdown
-                              trackId={tr.id}
-                              actions={[
-                                {
-                                  id: 'play-next',
-                                  label: 'Play Next',
-                                  icon: 'playlist_play',
-                                  onClick: () => playNextTrack(tr.id),
-                                },
-                                {
-                                  id: 'queue',
-                                  label: 'Add to Up Next',
-                                  icon: 'queue_music',
-                                  onClick: () => addToQueue(tr.id),
-                                },
-                                {
-                                  id: 'playlist',
-                                  label: 'Add to Playlist',
-                                  icon: 'playlist_add',
-                                  onClick: () => setActiveModal({ type: 'add-track-to-playlist', trackId: tr.id }),
-                                },
-                                {
-                                  id: 'details',
-                                  label: 'Track Inspector',
-                                  icon: 'info',
-                                  onClick: () => setActiveModal({ type: 'track-details', trackId: tr.id }),
-                                },
+                                <span
+                                  className={`material-symbols-outlined text-title-md ${
+                                    isFav ? 'material-symbols-filled' : ''
+                                  }`}
+                                >
+                                  favorite
+                                </span>
+                              </motion.button>
+                              <TrackDropdown
+                                trackId={tr.id}
+                                actions={[
+                                  {
+                                    id: 'play-next',
+                                    label: 'Play Next',
+                                    icon: 'playlist_play',
+                                    onClick: () => playNextTrack(tr.id),
+                                  },
+                                  {
+                                    id: 'queue',
+                                    label: 'Add to Up Next',
+                                    icon: 'queue_music',
+                                    onClick: () => addToQueue(tr.id),
+                                  },
+                                  {
+                                    id: 'playlist',
+                                    label: 'Add to Playlist',
+                                    icon: 'playlist_add',
+                                    onClick: () =>
+                                      setActiveModal({
+                                        type: 'add-track-to-playlist',
+                                        trackId: tr.id,
+                                      }),
+                                  },
+                                  {
+                                    id: 'details',
+                                    label: 'Track Inspector',
+                                    icon: 'info',
+                                    onClick: () =>
+                                      setActiveModal({ type: 'track-details', trackId: tr.id }),
+                                  },
                                 ]}
-                            />
-                          </div>
-                        </motion.div>
-                      );
-                    })
+                              />
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                      {showShimmer && (
+                        <div className="divide-y divide-white/10" role="status" aria-label="Memuat hasil online">
+                          <ShimmerRow />
+                          <ShimmerRow />
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </section>
@@ -616,11 +604,28 @@ export const SearchPage: React.FC = () => {
                 <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
                   Artists
                 </h2>
-                {artistCards.length === 0 ? (
+                {showShimmer ? (
+                  <div className="flex flex-col gap-gutter-md">
+                    {Array.from({ length: 3 }, (_, index) => (
+                      <div
+                        key={`artist-shimmer-${index}`}
+                        className="p-gutter-md rounded-xl liquid-glass border border-white/15 flex items-center gap-gutter-md"
+                      >
+                        <div className="w-14 h-14 rounded-full image-skeleton shrink-0" />
+                        <div className="flex-1 flex flex-col gap-2">
+                          <div className="h-3.5 w-3/4 rounded-full shimmer-surface" />
+                          <div className="h-2.5 w-1/2 rounded-full shimmer-surface" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : artistCards.length === 0 ? (
                   <div className="p-gutter-lg rounded-xl liquid-glass border border-white/15 text-center">
-                    <span className="material-symbols-outlined text-headline-lg text-dark-outline">artist</span>
+                    <span className="material-symbols-outlined text-headline-lg text-dark-outline">
+                      artist
+                    </span>
                     <p className="mt-2 font-body text-label-md text-dark-on-surface-variant">
-                      Artist channels appear here after the first search.
+                      Profil artis yang teridentifikasi akan tampil di sini.
                     </p>
                   </div>
                 ) : (
@@ -645,7 +650,10 @@ export const SearchPage: React.FC = () => {
                           {artist.name}
                         </button>
                         <p className="font-body text-label-md text-dark-on-surface-variant truncate">
-                          {artist.listeners || `${artist.trackCount} tracks in library`}
+                          {artist.listeners ||
+                            (artist.trackCount > 0
+                              ? `${artist.trackCount} lagu di library`
+                              : 'Artis terverifikasi')}
                         </p>
                       </div>
                       <motion.button
@@ -684,9 +692,24 @@ export const SearchPage: React.FC = () => {
               My playlists
             </button>
           </div>
-          {playlistCards.length === 0 ? (
+          {showShimmer ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div
+                  key={`pl-shimmer-${index}`}
+                  className="p-gutter-md rounded-xl liquid-glass border border-white/15 flex items-center gap-gutter-md"
+                >
+                  <div className="w-14 h-14 rounded image-skeleton shrink-0" />
+                  <div className="flex-1 flex flex-col gap-2">
+                    <div className="h-3.5 w-3/4 rounded-full shimmer-surface" />
+                    <div className="h-2.5 w-1/2 rounded-full shimmer-surface" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : playlistCards.length === 0 ? (
             <p className="rounded-xl liquid-glass border border-white/15 px-5 py-3 font-body text-label-md text-dark-on-surface-variant">
-              Search a playlist, or import a public playlist link from My Playlists.
+              Cari playlist musik atau impor tautan playlist publik dari My Playlists.
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
@@ -700,19 +723,22 @@ export const SearchPage: React.FC = () => {
                   onClick={() => openPlaylist(playlist)}
                   className="p-gutter-md rounded-xl liquid-glass border border-white/15 flex items-center gap-gutter-md text-left hover:border-dark-primary/50 transition-colors disabled:opacity-60"
                 >
-                  <LiquidImage
-                    src={playlist.cover}
+                  <PlaylistCoverArtwork
+                    playlistId={playlist.local ? playlist.id : undefined}
+                    cover={playlist.cover}
                     alt={playlist.name}
-                    wrapperClassName="w-14 h-14 rounded shrink-0"
+                    wrapperClassName="w-14 h-14 rounded shrink-0 overflow-hidden"
                     className="w-full h-full object-cover"
+                    iconSize="text-title-lg"
+                    compact
                   />
                   <div className="flex-1 min-w-0">
                     <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
                       {playlist.name}
                     </p>
                     <p className="font-body text-label-md text-dark-on-surface-variant truncate">
-                      {playlist.local ? 'Your playlist' : `${playlist.author}`}
-                      {playlist.trackCount ? ` • ${playlist.trackCount} tracks` : ''}
+                      {playlist.local ? 'Playlist kamu' : `${playlist.author}`}
+                      {playlist.trackCount ? ` • ${playlist.trackCount} lagu` : ''}
                     </p>
                   </div>
                   <span className="material-symbols-outlined text-title-md text-dark-primary shrink-0">
@@ -732,20 +758,28 @@ export const SearchPage: React.FC = () => {
           className="flex flex-col gap-gutter-md"
         >
           <div className="flex items-center justify-between">
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Albums</h2>
+            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              Albums
+            </h2>
             {artistCards[0] && (
               <button
                 type="button"
                 onClick={() => openArtist(artistCards[0].id, artistCards[0].name)}
                 className="font-label text-label-md text-dark-primary hover:underline"
               >
-                See artist
+                Lihat artis
               </button>
             )}
           </div>
-          {albumCards.length === 0 ? (
+          {showShimmer ? (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+              {Array.from({ length: 4 }, (_, index) => (
+                <ShimmerCard key={`album-shimmer-${index}`} />
+              ))}
+            </div>
+          ) : albumCards.length === 0 ? (
             <p className="rounded-xl liquid-glass border border-white/15 px-5 py-3 font-body text-label-md text-dark-on-surface-variant">
-              Album metadata appears as tracks are added to your library.
+              Album akan tampil saat pencarian selesai atau lagu diputar.
             </p>
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
@@ -775,7 +809,7 @@ export const SearchPage: React.FC = () => {
                     <p className="font-body text-label-md text-dark-on-surface-variant truncate">
                       {album.artist}
                       {album.year ? ` • ${album.year}` : ''}
-                      {album.trackCount ? ` • ${album.trackCount} tracks` : ''}
+                      {album.trackCount ? ` • ${album.trackCount} lagu` : ''}
                     </p>
                   </div>
                 </motion.button>
@@ -791,34 +825,37 @@ export const SearchPage: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md"
         >
-          {artistCards.map((artist) => (
-            <motion.button
-              key={artist.id}
-              whileHover={{ y: -3, scale: 1.01 }}
-              whileTap={{ scale: 0.98 }}
-              type="button"
-              onClick={() => openArtist(artist.id, artist.name)}
-              className="p-4 rounded-xl liquid-glass border border-white/10 hover:border-dark-primary/50 flex items-center gap-4 text-left transition-colors"
-            >
-              <LiquidImage
-                src={artist.cover}
-                alt={artist.name}
-                wrapperClassName="w-12 h-12 rounded-full border border-dark-primary/40 shrink-0"
-                className="w-full h-full object-cover"
-              />
-              <div className="min-w-0">
-                <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
-                  {artist.name}
-                </h3>
-                <p className="font-body text-label-md text-dark-on-surface-variant truncate">
-                  {artist.listeners || `${artist.trackCount} local tracks`}
-                </p>
-              </div>
-            </motion.button>
-          ))}
+          {showShimmer
+            ? Array.from({ length: 4 }, (_, index) => (
+                <ShimmerCard key={`artist-grid-shimmer-${index}`} />
+              ))
+            : artistCards.map((artist) => (
+                <motion.button
+                  key={artist.id}
+                  whileHover={{ y: -3, scale: 1.01 }}
+                  whileTap={{ scale: 0.98 }}
+                  type="button"
+                  onClick={() => openArtist(artist.id, artist.name)}
+                  className="p-4 rounded-xl liquid-glass border border-white/10 hover:border-dark-primary/50 flex items-center gap-4 text-left transition-colors"
+                >
+                  <LiquidImage
+                    src={artist.cover}
+                    alt={artist.name}
+                    wrapperClassName="w-12 h-12 rounded-full border border-dark-primary/40 shrink-0"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                      {artist.name}
+                    </h3>
+                    <p className="font-body text-label-md text-dark-on-surface-variant truncate">
+                      {artist.listeners || `${artist.trackCount} lagu`}
+                    </p>
+                  </div>
+                </motion.button>
+              ))}
         </motion.section>
       )}
-
     </main>
   );
 };

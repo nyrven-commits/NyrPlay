@@ -3,12 +3,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { FloatingPlayer } from './components/FloatingPlayer';
 import { GlobalSearchPopup } from './components/GlobalSearchPopup';
 import { LiquidBackground } from './components/LiquidBackground';
+import { LyricsCollabStage, type LyricsTransitionPhase } from './components/LyricsCollabStage';
 import { OpeningSplash } from './components/OpeningSplash';
 import { Overlays } from './components/Overlays';
 import { Sidebar } from './components/Sidebar';
 import { TooltipLayer } from './components/TooltipLayer';
-import { NyrPlayProvider, useNyrPlay } from './context/NyrPlayContext';
+import { NyrPlayProvider, useNyrPlay, type InitialAuthContext } from './context/NyrPlayContext';
 import { api, waitForBridge } from './lib/api';
+import { restoreUnifiedSession } from './lib/authLifecycle';
 import { isTauri, notifyBackendReady, openMainWindow } from './lib/desktop';
 import { ArtistPage } from './pages/ArtistPage';
 import { AuthView } from './pages/AuthView';
@@ -22,7 +24,7 @@ import { SearchPage } from './pages/SearchPage';
 import { SetupFlow } from './pages/SetupFlow';
 import { SettingsPage } from './pages/SettingsPage';
 import { UpdateGate } from './pages/UpdateGate';
-import type { SetupStatus } from './types/nyrplay';
+import type { AppView } from './types/nyrplay';
 import logo from './assets/images/nyrplay-logo.png';
 
 type BootPhase = 'checking' | 'offline' | 'setup' | 'update' | 'ready' | 'auth';
@@ -32,8 +34,36 @@ const NyrPlayShell: React.FC = () => {
   const transitionSec = Math.max(0.1, appearance.pageTransitionMs / 1000);
   const reduced = appearance.motionProfile === 'reduced' || !appearance.adaptiveLiquidMotion;
 
-  const isAuth = activeView === 'auth-signin' || activeView === 'auth-register';
+  const isAuth = activeView === 'auth-signin' || activeView === 'auth-signin-otp' || activeView === 'auth-register';
   const isLyrics = activeView === 'lyrics';
+
+  // Preserve the active standard view and scroll position while Lyrics opens/closes on top.
+  const [standardView, setStandardView] = useState<AppView>(() =>
+    isAuth || isLyrics ? 'home' : activeView
+  );
+  const [lyricsMounted, setLyricsMounted] = useState<boolean>(isLyrics);
+  const [lyricsPhase, setLyricsPhase] = useState<LyricsTransitionPhase>(
+    isLyrics ? 'entering' : 'open'
+  );
+
+  useEffect(() => {
+    if (!isAuth && !isLyrics) {
+      setStandardView(activeView);
+    }
+  }, [activeView, isAuth, isLyrics]);
+
+  useEffect(() => {
+    if (isAuth) {
+      setLyricsMounted(false);
+      return;
+    }
+    if (isLyrics) {
+      setLyricsMounted(true);
+      setLyricsPhase('entering');
+    } else if (lyricsMounted) {
+      setLyricsPhase('exiting');
+    }
+  }, [isAuth, isLyrics, lyricsMounted]);
 
   // Global search keyboard shortcut (⌘K / Ctrl+K)
   useEffect(() => {
@@ -49,8 +79,8 @@ const NyrPlayShell: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [setCommandPaletteOpen, setGlobalSearchQuery]);
 
-  const renderStandardPage = () => {
-    switch (activeView) {
+  const renderStandardPage = (view: AppView) => {
+    switch (view) {
       case 'home':
         return <HomePage />;
       case 'search':
@@ -79,16 +109,6 @@ const NyrPlayShell: React.FC = () => {
 
       {isAuth ? (
         <AuthView />
-      ) : isLyrics ? (
-        <motion.div
-          key="lyrics-stage"
-          initial={reduced ? false : { opacity: 0, scale: 0.99 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: transitionSec, ease: [0.16, 1, 0.3, 1] }}
-          className="relative z-10 flex-1 flex flex-col"
-        >
-          <LyricsPage />
-        </motion.div>
       ) : (
         <>
           <div className="relative z-10 flex flex-1 min-h-0 pb-32">
@@ -100,19 +120,40 @@ const NyrPlayShell: React.FC = () => {
             >
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={activeView}
+                  key={standardView}
                   initial={reduced ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  exit={reduced ? undefined : { opacity: 0 }}
-                  transition={{ duration: transitionSec, ease: [0.16, 1, 0.3, 1] }}
+                  exit={
+                    reduced
+                      ? undefined
+                      : {
+                          opacity: 0,
+                          transition: { duration: Math.min(0.14, transitionSec * 0.55), ease: [0.4, 0, 1, 1] },
+                        }
+                  }
+                  transition={{ duration: Math.max(0.16, transitionSec), ease: [0.22, 1, 0.36, 1] }}
                   className="flex-1 flex flex-col min-w-0"
                 >
-                  {renderStandardPage()}
+                  {renderStandardPage(standardView)}
                 </motion.div>
               </AnimatePresence>
             </div>
           </div>
+
           <FloatingPlayer />
+
+          {lyricsMounted && (
+            <LyricsCollabStage
+              phase={lyricsPhase}
+              reduced={reduced}
+              onEnterComplete={() =>
+                setLyricsPhase((prev) => (prev === 'entering' ? 'open' : prev))
+              }
+              onExitComplete={() => setLyricsMounted(false)}
+            >
+              <LyricsPage />
+            </LyricsCollabStage>
+          )}
         </>
       )}
 
@@ -148,7 +189,10 @@ const BootScreen: React.FC<{
           </p>
           <div className="mt-6 flex items-center justify-center gap-2.5">
             <span className="setup-spinner" />
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-violet-200/70">
+            <span
+              className="font-mono text-[10.5px] uppercase tracking-[0.2em]"
+              style={{ color: 'var(--nyr-accent-soft, rgba(221, 214, 254, 0.8))' }}
+            >
               Connecting
             </span>
           </div>
@@ -176,7 +220,10 @@ const BootScreen: React.FC<{
 
 export default function App() {
   const [phase, setPhase] = useState<BootPhase>('checking');
-  const [status, setStatus] = useState<SetupStatus | null>(null);
+  const [appVersion, setAppVersion] = useState('0.1.0');
+  const [initialAuth, setInitialAuth] = useState<InitialAuthContext | null>(null);
+  const [setupNotice, setSetupNotice] = useState('');
+  const [setupDefaultEmail, setSetupDefaultEmail] = useState('');
   const [bootError, setBootError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
@@ -184,16 +231,65 @@ export default function App() {
     let cancelled = false;
     setPhase('checking');
     setBootError('');
+    setSetupNotice('');
+    setSetupDefaultEmail('');
     const params = new URLSearchParams(window.location.search);
     const forcedSetup = params.get('setup') === '1';
     const isMain = params.get('main') === '1';
 
     const boot = async () => {
-      await waitForBridge(40, 500);
-      const nextStatus = await api.setupStatus();
+      const health = await waitForBridge(40, 500);
       if (cancelled) return;
-      setStatus(nextStatus);
+      setAppVersion(health.version || '0.1.0');
       notifyBackendReady().catch(() => {});
+
+      const isAuthWindow = params.get('auth') === '1';
+      if (isAuthWindow) {
+        const restored = await restoreUnifiedSession();
+        if (cancelled) return;
+        if (restored.status === 'authenticated' || restored.status === 'offline') {
+          setInitialAuth({
+            mode: restored.status === 'authenticated' ? 'online' : 'offline',
+            profile: restored.profile,
+            hasUnlinkedLegacyAccount:
+              restored.status === 'authenticated' ? restored.hasUnlinkedLegacyAccount : false,
+          });
+        }
+        setPhase('auth');
+        return;
+      }
+
+      const restored = await restoreUnifiedSession();
+      if (cancelled) return;
+
+      if (
+        forcedSetup ||
+        restored.status === 'unauthenticated' ||
+        restored.status === 'revoked' ||
+        restored.status === 'profile_missing'
+      ) {
+        if (restored.status === 'revoked') {
+          setSetupNotice(restored.message);
+        } else if (restored.status === 'profile_missing') {
+          setSetupNotice('Verify your email once to initialize your local NyrPlay profile.');
+          setSetupDefaultEmail(restored.email);
+        }
+        setPhase('setup');
+        return;
+      }
+
+      const authState: InitialAuthContext = {
+        mode: restored.status === 'authenticated' ? 'online' : 'offline',
+        profile: restored.profile,
+        hasUnlinkedLegacyAccount:
+          restored.status === 'authenticated' ? restored.hasUnlinkedLegacyAccount : false,
+      };
+      setInitialAuth(authState);
+
+      if (!isMain && isTauri()) {
+        const opened = await openMainWindow(false);
+        if (opened) return;
+      }
 
       let savedFresh = false;
       try {
@@ -202,21 +298,6 @@ export default function App() {
         savedFresh = false;
       }
       const fresh = params.get('fresh') === '1' || savedFresh;
-      const isAuthWindow = params.get('auth') === '1';
-
-      if (isAuthWindow) {
-        setPhase('auth');
-        return;
-      }
-
-      if (!nextStatus.authenticated || forcedSetup) {
-        setPhase('setup');
-        return;
-      }
-      if (!isMain && isTauri()) {
-        const opened = await openMainWindow(!nextStatus.installed);
-        if (opened) return;
-      }
       if (fresh) {
         try {
           window.sessionStorage.removeItem('nyrplay:fresh-launch');
@@ -226,7 +307,20 @@ export default function App() {
         setPhase('ready');
         return;
       }
-      setPhase(nextStatus.installed ? 'update' : 'ready');
+      if (authState.mode === 'online') {
+        try {
+          const update = await api.updateCheck(health.version || '0.1.0');
+          if (!cancelled && update?.updateAvailable) {
+            setPhase('update');
+            return;
+          }
+        } catch {
+          // Do not block a saved login session if optional update check fails.
+        }
+      }
+      if (!cancelled) {
+        setPhase('ready');
+      }
     };
 
     boot().catch((error) => {
@@ -244,29 +338,36 @@ export default function App() {
     };
   }, [attempt]);
 
-  const handleSetupComplete = useCallback((nextStatus: SetupStatus) => {
+  const cleanLaunchUrl = useCallback(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('fresh');
+      const search = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${search ? `?${search}` : ''}`
+      );
+    } catch {
+      // history replacement is cosmetic; do not block setup completion
+    }
+  }, []);
+
+  const handleSetupComplete = useCallback((nextAuth: InitialAuthContext) => {
     try {
       window.sessionStorage.setItem('nyrplay:fresh-launch', '1');
     } catch {
       // session storage can be unavailable in restricted webviews
     }
-    try {
-      window.history.replaceState({}, '', window.location.pathname);
-    } catch {
-      // history replacement is cosmetic; do not block setup completion
-    }
-    setStatus(nextStatus);
+    cleanLaunchUrl();
+    setInitialAuth(nextAuth);
     setPhase('ready');
-  }, []);
+  }, [cleanLaunchUrl]);
 
   const handleContinue = useCallback(() => {
-    try {
-      window.history.replaceState({}, '', window.location.pathname);
-    } catch {
-      // history replacement is cosmetic; do not block update gate dismissal
-    }
+    cleanLaunchUrl();
     setPhase('ready');
-  }, []);
+  }, [cleanLaunchUrl]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -276,21 +377,21 @@ export default function App() {
         <BootScreen phase={phase} error={bootError} onRetry={retry} />
       ) : phase === 'setup' ? (
         <SetupFlow
-          mode={status?.hasAccount ? 'login' : 'first-run'}
-          hasAccount={Boolean(status?.hasAccount)}
+          defaultEmail={setupDefaultEmail}
+          initialNotice={setupNotice}
           onComplete={handleSetupComplete}
         />
       ) : phase === 'update' ? (
         <UpdateGate
-          installedVersion={status?.appVersion || '0.1.0'}
+          installedVersion={appVersion}
           onContinue={handleContinue}
         />
       ) : phase === 'auth' ? (
-        <NyrPlayProvider>
+        <NyrPlayProvider initialAuth={initialAuth}>
           <AuthView />
         </NyrPlayProvider>
       ) : (
-        <NyrPlayProvider>
+        <NyrPlayProvider initialAuth={initialAuth}>
           <NyrPlayShell />
         </NyrPlayProvider>
       )}

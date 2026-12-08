@@ -9,6 +9,7 @@ export type AppView =
   | 'settings'
   | 'profile'
   | 'auth-signin'
+  | 'auth-signin-otp'
   | 'auth-register';
 
 export type CollectionTab =
@@ -19,6 +20,8 @@ export type CollectionTab =
   | 'Favorites'
   | 'Recently Played';
 
+
+export type AppLanguage = 'id' | 'en' | 'ja' | 'ko' | 'zh' | 'es' | 'fr' | 'de' | 'pt' | 'ar';
 
 export type SettingsTab =
   | 'appearance'
@@ -31,6 +34,7 @@ export type SettingsTab =
   | 'playback'
   | 'library'
   | 'integrations'
+  | 'language'
   | 'about-nyrven'
   | 'support';
 
@@ -39,6 +43,8 @@ export interface LyricLine {
   text: string;
   translation?: string;
 }
+
+export type MusicCategory = 'Official Musik' | 'Musik Viral Indo' | 'Musik Viral Barat';
 
 export interface Track {
   id: string;
@@ -55,6 +61,10 @@ export interface Track {
   bitDepth: string;
   sourceType: 'Local FLAC' | 'Imported' | 'Studio Master' | 'Music Service';
   genre: string;
+  category?: MusicCategory;
+  categories?: MusicCategory[];
+  verifiedArtist?: boolean;
+  offlineCached?: boolean;
   bpm: number;
   cover: string;
   localUrl?: string;
@@ -104,6 +114,7 @@ export interface MusicPlaylistSummary {
 
 export interface SearchResponse {
   query: string;
+  category?: string;
   tracks: Track[];
   artists: ArtistSummary[];
   albums: AlbumSummary[];
@@ -112,6 +123,13 @@ export interface SearchResponse {
   harvest: HarvestHandle | null;
   librarySize: number;
   newInSearch: number;
+}
+
+export interface SearchSuggestResponse {
+  query: string;
+  category: string;
+  suggestions: string[];
+  tracks: Track[];
 }
 
 export interface HarvestHandle {
@@ -170,6 +188,22 @@ export interface SetupStatus {
   account: { id: string; name: string; email: string; createdAt: number } | null;
   appVersion: string;
   needsSetup: boolean;
+  hasFirebaseProfile?: boolean;
+  legacyAuthEnabled?: boolean;
+}
+
+export type AuthSessionMode = 'online' | 'offline';
+
+export interface BridgeUserProfile {
+  firebaseUid: string;
+  email: string;
+  displayName: string;
+  avatarUrl: string | null;
+  emailVerified: boolean;
+  legacyAccountId: string | null;
+  createdAt: number;
+  updatedAt: number;
+  lastSeenAt: number | null;
 }
 
 export interface AlbumTrackRow {
@@ -192,6 +226,33 @@ export interface Album {
   tracks: AlbumTrackRow[];
 }
 
+export type MixPresetId = 'auto' | 'fade' | 'rise' | 'blend';
+export type MixVolumeCurve = 'overlap' | 'fade' | 'cut' | 'dip';
+export type MixEqMode = 'end-bass-swap' | 'mid-bass-swap' | 'early-bass-swap' | 'smooth-eq' | 'off';
+export type MixEffectMode = 'low-pass' | 'high-pass' | 'echo-out' | 'reverb-wash' | 'off';
+export type MixBars = 2 | 4 | 8 | 16;
+
+export interface MixCurvePoint {
+  t: number; // 0..1 normalized time
+  v: number; // 0..1 normalized amplitude
+}
+
+export interface MixCustomCurves {
+  volumeIn?: MixCurvePoint[];
+  volumeOut?: MixCurvePoint[];
+  eq?: MixCurvePoint[];
+  fx?: MixCurvePoint[];
+}
+
+export interface MixTransitionConfig {
+  preset: MixPresetId;
+  bars: MixBars;
+  volumeCurve: MixVolumeCurve;
+  eqMode: MixEqMode;
+  effectMode: MixEffectMode;
+  customCurves?: MixCustomCurves;
+}
+
 export interface Playlist {
   id: string;
   name: string;
@@ -200,6 +261,8 @@ export interface Playlist {
   trackIds: string[];
   updatedLabel: string;
   curated?: boolean;
+  mixEnabled?: boolean;
+  mixTransitions?: Record<string, MixTransitionConfig>;
 }
 
 export type ThemePresetId =
@@ -238,6 +301,8 @@ export interface AppearanceSettings {
   waveform60fps: boolean;
   coverHoverLift: boolean;
   reduceMotionOnBattery: boolean;
+  robotEyesPlayer: boolean;
+  language: AppLanguage;
 }
 
 export interface AudioSettings {
@@ -261,6 +326,7 @@ export interface AudioSettings {
   subBassWarmth: number;
   spatialHrtf: boolean;
   silenceTrimmer: boolean;
+  karaokeMode: boolean;
 }
 
 export interface LyricsSettings {
@@ -275,6 +341,7 @@ export interface LyricsSettings {
 
 export interface PlaybackSettings {
   startupBehavior: 'resume' | 'paused' | 'daily-mix';
+  startupBehaviorExplicit?: boolean;
   skipStepSec: 5 | 10 | 15 | 30;
   globalMediaKeys: boolean;
   preventSleep: boolean;
@@ -301,6 +368,22 @@ export interface IntegrationsSettings {
   ytmApiBridgeUrl: string;
 }
 
+export interface CloudTasteProfile {
+  topGenres: string[];
+  topArtists: string[];
+  topTokens: string[];
+  artistWeights?: Record<string, number>;
+  genreWeights?: Record<string, number>;
+  categoryWeights?: Record<string, number>;
+  moodTags?: string[];
+  skippedTrackIds?: string[];
+  vibe?: string;
+  updatedAt?: string;
+  totalListeningSec?: number;
+  dailyListeningSec?: Record<string, number>;
+  trackPlayCounts?: Record<string, number>;
+}
+
 export interface UserProfile {
   name: string;
   username: string;
@@ -308,6 +391,9 @@ export interface UserProfile {
   bio: string;
   avatar: string;
   avatarFileId?: string;
+  avatarUpdatedAt?: string | null;
+  nameUpdatedAt?: string | null;
+  usernameUpdatedAt?: string | null;
   streakDays: number;
   tier: string;
   vibe: 'Late Night Synth' | 'Focus Flow' | 'Morning Coffee' | 'Audiophile Pure';
@@ -319,12 +405,13 @@ export interface UserProfile {
 export interface ChatMessage {
   id: string;
   channel: 'general' | 'synthwave-room' | 'audio-gear';
+  uid?: string;
   author: string;
-  badge?: string;
+  tier: string;
+  isAdmin?: boolean;
   avatar: string;
-  time: string;
   text: string;
-  attachedTrackId?: string;
+  createdAt: number;
 }
 
 export interface FaqItem {

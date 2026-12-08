@@ -1,0 +1,12 @@
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+wrangler.jsonc
+wrangler.toml.local
+.worker.tmp
+.wrangler/
+coverage/
+node_modules/
+dist/

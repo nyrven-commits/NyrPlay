@@ -23,5 +23,3 @@ image = { version = "0.25", features = ["jpeg", "png", "webp"] }
 base64 = { version = "0.22", features = ["std"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
-hmac = "0.12"
-sha1 = "0.10"

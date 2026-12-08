@@ -12,7 +12,7 @@
 
   <p align="center">
     A modern desktop music player built for discovery,<br/>
-    personalization, and a better listening experience.
+    audiophile DSP customization, and a deeply personal listening experience.
   </p>
 
   <br/>
@@ -25,10 +25,11 @@
 
   <p align="center">
     <img src="https://img.shields.io/badge/TAURI-2-FFC131?style=flat-square&logo=tauri&logoColor=black" alt="Tauri"/>
-    <img src="https://img.shields.io/badge/REACT-20232A?style=flat-square&logo=react" alt="React"/>
+    <img src="https://img.shields.io/badge/REACT-19-20232A?style=flat-square&logo=react" alt="React"/>
     <img src="https://img.shields.io/badge/TYPESCRIPT-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"/>
     <img src="https://img.shields.io/badge/RUST-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust"/>
     <img src="https://img.shields.io/badge/PYTHON-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"/>
+    <img src="https://img.shields.io/badge/FIREBASE-FFCA28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase"/>
   </p>
 
   <br/>
@@ -38,6 +39,7 @@
   <a href="#-technology-stack">Tech Stack</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-installation">Installation</a> •
+  <a href="#-external-integrations--security">Integrations & Security</a> •
   <a href="#-roadmap">Roadmap</a>
 
   <br/><br/>
@@ -48,11 +50,9 @@
 
 ## ✦ Overview
 
-**NyrPlay** is a modern desktop music player developed by **Nyrven**, designed to create a more personalized and flexible music listening experience.
+**NyrPlay** is a modern desktop music player developed by **Nyrven**, combining a Tauri 2 + Rust native shell, a React 19 + Motion interface, a local Python music bridge (`nyrplay_bridge`) backed by SQLite, and hardened Firebase + Cloudflare Worker cloud integrations.
 
-Combining a native desktop runtime with a modern web-based interface, NyrPlay brings music discovery, personal collections, advanced playback customization, and AI-assisted music intelligence into one application.
-
-The project is built with a modular architecture to support continuous development, future integrations, and maintainable software evolution.
+> For a full Indonesian milestone breakdown of everything completed and remaining toward v1.0, see [`POINT.md`](POINT.md).
 
 <div align="center">
 
@@ -64,76 +64,49 @@ The project is built with a modular architecture to support continuous developme
 
 ## ✨ Features
 
-NyrPlay is being developed around several interconnected experiences.
+### 🎵 Music Experience & Library
+- **Home Top-3 Hero Banner**: Dynamically highlights your top 3 most-played tracks (falling back to curated trending hits for fresh installs).
+- **Spotify & YouTube Music Playlist Import**: Import public playlists via URL with a lossless metadata/track matching modal and cover skeleton states.
+- **Auto-Managed "Lagu yang Disukai" Playlist**: Favoriting any track creates/syncs a dedicated *Lagu yang Disukai* playlist with a minimalist vector heart cover, and automatically deletes it if all tracks are unliked (`0` remaining).
+- **Smart Shuffle & AI Catalog Enrichment**: Context-aware queue ordering paired with interactive dropdown search (`SpotifySearchBar`), full search & explore hits, artist exploration, and personal collections.
+- **Local Startup Control**: Starts paused by default (configurable under *Settings → Playback → Startup Behavior*) and supports local file/folder watching.
 
-### 🎵 Music Experience
+### 🎚️ Advanced Audio & Karaoke DSP
+- **10-Band Equalizer & Presets**: Interactive vertical EQ sliders and acoustic presets.
+- **Slowed + Reverb & Playback Speed/Pitch**: Real-time Web Audio DSP customization.
+- **Vocal-Off Karaoke Mode**: Dedicated vocal isolation processing with optional on-device AI stem separation and audio worklet DSP.
+- **DJ Mix Transitions**: Configurable bar-synced crossfades, EQ swaps, volume curves, and interactive transition editor.
 
-- Music search and discovery.
-- Artist and album exploration.
-- Personal music collections.
-- Playlist management.
-- Lyrics interface.
-- Playback queue and controls.
-- Shuffle and repeat functionality.
+### ✨ Immersive Lyrics & UI Craft
+- **Collaborative Lyrics Stage (`LyricsCollabStage`)**: Multiplayer-style dual cursor choreography builds the `#212121` stage backdrop, subtle tone-reactive aurora wave (drifting orbs when paused), and each UI element sequentially in reverse when closing.
+- **Animated Robot Eyes Play/Pause Icon**: Continuous physics-driven eyes (sleeping animation on pause, surprised wake transition, vibing on play) with a Settings toggle.
+- **Personalization & 10-Language i18n**: Accent color customization (`CustomColorPicker`), Dark / Light / AMOLED / System modes, Liquid Glass / Solid / High Contrast surfaces, gesture-friendly `TickStepper` controls, and 10 UI languages (default **Bahasa Indonesia**) with desktop restart prompt.
 
-### 🎚️ Advanced Audio
-
-- Equalizer customization.
-- Playback speed adjustment.
-- Pitch control.
-- Advanced audio processing.
-- Customizable listening experience.
-
-### 🧠 Music Intelligence
-
-- AI-assisted music analysis.
-- Personalized recommendation concepts.
-- Listening preference analysis.
-- Context-aware music discovery.
-
-### 🎨 Personalization
-
-- Dark and light appearance.
-- Custom accent colors.
-- Liquid Glass-inspired interface.
-- Solid and high-contrast modes.
-- Adaptive background concepts.
-- Animated interface elements.
-
-### 👤 Account & Community
-
-- User authentication.
-- Profile customization.
-- Cloud synchronization.
-- Global community chat.
-- Notifications.
-- User-oriented personalization.
-
-> **Development note:** Features listed above describe the project's development scope. Not every feature is necessarily available in the current build.
+### 👤 Account, Tiers & Community
+- **Firebase Auth + 6-Digit OTP**: Unified local PBKDF2 fallback + Firebase Authentication + Google Apps Script OTP verification.
+- **Listening Tiers & Profile Analytics**: 9 progression tiers (`Bronze` through `GOD`) + `ADMIN` crown badge, active playback timer (paused time excluded, synced to cloud), animated `7D` / `30D` / `1Y` listening curves, and animated Music Taste genre bars.
+- **Realtime Global Chat**: Multi-channel global chat (`#general`, `#synthwave-room`, `#audio-gear`) powered by Firebase Realtime Database with live connection indicator and per-account anti-spam cooldowns.
+- **Support Me & About Developer**: Integrated QRIS, SociaBuzz, and PayPal donation panel with QR lightbox preview.
 
 ---
 
 ## 🛠 Technology Stack
 
-NyrPlay combines web technologies and native desktop development.
-
 <div align="center">
 
   | Layer | Technology |
   |:---|:---|
-  | Desktop Framework | Tauri 2 |
-  | Frontend | React |
-  | Programming Language | TypeScript |
-  | Styling | Tailwind CSS |
-  | Native Backend | Rust |
-  | Service Backend | Python |
-  | Build Tool | Vite |
-  | Package Manager | npm / Bun |
-  | Local Database | SQLite |
-  | Cloud Database | Supabase |
-  | AI Integration | Gemini API |
-  | Image Service | ImageKit |
-  | Music Metadata | ytmusicapi |
+  | Desktop Shell | Tauri 2 + Rust (`src-tauri`) |
+  | Frontend | React 19 + TypeScript + Tailwind CSS + Motion |
+  | Audio & DSP | Web Audio API + AudioWorklet + SynthAudioEngine |
+  | Local Service Bridge | Python 3 (`backend/nyrplay_bridge`) |
+  | Local Database | SQLite (`nyrplay.db`, WAL mode + integrity checks) |
+  | Cloud Identity & Sync | Firebase Authentication + Cloud Firestore |
+  | Realtime Community | Firebase Realtime Database (RTDB) |
+  | AI Worker Proxy | Cloudflare Workers (`cloud/nyrplay-ai`, OpenRouter + Gemini fallback) |
+  | Media Storage | ImageKit |
+  | Music Metadata | `ytmusicapi` + Spotify/YTM playlist resolver |
+  | Verification | Vitest (`vitest.config.ts`) + TypeScript + Python `unittest` + Cargo |
 
 </div>
 
@@ -141,45 +114,18 @@ NyrPlay combines web technologies and native desktop development.
 
 ## 🏗 Architecture
 
-NyrPlay follows a hybrid architecture with clearly separated responsibilities.
-
 ```text
 NyrPlay
-│
-├── Desktop Application
-│   ├── Tauri Runtime
-│   └── Rust Backend
-│
-├── Frontend
-│   ├── React
-│   ├── TypeScript
-│   ├── Components
-│   ├── Pages
-│   ├── Context
-│   └── Audio Engine
-│
-├── Python Backend
-│   ├── Authentication
-│   ├── Database
-│   ├── Music Services
-│   ├── Intelligence
-│   ├── ImageKit
-│   └── Updater
-│
-└── External Services
-    ├── Supabase
-    ├── Gemini API
-    ├── ImageKit
-    └── YouTube Music Metadata
+├── Desktop Shell (src-tauri/)      ── Tauri 2 windowing, process lifecycle, env loading
+├── Frontend (src/)                 ── React 19 SPA, Web Audio DSP, Motion UI, Firebase SDK
+├── Python Bridge (backend/)        ── Local HTTP server on 127.0.0.1:8797, SQLite WAL, ytmusicapi, Karaoke DSP
+└── Cloud Services
+    ├── Firebase Firestore          ── Profiles, user_data, usernames, catalog tracks (`firestore.rules`)
+    ├── Firebase Realtime DB        ── Global chat + per-account 120s cooldown (`database.rules.json`)
+    ├── Cloudflare AI Worker        ── `cloud/nyrplay-ai` authenticated AI proxy (`OPENROUTER` / `GEMINI`)
+    ├── Google Apps Script          ── `scripts/google-otp/Code.gs` 6-digit email OTP
+    └── ImageKit                    ── Profile avatar upload & optimization
 ```
-
-### Architecture Principles
-
-- **Modularity** — Independent services with clear responsibilities.
-- **Maintainability** — Organized code and reusable components.
-- **Performance** — Efficient resource usage and processing.
-- **Security** — Protected credentials and controlled data access.
-- **Scalability** — Architecture prepared for future integrations.
 
 ---
 
@@ -187,45 +133,38 @@ NyrPlay
 
 ```text
 NyrPlay/
-│
 ├── backend/
-│   ├── nyrplay_bridge/
-│   ├── updates/
+│   ├── nyrplay_bridge/         # Python local API bridge, SQLite DB, intelligence & karaoke services
+│   ├── tests/                  # Python unittest suite
 │   ├── nyrplay_bridge_launcher.py
 │   └── requirements.txt
-│
-├── design/
-│   └── UI design references
-│
-├── public/
-│   └── Static assets
-│
-├── scripts/
-│   └── Development utilities
-│
+├── cloud/
+│   └── nyrplay-ai/             # Cloudflare Worker AI proxy + Vitest suite
+├── design/                     # UI & brand design references
+├── public/                     # Static icons, logos, karaoke-worklet.js
+├── scripts/                    # Dev utilities, bundle scripts, Google Apps Script OTP (`Code.gs`)
 ├── src/
-│   ├── assets/
-│   ├── audio/
-│   ├── components/
-│   ├── context/
-│   ├── data/
-│   ├── hooks/
-│   ├── lib/
-│   ├── pages/
-│   ├── types/
-│   └── utils/
-│
-├── src-tauri/
-│   ├── capabilities/
-│   ├── icons/
-│   ├── resources/
-│   └── src/
-│
-├── .env.example
+│   ├── assets/                 # Images & donation QR assets
+│   ├── audio/                  # Web Audio engine & DSP tests
+│   ├── components/             # Shared UI components, modals, lyrics stage, aurora, robot eyes
+│   ├── context/                # NyrPlayContext global state & audio/cloud orchestrator
+│   ├── data/                   # Catalog & seed metadata
+│   ├── hooks/                  # React hooks (AI services, headset auto-pause)
+│   ├── i18n/                   # 10-language translation dictionaries & tests
+│   ├── lib/                    # API client, Firebase/RTDB clients, OTP, track filter
+│   ├── pages/                  # Home, Search, Collection, Playlists, Artist, Community, Profile, Settings, Lyrics, Auth
+│   ├── types/                  # Shared TypeScript interfaces
+│   └── utils/                  # Smart shuffle, mix engine, tiers, liked playlist, cooldowns, robot eyes physics
+├── src-tauri/                  # Tauri 2 Rust crate, capabilities, icons, bundle config
+├── .env.example                # Environment variable template (safe for Git)
+├── database.rules.json         # Firebase RTDB security rules
+├── firebase.json               # Firebase rules deployment config
+├── firestore.rules             # Cloud Firestore security rules
+├── POINT.md                    # Detailed Indonesian progress tracker & v1.0 checklist
 ├── package.json
-├── server.ts
 ├── tsconfig.json
-└── vite.config.ts
+├── vite.config.ts
+└── vitest.config.ts
 ```
 
 ---
@@ -234,156 +173,115 @@ NyrPlay/
 
 ### Prerequisites
 
-Make sure you have installed:
+- **Node.js** (LTS) & **npm**
+- **Rust** & **Cargo** + Tauri 2 Windows/macOS prerequisites
+- **Python 3** + `.venv` (needed only for development, `npm run dev:backend`, `npm run bundle:backend`, and Python tests; packaged installers bundle `nyrplay-bridge.exe`)
 
-- Node.js
-- npm
-- Python 3
-- Rust and Cargo
-- Tauri 2 system prerequisites
-
-### 1. Clone Repository
-
-```bash
-git clone https://github.com/nyrven-commits/NyrPlay.git
-
-cd NyrPlay
-```
-
-### 2. Install Dependencies
-
-```bash
-npm install
-```
-
-### 3. Set Up Python Environment
-
-```bash
-python -m venv .venv
-```
-
-Activate the environment:
-
-**Windows PowerShell**
+### 1. Clone & Install Dependencies
 
 ```powershell
+git clone https://github.com/nyrven-commits/NyrPlay.git
+cd NyrPlay
+npm install
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-Install Python dependencies:
-
-```bash
 pip install -r backend/requirements.txt
 ```
 
-### 4. Configure Environment
-
-Create your local environment file:
+### 2. Configure Environment
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env.example .env.local
 ```
 
-Configure the required environment variables using the names provided in `.env.example`.
+Populate `.env.local` (or `.env`) using the keys documented in [`.env.example`](.env.example).
 
-**Security:** Never commit API keys, service credentials, access tokens, or private environment files to GitHub.
+> **Important env scoping:**
+> - `VITE_*` variables are public frontend config embedded at Vite build time (`VITE_FIREBASE_*`, `VITE_NYRPLAY_OTP_URL`, `VITE_NYRPLAY_AI_WORKER_URL`, `VITE_SOCIABUZZ_URL`, `VITE_PAYPAL_URL`). Never put server secrets with a `VITE_` prefix.
+> - Provider AI keys (`OPENROUTER_API_KEY`, `GEMINI_API_KEY`) live only in **Cloudflare Worker Secrets** (`npx wrangler secret put ...` inside `cloud/nyrplay-ai`).
+> - `OTP_SECRET` lives only in **Google Apps Script Properties** for [`scripts/google-otp/Code.gs`](scripts/google-otp/Code.gs).
 
-### 5. Run Development Build
+### 3. Run Development Mode
 
-```bash
-npm run tauri dev
+```powershell
+npm run dev:desktop
 ```
-
-Check `package.json` for the available scripts and commands.
 
 ---
 
-## 🔌 External Integrations
+## 🔌 External Integrations & Security
 
-### Supabase
+### Firebase Firestore & Realtime Database
 
-Used for cloud-backed application data, account-related functionality, and synchronization.
+NyrPlay maintains local SQLite (`%APPDATA%\com.nyrven.nyrplay\nyrplay.db` on Windows) as its fast offline cache and mirrors account profiles, favorites, playlists, listening time, and global chat when online.
 
-### Gemini API
+Hardened production security rules ship in [`firestore.rules`](firestore.rules) and [`database.rules.json`](database.rules.json) (configured in [`firebase.json`](firebase.json)):
+- **Per-Account Global Chat Cooldown (RTDB):** Enforces a **120-second (2-minute)** interval per `auth.uid` via atomic multi-path writes (`global_chats` + `chat_cooldowns/$uid`), strips script/HTML injection, blocks email storage/leakage, enforces `createdAt === now`, and whitelists tier badges (`ADMIN` restricted to `nyrven.project@gmail.com`).
+- **Profile Cooldowns & Immutable Email (Firestore):** Enforces server timestamps of **7 days** (photo), **14 days** (display name), and **30 days** (username), locks account `email` permanently after creation, restricts `tracks/{trackId}` updates to Admin only, and bounds `taste_profile.totalListeningSec` updates.
 
-Provides AI-assisted capabilities for music intelligence and personalization.
+Deploy both rule sets with:
 
-### ImageKit
+```powershell
+npx firebase-tools deploy --only firestore,database --project <your-project-id>
+```
 
-Supports image-related services and asset management.
+### AI Worker (`cloud/nyrplay-ai`)
 
-### YouTube Music Metadata
+Cloudflare Worker authenticating requests with Firebase ID tokens and routing music intelligence tasks to OpenRouter (Nemotron) with Gemini fallback and built-in rate limiting.
 
-NyrPlay explores `ytmusicapi` for music metadata and discovery.
+### Support Me Links
 
-Repository: https://github.com/sigma67/ytmusicapi
+Optional public donation URLs in `.env`: `VITE_SOCIABUZZ_URL` and `VITE_PAYPAL_URL` (bundled QR assets reside in `src/assets/images/donate/`).
 
-> `ytmusicapi` is an unofficial interface, not an official YouTube Music API. Metadata access and authorized audio playback are separate concerns.
+---
+
+## 🧪 Testing & Verification
+
+```powershell
+npx tsc --noEmit
+npx vitest run
+npm run build:web
+cargo check --manifest-path src-tauri/Cargo.toml
+python -m compileall -q backend
+$env:PYTHONPATH="backend"; python -m unittest discover -s backend/tests -v
+```
+
+### Windows Packaging
+
+```powershell
+npm install
+npm run bundle:backend
+npm run build:desktop
+```
+
+Outputs NSIS (`*-setup.exe`) and MSI installers under `src-tauri/target/release/bundle/`.
 
 ---
 
 ## 🗺 Roadmap
 
-NyrPlay is under active development. The following roadmap represents planned development directions.
-
-- [ ] Complete core desktop experience.
-- [ ] Refine authentication and account management.
-- [ ] Improve music search and metadata handling.
-- [ ] Complete playback and queue management.
-- [ ] Develop advanced audio customization.
-- [ ] Improve AI-assisted music intelligence.
-- [ ] Develop personalized recommendations.
-- [ ] Improve SQLite and Supabase synchronization.
-- [ ] Refine community features.
-- [ ] Improve update management.
-- [ ] Prepare stable Windows release.
-- [ ] Evaluate macOS support.
+- [x] Core Tauri 2 + React + Python SQLite desktop experience
+- [x] Firebase Auth + OTP + hardened Firestore & RTDB security rules
+- [x] Spotify & YouTube Music playlist import + auto-managed Liked Songs playlist
+- [x] Smart Shuffle, top-3 dynamic Home hero banner, and AI search/catalog enrichment
+- [x] 10-band EQ, Slowed+Reverb, DJ Mix transitions, and Vocal-Off Karaoke DSP
+- [x] Lyrics Stage multiplayer cursor sequence, tone-reactive aurora, and Robot Eyes icon
+- [x] Listening Tiers (`Bronze`–`GOD` + `ADMIN`), live active timer, animated Profile stats, and 10-language i18n
+- [ ] Deploy final Firebase rules, Cloudflare Worker production secrets, and Firebase App Check
+- [ ] Finalize signed Windows v1.0 installer release (`bundle:backend` + `build:desktop`)
+- [ ] Evaluate & validate macOS `.dmg` build on macOS hardware
 
 ---
-
-## 🤝 Contributing
-
-NyrPlay is currently an actively developed independent project.
-
-Contribution guidelines and additional development documentation may be introduced as the project evolves.
-
-For feedback, feature requests, and bug reports, please use the repository's GitHub Issues.
-
----
-
-## 👨‍💻 Developer
 
 <div align="center">
 
   <h3>Nyrven</h3>
-
-  Independent Developer
 
   <a href="https://github.com/nyrven-commits">
     <img src="https://img.shields.io/badge/GitHub-nyrven--commits-181717?style=for-the-badge&logo=github" alt="GitHub"/>
   </a>
 
   <br/><br/>
-
-  <a href="https://github.com/nyrven-commits/NyrPlay">
-    <strong>Explore NyrPlay Repository →</strong>
-  </a>
-
-</div>
-
----
-
-<div align="center">
-
-  <h3>NYRPLAY</h3>
-
-  <i>Your Music. Your Experience.</i>
-
-  <br/><br/>
-
-  Developed with dedication by **Nyrven**.
-
-  <br/>
 
   <sub>© Nyrven · NyrPlay Project</sub>
 

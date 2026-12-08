@@ -1,16 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { api, ApiError, setSessionToken } from '../lib/api';
+import type { InitialAuthContext } from '../context/NyrPlayContext';
 import { closeDesktopWindow, finishDesktopSetup, minimizeDesktopWindow } from '../lib/desktop';
-import { isOtpConfigured, sendOtpCode, verifyOtpCode } from '../lib/otp';
-import type { SetupStatus } from '../types/nyrplay';
+import { sendFirebasePasswordReset } from '../lib/firebaseAuth';
+import { isOtpConfigured, sendOtpCode } from '../lib/otp';
+import {
+  loginWithFirebaseAndOtp,
+  registerWithFirebaseAndOtp,
+  retryProfileSync,
+  type PendingProfileSync,
+} from '../lib/authLifecycle';
 import logo from '../assets/images/nyrplay-logo.png';
 import nyrvenLogo from '../assets/images/nyrven-logo.png';
 
 interface SetupFlowProps {
-  mode: 'first-run' | 'login';
-  hasAccount: boolean;
-  onComplete: (status: SetupStatus) => void;
+  mode?: 'first-run' | 'login';
+  defaultEmail?: string;
+  initialNotice?: string;
+  onComplete: (auth: InitialAuthContext) => void;
 }
 
 type Tab = 'signin' | 'register';
@@ -53,22 +60,29 @@ const StepBadge: React.FC<{ index: number; label: string; active: boolean; done:
   </div>
 );
 
-export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComplete }) => {
-  const [tab, setTab] = useState<Tab>(hasAccount || mode === 'login' ? 'signin' : 'register');
+export const SetupFlow: React.FC<SetupFlowProps> = ({
+  mode = 'login',
+  defaultEmail = '',
+  initialNotice = '',
+  onComplete,
+}) => {
+  const [tab, setTab] = useState<Tab>(defaultEmail || mode === 'login' ? 'signin' : 'register');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [agree, setAgree] = useState(false);
-  const [remember, setRemember] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialNotice);
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpDigits, setOtpDigits] = useState<string[]>(emptyDigits);
   const [otpBusy, setOtpBusy] = useState(false);
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(Date.now());
+  const [pendingSync, setPendingSync] = useState<PendingProfileSync | null>(null);
   const emailRef = useRef<HTMLInputElement | null>(null);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
 
@@ -97,24 +111,33 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
   const switchTab = (next: Tab) => {
     setTab(next);
     setError('');
+    setNotice('');
     setOtpSent(false);
     setOtpDigits(emptyDigits());
+    setPendingSync(null);
   };
 
   const resetOtp = () => {
     setOtpSent(false);
     setOtpDigits(emptyDigits());
+    setPendingSync(null);
     setError('');
+    setNotice('');
   };
 
   const validateCredentials = () => {
     setError('');
+    setNotice('');
     if (isRegister && name.trim().length < 2) {
       setError('Tell us what to call you.');
       return false;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Enter a valid email address.');
+      return false;
+    }
+    if (!isRegister && !password) {
+      setError('Enter your password.');
       return false;
     }
     if (isRegister && password.length < 8) {
@@ -126,7 +149,7 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
       return false;
     }
     if (isRegister && !agree) {
-      setError('Please accept the local terms to continue.');
+      setError('Please accept the terms to continue.');
       return false;
     }
     return true;
@@ -135,15 +158,17 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
   const requestCode = async () => {
     if (otpBusy || busy) return;
     if (!isOtpConfigured()) {
-      setError('OTP script belum dikonfigurasi. Isi VITE_NYRPLAY_OTP_URL di .env.');
+      setError('Email verification is not configured. Set VITE_NYRPLAY_OTP_URL in .env.');
       return;
     }
     if (!validateCredentials()) return;
     setOtpBusy(true);
     try {
-      await sendOtpCode(email.trim(), isRegister ? 'register' : 'login');
+      const purpose = isRegister ? 'register' : 'login';
+      await sendOtpCode(email.trim(), purpose);
       setOtpDigits(emptyDigits());
       setOtpSent(true);
+      setPendingSync(null);
       setResendAt(Date.now() + 45_000);
       setNow(Date.now());
       setError('');
@@ -154,9 +179,58 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
     }
   };
 
+  const handlePasswordReset = async () => {
+    if (resetBusy || busy || otpBusy) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter your email address first, then request a password reset.');
+      return;
+    }
+    setResetBusy(true);
+    setError('');
+    try {
+      await sendFirebasePasswordReset(email.trim());
+      setNotice('If a Firebase account exists for that email, reset instructions were sent.');
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const finalizeUnifiedLogin = async (authResult: Extract<Awaited<ReturnType<typeof loginWithFirebaseAndOtp>>, { status: 'authenticated' }>) => {
+    await finishDesktopSetup();
+    setPassword('');
+    setConfirm('');
+    setPendingSync(null);
+    onComplete({
+      mode: 'online',
+      profile: authResult.profile,
+      hasUnlinkedLegacyAccount: authResult.hasUnlinkedLegacyAccount,
+    });
+  };
+
+  const handleRetrySync = async () => {
+    if (!pendingSync || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await retryProfileSync(pendingSync);
+      if (result.status === 'authenticated') {
+        await finalizeUnifiedLogin(result);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Profile sync retry failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy || otpBusy) return;
+
+    if (pendingSync) {
+      await handleRetrySync();
+      return;
+    }
 
     if (!otpSent) {
       await requestCode();
@@ -164,6 +238,7 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
     }
 
     setError('');
+    setNotice('');
     if (!/^\d{6}$/.test(otpCode)) {
       setError('Enter all 6 digits of the verification code.');
       return;
@@ -171,22 +246,31 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
 
     setBusy(true);
     try {
-      await verifyOtpCode(email.trim(), isRegister ? 'register' : 'login', otpCode);
       const result = isRegister
-        ? await api.register({ name: name.trim(), email: email.trim(), password })
-        : await api.login({ email: email.trim(), password });
-      setSessionToken(result.token);
-      if (remember) {
-        localStorage.setItem('nyrplay_remember', '1');
+        ? await registerWithFirebaseAndOtp({
+            name: name.trim(),
+            email: email.trim(),
+            password,
+            otpCode,
+          })
+        : await loginWithFirebaseAndOtp({
+            email: email.trim(),
+            password,
+            otpCode,
+          });
+
+      if (result.status === 'sync_retry_required') {
+        setPendingSync(result.pendingSync);
+        setError(result.message);
+        return;
       }
-      const completed = await api.completeSetup();
-      await finishDesktopSetup();
-      onComplete(completed.status);
+
+      await finalizeUnifiedLogin(result);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Could not finish setup. Check that the local music bridge is running.'
+          : 'Could not complete authentication. Check that the local music bridge is running.'
       );
     } finally {
       setBusy(false);
@@ -295,21 +379,29 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
               <span className="h-px w-7 bg-white/12" />
             </div>
             <h1 className="mt-1.5 text-[24px] font-semibold leading-tight tracking-[-0.035em]">
-              {otpSent ? 'Verify it’s you' : isRegister ? 'Create your listener' : 'Welcome back'}
+              {pendingSync
+                ? 'Sync local profile'
+                : otpSent
+                  ? 'Verify it’s you'
+                  : isRegister
+                    ? 'Create your account'
+                    : 'Welcome back'}
             </h1>
             <p className="mt-1 max-w-[300px] text-[11.5px] leading-relaxed text-white/50">
-              {otpSent
-                ? 'Enter the 6-digit code we sent to your email.'
-                : isRegister
-                  ? 'One local account. Your library, your machine.'
-                  : 'Sign in to unlock your library and your playlists.'}
+              {pendingSync
+                ? 'Your Firebase sign-in succeeded. Retry saving your local profile without resending OTP.'
+                : otpSent
+                  ? 'Enter the 6-digit code we sent to your email.'
+                  : isRegister
+                    ? 'One Firebase identity synced safely with your device library.'
+                    : 'Sign in with Firebase and verify your email OTP.'}
             </p>
           </div>
 
           <div className="flex items-center gap-2.5" aria-label="Setup progress">
-            <StepBadge index={1} label="Account" active={!otpSent} done={otpSent} />
-            <span className={`h-px flex-1 transition-colors ${otpSent ? 'bg-violet-400/60' : 'bg-white/10'}`} />
-            <StepBadge index={2} label="Verify" active={otpSent} done={false} />
+            <StepBadge index={1} label="Account" active={!otpSent && !pendingSync} done={otpSent || Boolean(pendingSync)} />
+            <span className={`h-px flex-1 transition-colors ${otpSent || pendingSync ? 'bg-violet-400/60' : 'bg-white/10'}`} />
+            <StepBadge index={2} label="Verify" active={otpSent && !pendingSync} done={Boolean(pendingSync)} />
           </div>
 
           <form onSubmit={submit} noValidate className="flex flex-col gap-2.5">
@@ -448,16 +540,15 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
 
                 {!isRegister && (
                   <div className="flex items-center justify-between px-0.5">
-                    <label className="flex cursor-pointer items-center gap-2 text-[11px] text-white/50">
-                      <input
-                        type="checkbox"
-                        checked={remember}
-                        onChange={(event) => setRemember(event.target.checked)}
-                        className="setup-checkbox"
-                      />
-                      Keep me signed in
-                    </label>
-                    <span className="text-[10.5px] text-white/30">Local account</span>
+                    <span className="text-[10.5px] text-white/40">Persistent Firebase session</span>
+                    <button
+                      type="button"
+                      disabled={resetBusy}
+                      onClick={handlePasswordReset}
+                      className="text-[10.5px] font-medium text-violet-200/80 transition hover:text-white disabled:opacity-50"
+                    >
+                      {resetBusy ? 'Sending reset…' : 'Forgot password?'}
+                    </button>
                   </div>
                 )}
 
@@ -470,8 +561,8 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
                       className="setup-checkbox mt-[1px]"
                     />
                     <span>
-                      I understand this account and library stay on this device. NyrPlay streams
-                      metadata and audio from your music service.
+                      I understand my Firebase identity authenticates this app while my music library
+                      and local profile cache stay on this device.
                     </span>
                   </label>
                 )}
@@ -541,6 +632,38 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
             )}
           </AnimatePresence>
 
+          <button
+            type="submit"
+            name="setup-submit"
+            aria-label={pendingSync ? 'Retry profile sync' : otpSent ? 'Verify code and enter' : 'Send verification code'}
+            disabled={busy || otpBusy}
+            className="setup-submit flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold disabled:cursor-wait disabled:opacity-70"
+          >
+            {busy || otpBusy ? (
+              <>
+                <span className="setup-spinner" />
+                {otpBusy ? 'Sending code…' : 'Authenticating…'}
+              </>
+            ) : pendingSync ? (
+              <>
+                Retry profile sync
+                <span className="material-symbols-outlined text-[17px]">sync</span>
+              </>
+            ) : (
+              <>
+                {otpSent ? 'Verify & enter' : 'Send verification code'}
+                <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+              </>
+            )}
+          </button>
+          </form>
+
+          {notice && (
+            <div className="rounded-lg border border-violet-400/25 bg-violet-500/10 px-3 py-2 text-[11px] text-violet-100">
+              {notice}
+            </div>
+          )}
+
           <AnimatePresence>
             {error && (
               <motion.div
@@ -555,27 +678,6 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({ mode, hasAccount, onComple
               </motion.div>
             )}
           </AnimatePresence>
-
-          <button
-            type="submit"
-            name="setup-submit"
-            aria-label={otpSent ? 'Verify code and enter' : 'Send verification code'}
-            disabled={busy || otpBusy}
-            className="setup-submit flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold disabled:cursor-wait disabled:opacity-70"
-          >
-            {busy || otpBusy ? (
-              <>
-                <span className="setup-spinner" />
-                {otpBusy ? 'Sending code…' : 'Preparing your library…'}
-              </>
-            ) : (
-              <>
-                {otpSent ? 'Verify & enter' : 'Send verification code'}
-                <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
-              </>
-            )}
-          </button>
-          </form>
 
           <div className="flex justify-center">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] text-white/45">

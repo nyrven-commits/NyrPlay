@@ -5,26 +5,46 @@ import { FixedPageHeader } from '../components/FixedPageHeader';
 import { GlassCheckbox } from '../components/GlassCheckbox';
 import { GlassSelect } from '../components/GlassSelect';
 import { LiquidImage } from '../components/Shimmer';
+import { TierBadge } from '../components/TierBadge';
 import { WindowHeaderControls } from '../components/WindowHeaderControls';
 import { useNyrPlay } from '../context/NyrPlayContext';
-import { INITIAL_FAQS } from '../data/catalog';
-import type { ChatMessage } from '../types/nyrplay';
+import { INITIAL_FAQS, IMAGES } from '../data/catalog';
+import { formatCountdownMMSS } from '../utils/profileCooldowns';
 
 export const CommunityPage: React.FC = () => {
   const {
-    tracks,
-    currentTrack,
     chatMessages,
+    activeChatChannel,
+    setActiveChatChannel,
+    chatConnectionStatus,
+    chatCooldownUntilMs,
     sendChatMessage,
-    playTrack,
-    sidebarCollapsed,
+    firebaseUid,
+    profile,
     pushToast,
+    t,
   } = useNyrPlay();
 
-  const [channel, setChannel] = useState<ChatMessage['channel']>('general');
   const [msgText, setMsgText] = useState('');
-  const [attachTrack, setAttachTrack] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const chatFeedRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!chatCooldownUntilMs || chatCooldownUntilMs <= Date.now()) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= chatCooldownUntilMs) {
+        window.clearInterval(id);
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [chatCooldownUntilMs]);
+
+  const cooldownRemainingMs = Math.max(0, chatCooldownUntilMs - nowMs);
+  const isCoolingDown = cooldownRemainingMs > 0;
 
   const [faqSearch, setFaqSearch] = useState('');
   const [bugCategory, setBugCategory] = useState('Audio Engine / EQ');
@@ -35,8 +55,8 @@ export const CommunityPage: React.FC = () => {
   const [attachLogs, setAttachLogs] = useState(true);
 
   const visibleMessages = useMemo(
-    () => chatMessages.filter((m) => m.channel === channel),
-    [chatMessages, channel]
+    () => chatMessages.filter((m) => m.channel === activeChatChannel),
+    [chatMessages, activeChatChannel]
   );
 
   useEffect(() => {
@@ -44,7 +64,7 @@ export const CommunityPage: React.FC = () => {
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [visibleMessages.length, channel]);
+  }, [visibleMessages.length, activeChatChannel]);
 
   const filteredFaqs = useMemo(() => {
     const q = faqSearch.trim().toLowerCase();
@@ -57,12 +77,19 @@ export const CommunityPage: React.FC = () => {
     );
   }, [faqSearch]);
 
-  const handleSendChat = (e: React.FormEvent) => {
+  const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!msgText.trim() && !attachTrack) return;
-    sendChatMessage(channel, msgText, attachTrack ? currentTrack.id : undefined);
-    setMsgText('');
-    setAttachTrack(false);
+    const clean = msgText.trim();
+    if (!clean || sending || isCoolingDown) return;
+    setSending(true);
+    try {
+      const ok = await sendChatMessage(activeChatChannel, clean);
+      if (ok) {
+        setMsgText('');
+      }
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleBugSubmit = (e: React.FormEvent) => {
@@ -78,40 +105,43 @@ export const CommunityPage: React.FC = () => {
     setBugSteps('');
   };
 
+  const statusBadge =
+    chatConnectionStatus === 'connected'
+      ? { label: t('chat.live'), dot: 'bg-success', cls: 'border-emerald-400/35 text-emerald-300 bg-emerald-500/10' }
+      : chatConnectionStatus === 'connecting'
+        ? { label: t('chat.connecting'), dot: 'bg-warning animate-pulse', cls: 'border-amber-400/35 text-amber-200 bg-amber-500/10' }
+        : { label: t('chat.offline'), dot: 'bg-dark-outline', cls: 'border-white/15 text-dark-on-surface-variant bg-white/5' };
+
   return (
     <main className="flex-1 min-w-0 px-8 lg:px-10 pt-[7.5rem] pb-10 flex flex-col gap-7">
       <FixedPageHeader className="flex items-center justify-between gap-gutter-lg">
         <div className="flex flex-col gap-0.5 min-w-0">
           <h1 className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Community &amp; Support
+            {t('nav.community')} &amp; Support
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Connect in Global Chat, browse answers in FAQ, or report a bug to Nyrven.
+            Real-time Global Chat powered by Firebase, FAQ, and bug reports.
           </p>
         </div>
         <WindowHeaderControls />
       </FixedPageHeader>
 
-      <div className="flex flex-col gap-gutter-lg min-w-0">
-        {/* LEFT COLUMN: FIXED GLOBAL CHAT (Header & Composer never scroll; only message feed scrolls) */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-lg items-start min-w-0">
+        {/* LEFT COLUMN: STICKY GLOBAL CHAT (Firebase RTDB: Avatar, Name, Tier, Content only) */}
         <section
-          className={`xl:fixed xl:top-[7.5rem] xl:bottom-32 xl:z-10 max-h-[75vh] xl:max-h-none p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col justify-between gap-gutter-md transition-[left,width] duration-page-transition ease-page-transition ${
-            sidebarCollapsed
-              ? 'xl:left-[9.25rem] xl:w-[calc((100vw-13.25rem)/2)]'
-              : 'xl:left-[20.25rem] xl:w-[calc((100vw-24.25rem)/2)]'
-          }`}
+          className="xl:sticky xl:top-[7.5rem] h-[72vh] xl:h-[calc(100vh-15.5rem)] p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col justify-between gap-gutter-md min-w-0"
         >
           <div className="flex-1 min-h-0 flex flex-col gap-gutter-md">
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-black/10 dark:border-dark-outline-variant/30">
               <div className="flex items-center gap-gutter-sm">
                 <span className="w-1 h-5 rounded-full bg-dark-primary-container" aria-hidden="true" />
                 <h2 className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Global Chat
+                  {t('chat.title')}
                 </h2>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dark-primary-container/25 border border-dark-primary/40 font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums">
-                <span className="w-2 h-2 rounded-full bg-success" />
-                1,284 online
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-mono text-mono-sm ${statusBadge.cls}`}>
+                <span className={`w-2 h-2 rounded-full ${statusBadge.dot}`} />
+                {statusBadge.label}
               </span>
             </div>
 
@@ -123,13 +153,13 @@ export const CommunityPage: React.FC = () => {
                   { id: 'audio-gear', label: '#audio-gear' },
                 ] as const
               ).map((ch) => {
-                const active = channel === ch.id;
+                const active = activeChatChannel === ch.id;
                 return (
                   <motion.button
                     key={ch.id}
                     type="button"
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => setChannel(ch.id)}
+                    onClick={() => setActiveChatChannel(ch.id)}
                     className={`relative px-3 py-1.5 rounded-full font-mono text-mono-sm transition-colors ${
                       active
                         ? 'text-dark-on-primary-container'
@@ -150,124 +180,140 @@ export const CommunityPage: React.FC = () => {
             </div>
 
             {/* Scrollable Message Feed */}
-            <div ref={chatFeedRef} className="flex-1 min-h-0 flex flex-col gap-gutter-sm overflow-y-auto pr-1">
-              <AnimatePresence initial={false} mode="popLayout">
-                {visibleMessages.map((msg) => {
-                  const attached = msg.attachedTrackId
-                    ? tracks.find((t) => t.id === msg.attachedTrackId)
-                    : undefined;
-                  const isCreator = msg.author === 'Nyrven';
-                  return (
-                    <motion.div
-                      key={msg.id}
-                      layout
-                      initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -8, scale: 0.97 }}
-                      transition={{ duration: 0.2 }}
-                      className={`p-4 rounded-lg border flex items-start gap-3.5 ${
-                        isCreator
-                          ? 'bg-dark-primary-container/15 border-dark-primary/35'
-                          : 'bg-black/5 dark:bg-dark-surface-container-low/70 border-black/10 dark:border-white/10'
-                      }`}
-                    >
-                      <LiquidImage
-                        src={msg.avatar}
-                        alt={msg.author}
-                        wrapperClassName="w-9 h-9 rounded-full border border-dark-primary/40 shrink-0"
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="flex-1 min-w-0 flex flex-col gap-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-label text-label-md text-light-primary dark:text-dark-primary">
+            <div ref={chatFeedRef} className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto px-1 py-1">
+              {visibleMessages.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center py-10 gap-2 opacity-75">
+                  <span className="material-symbols-outlined text-display-sm text-dark-primary">forum</span>
+                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs">
+                    {t('chat.empty')}
+                  </p>
+                </div>
+              ) : (
+                <AnimatePresence initial={false} mode="popLayout">
+                  {visibleMessages.map((msg) => {
+                    const isOwn =
+                      (Boolean(firebaseUid) && msg.uid === firebaseUid) ||
+                      (!msg.uid && msg.author === profile.name);
+                    const isAdminMsg = Boolean(msg.isAdmin || msg.tier === 'ADMIN');
+
+                    // Admin bubble has fixed luxury obsidian-gold design regardless of side or user accent!
+                    const bubbleStyle: React.CSSProperties | undefined = isAdminMsg
+                      ? {
+                          background: 'linear-gradient(135deg, #1b1409 0%, #2d200b 55%, #161007 100%)',
+                          borderColor: 'rgba(245, 197, 66, 0.62)',
+                          boxShadow: '0 10px 28px -12px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(254, 243, 199, 0.16)',
+                        }
+                      : undefined;
+
+                    const bubbleCornerCls = isOwn ? 'rounded-2xl rounded-tr-sm' : 'rounded-2xl rounded-tl-sm';
+                    const bubbleColorCls = isAdminMsg
+                      ? 'text-[#FFF7E2]'
+                      : isOwn
+                        ? 'bg-dark-primary-container/25 border-dark-primary/45 text-light-on-surface dark:text-dark-on-surface shadow-md'
+                        : 'bg-black/10 dark:bg-dark-surface-container-high/80 border-black/10 dark:border-white/12 text-light-on-surface dark:text-dark-on-surface';
+
+                    return (
+                      <motion.div
+                        key={msg.id}
+                        layout
+                        initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.18 }}
+                        className={`flex items-end gap-2.5 ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}
+                      >
+                        <LiquidImage
+                          src={msg.avatar || IMAGES.avatarNyrven}
+                          alt={msg.author}
+                          wrapperClassName={`w-9 h-9 rounded-full shrink-0 border ${
+                            isAdminMsg ? 'border-[#F59E0B]' : 'border-dark-primary/45'
+                          }`}
+                          className="w-full h-full object-cover"
+                        />
+
+                        <div
+                          className={`flex flex-col gap-1 max-w-[78%] min-w-0 ${
+                            isOwn ? 'items-end' : 'items-start'
+                          }`}
+                        >
+                          <div
+                            className={`flex flex-wrap items-center gap-1.5 px-1 ${
+                              isOwn ? 'flex-row-reverse' : 'flex-row'
+                            }`}
+                          >
+                            <span
+                              className={`font-label text-label-sm truncate max-w-[160px] ${
+                                isAdminMsg ? 'text-[#FDE68A] font-semibold' : 'text-light-on-surface dark:text-dark-on-surface'
+                              }`}
+                            >
                               {msg.author}
                             </span>
-                            {msg.badge && (
-                              <span className="px-1.5 py-0.5 rounded-sm bg-dark-primary-container/25 text-dark-primary font-mono text-mono-sm">
-                                {msg.badge}
-                              </span>
-                            )}
+                            <TierBadge tier={msg.tier} isAdmin={isAdminMsg} size="xs" />
                           </div>
-                          <span className="font-mono text-mono-sm text-dark-outline tabular-nums">{msg.time}</span>
-                        </div>
-                        <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                          {msg.text}
-                        </p>
-                        {attached && (
-                          <motion.button
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.97 }}
-                            type="button"
-                            onClick={() => playTrack(attached.id)}
-                            className="inline-flex items-center gap-1.5 w-fit px-2.5 py-1 rounded bg-black/10 dark:bg-dark-surface-container-high/80 border border-white/10 hover:border-dark-primary/60 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-primary transition-colors"
+
+                          <div
+                            style={bubbleStyle}
+                            className={`px-4 py-2.5 border text-body-md leading-relaxed break-words ${bubbleCornerCls} ${bubbleColorCls}`}
                           >
-                            <span className="material-symbols-outlined text-label-md text-dark-primary">play_arrow</span>
-                            <span>
-                              {attached.artist} — {attached.title}
-                            </span>
-                          </motion.button>
-                        )}
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
+                            {msg.text}
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+              )}
             </div>
           </div>
 
           {/* Pinned Chat Composer */}
           <form onSubmit={handleSendChat} className="shrink-0 pt-gutter-sm border-t border-black/10 dark:border-dark-outline-variant/30 flex flex-col gap-2">
-            {attachTrack && (
-              <div className="px-3 py-1.5 rounded-lg bg-dark-primary-container/20 border border-dark-primary/35 flex items-center justify-between text-label-sm">
-                <span className="font-mono text-mono-sm text-dark-primary truncate">
-                  Attached: {currentTrack.title} — {currentTrack.artist}
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400/25 text-amber-200/90 text-label-sm">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <span className="material-symbols-outlined text-label-lg text-amber-300 shrink-0">shield_lock</span>
+                <span className="truncate">
+                  Aturan Chat: Jeda kirim 120 detik (2 menit) antar pesan · Tag HTML/script diblokir.
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setAttachTrack(false)}
-                  className="text-dark-on-surface-variant hover:text-dark-on-surface"
-                >
-                  Remove
-                </button>
-              </div>
-            )}
+              </span>
+              {isCoolingDown && (
+                <span className="font-mono text-mono-sm font-semibold text-amber-300 shrink-0">
+                  {formatCountdownMMSS(cooldownRemainingMs)}
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-gutter-sm">
-              <button
-                type="button"
-                title="Attach current track"
-                aria-label="Attach current track"
-                onClick={() => setAttachTrack((v) => !v)}
-                className={`p-2.5 rounded-full border shrink-0 transition-colors ${
-                  attachTrack
-                    ? 'bg-dark-primary-container text-dark-on-primary-container border-dark-primary'
-                    : 'bg-black/5 dark:bg-dark-surface-container-high/80 border-black/10 dark:border-white/15 text-dark-primary hover:bg-dark-surface-bright'
-                }`}
-              >
-                <span className="material-symbols-outlined text-title-md">music_note</span>
-              </button>
               <input
                 type="text"
+                maxLength={800}
                 value={msgText}
                 onChange={(e) => setMsgText(e.target.value)}
-                placeholder={`Message #${channel}...`}
+                placeholder={
+                  isCoolingDown
+                    ? `Jeda aktif — tunggu ${formatCountdownMMSS(cooldownRemainingMs)}…`
+                    : `${t('chat.placeholder')} (#${activeChatChannel})`
+                }
                 className="flex-1 px-4 py-2.5 rounded-full bg-black/5 dark:bg-dark-surface-container-low/80 border border-black/10 dark:border-white/15 text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:outline-none"
               />
               <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.95 }}
+                whileHover={{ scale: isCoolingDown ? 1 : 1.03 }}
+                whileTap={{ scale: isCoolingDown ? 1 : 0.95 }}
                 type="submit"
-                className="px-4 py-2.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md hover:brightness-110 inline-flex items-center gap-1.5 shrink-0"
+                disabled={sending || !msgText.trim() || isCoolingDown}
+                title={isCoolingDown ? `Jeda kirim tersisa ${formatCountdownMMSS(cooldownRemainingMs)}` : 'Kirim pesan'}
+                className="px-4 py-2.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 shrink-0"
               >
-                <span>Send</span>
-                <span className="material-symbols-outlined text-title-md">send</span>
+                {isCoolingDown ? (
+                  <span className="font-mono text-mono-sm">{formatCountdownMMSS(cooldownRemainingMs)}</span>
+                ) : (
+                  <span className="material-symbols-outlined text-title-md">send</span>
+                )}
               </motion.button>
             </div>
           </form>
         </section>
 
         {/* RIGHT COLUMN: SCROLLABLE FAQ + REPORT BUG */}
-        <div className="xl:pl-[calc(50%+0.75rem)] flex flex-col gap-gutter-lg min-w-0">
+        <div className="flex flex-col gap-gutter-lg min-w-0">
           {/* FAQ Card */}
           <section className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-gutter-md">
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">

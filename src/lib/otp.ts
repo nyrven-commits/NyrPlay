@@ -23,27 +23,23 @@ async function callOtp(payload: Record<string, unknown>): Promise<OtpResponse> {
       body: JSON.stringify(payload),
     });
   } catch {
-    throw new Error('Tidak bisa menghubungi layanan verifikasi Google Script.');
+    throw new Error('Could not reach the Google Script verification service.');
   }
   if (!response.ok) {
-    throw new Error(`Verifikasi gagal (HTTP ${response.status}).`);
+    throw new Error(`Verification failed (HTTP ${response.status}).`);
   }
   let data: OtpResponse;
   try {
     data = (await response.json()) as OtpResponse;
   } catch {
-    throw new Error('Respons verifikasi tidak valid.');
+    throw new Error('The verification service returned an invalid response.');
   }
   if (!data.ok) {
-    throw new Error(data.message || 'Verifikasi gagal.');
+    throw new Error(data.message || 'Verification failed.');
   }
   return data;
 }
 
 export function sendOtpCode(email: string, purpose: OtpPurpose): Promise<OtpResponse> {
   return callOtp({ action: 'send', email, purpose });
-}
-
-export function verifyOtpCode(email: string, purpose: OtpPurpose, code: string): Promise<OtpResponse> {
-  return callOtp({ action: 'verify', email, purpose, code });
 }

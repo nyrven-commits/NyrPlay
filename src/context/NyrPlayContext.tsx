@@ -1,22 +1,101 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { audioEngine } from '../audio/synthAudioEngine';
 import { getOnAccentColor, mixHex, normalizeHex } from '../utils/color';
+import { applyAccentCssVars, persistAccentHex } from '../utils/accentBootstrap';
 import { getCBFRecommendations } from '../utils/recommendationEngine';
-import { api, ApiError, setSessionToken } from '../lib/api';
-import { isTauri, minimizeDesktopWindow, toggleDesktopFullscreen, closeDesktopWindow, openAuthWindow } from '../lib/desktop';
+import { artistKeyOf, detectTrackScene, pickNextSmartShuffleTrack } from '../utils/smartShuffle';
+import { MIX_PRESETS, mixTransitionKey, transitionDurationSec } from '../utils/mixEngine';
+import { LIKED_PLAYLIST_ID, syncLikedSongsPlaylist } from '../utils/likedPlaylist';
+import {
+  computeStreakDays,
+  isAdminEmail,
+  localDateKey,
+  resolveListeningTier,
+  type ResolvedListeningTier,
+} from '../utils/listeningTiers';
+import {
+  LANGUAGE_OPTIONS,
+  getSavedLanguage,
+  normalizeLanguage,
+  persistLanguage,
+  translate,
+  type TranslationKey,
+} from '../i18n/translations';
+import {
+  publishGlobalChatMessage,
+  subscribeChatCooldown,
+  subscribeGlobalChat,
+  type ChatConnectionStatus,
+} from '../lib/realtimeChat';
+import {
+  AVATAR_COOLDOWN_MS,
+  CHAT_COOLDOWN_MS,
+  DISPLAY_NAME_COOLDOWN_MS,
+  USERNAME_COOLDOWN_MS,
+  formatCountdownMMSS,
+  formatRemainingDurationId,
+  getCooldownStatus,
+  sanitizeHttpsUrl,
+  sanitizeSafeText,
+} from '../utils/profileCooldowns';
+import { useHeadsetAutoPause } from '../hooks/useHeadsetAutoPause';
+import {
+  api,
+  ApiError,
+  karaokeStreamUrlFor,
+  setActiveAccountUid,
+  type KaraokeModelStatus,
+} from '../lib/api';
+import {
+  loginWithFirebaseAndOtp,
+  revalidateActiveSession,
+  saveOfflineProfileCache,
+  signOutUnifiedSession,
+  type PendingProfileSync,
+} from '../lib/authLifecycle';
+import {
+  checkCloudUsernameAvailable,
+  claimCloudUsername,
+  fetchFirebaseTracks,
+  fetchProfileFromFirebase,
+  fetchUserDataFromFirebase,
+  releaseCloudUsername,
+  saveProfileToFirebase,
+  saveUserDataToFirebase,
+  upsertCloudCatalogTracks,
+} from '../lib/firebaseService';
+import {
+  getFirebaseTokenStatus,
+  onFirebaseAuthStateChanged,
+} from '../lib/firebaseAuth';
+import {
+  isTauri,
+  minimizeDesktopWindow,
+  toggleDesktopFullscreen,
+  closeDesktopWindow,
+  returnToSetupWindow,
+  restartDesktopApp,
+} from '../lib/desktop';
 import { filterOfficialTracks, DEFAULT_LIBRARY_FILTER_OPTIONS } from '../lib/trackFilter';
 import { BASE_WAVEFORM, EQ_PRESETS, IMAGES } from '../data/catalog';
 import type {
   AiInsights,
   AlertConfig,
+  AppLanguage,
   AppearanceSettings,
   AppView,
   AudioSettings,
+  AuthSessionMode,
+  BridgeUserProfile,
   ChatMessage,
+  CloudTasteProfile,
   CollectionTab,
   IntegrationsSettings,
   LibrarySettings,
   LyricsSettings,
+  MixPresetId,
+  MixTransitionConfig,
+  MusicCategory,
   NotificationItem,
   PlaybackSettings,
   Playlist,
@@ -27,16 +106,39 @@ import type {
 } from '../types/nyrplay';
 import logo from '../assets/images/nyrplay-logo.png';
 
+export interface InitialAuthContext {
+  mode: AuthSessionMode;
+  profile: BridgeUserProfile;
+  hasUnlinkedLegacyAccount?: boolean;
+}
+
 export type ActiveModal =
   | { type: 'create-playlist' }
+  | { type: 'edit-playlist'; playlistId: string }
   | { type: 'import-music' }
   | { type: 'add-songs'; playlistId: string }
   | { type: 'add-track-to-playlist'; trackId: string }
+  | { type: 'mix-editor'; playlistId: string; fromTrackId: string; toTrackId: string }
   | { type: 'track-details'; trackId: string }
   | { type: 'mini-player' }
   | { type: 'sleep-timer' }
-  | { type: 'desktop-packaging' }
-  | { type: 'custom-accent' };
+  | { type: 'custom-accent' }
+  | { type: 'karaoke-model-download' }
+  | { type: 'add-karaoke-music' }
+  | { type: 'tier-guide' }
+  | { type: 'playlist-importing'; source: 'spotify' | 'ytm'; url: string };
+
+export interface KaraokeActiveJob {
+  videoId: string;
+  trackId: string;
+  title: string;
+  artist: string;
+  cover: string;
+  status: 'processing' | 'failed';
+  progress: number;
+  stage: string;
+  error?: string;
+}
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   themePreset: 'midnight-violet',
@@ -63,6 +165,8 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   waveform60fps: true,
   coverHoverLift: true,
   reduceMotionOnBattery: false,
+  robotEyesPlayer: true,
+  language: getSavedLanguage(),
 };
 
 export const DEFAULT_AUDIO: AudioSettings = {
@@ -86,6 +190,7 @@ export const DEFAULT_AUDIO: AudioSettings = {
   subBassWarmth: 50,
   spatialHrtf: true,
   silenceTrimmer: true,
+  karaokeMode: false,
 };
 
 export const DEFAULT_LYRICS: LyricsSettings = {
@@ -99,7 +204,8 @@ export const DEFAULT_LYRICS: LyricsSettings = {
 };
 
 export const DEFAULT_PLAYBACK: PlaybackSettings = {
-  startupBehavior: 'resume',
+  startupBehavior: 'paused',
+  startupBehaviorExplicit: false,
   skipStepSec: 10,
   globalMediaKeys: true,
   preventSleep: true,
@@ -171,6 +277,19 @@ interface NyrPlayContextValue {
     view: AppView,
     opts?: { settingsTab?: SettingsTab; playlistId?: string; artistId?: string; collectionTab?: CollectionTab }
   ) => void;
+  closeLyricsView: () => void;
+  authMode: AuthSessionMode;
+  firebaseUid: string;
+  hasUnlinkedLegacyAccount: boolean;
+  linkLegacyAccount: (legacyPassword: string) => Promise<{ ok: boolean; error?: string }>;
+  login: (email: string, password: string, otpCode: string) => Promise<{
+    success: boolean;
+    error?: string;
+    name?: string;
+    email?: string;
+    profile?: BridgeUserProfile;
+    pendingSync?: PendingProfileSync;
+  }>;
   settingsTab: SettingsTab;
   setSettingsTab: (tab: SettingsTab) => void;
   collectionTab: CollectionTab;
@@ -182,6 +301,10 @@ interface NyrPlayContextValue {
   setSidebarCollapsed: (v: boolean) => void;
   globalSearchQuery: string;
   setGlobalSearchQuery: (q: string) => void;
+  searchCategory: 'all' | MusicCategory;
+  setSearchCategory: (cat: 'all' | MusicCategory) => void;
+  playHistory: string[];
+  cloudTaste: CloudTasteProfile | null;
 
   // Library & Playback
   tracks: Track[];
@@ -204,6 +327,7 @@ interface NyrPlayContextValue {
   setQueueOpen: React.Dispatch<React.SetStateAction<boolean>>;
 
   registerTracks: (incoming: Track[]) => void;
+  registerCatalogTracks: (incoming: Track[]) => void;
   refreshLibrary: () => Promise<void>;
   recordSignal: (
     kind: string,
@@ -224,14 +348,37 @@ interface NyrPlayContextValue {
   addToQueue: (trackId: string) => void;
   removeFromQueue: (trackId: string) => void;
   playPlaylist: (playlistId: string) => void;
+  activePlaylistId: string | null;
+  togglePlaylistMix: (playlistId: string) => void;
+  setPlaylistMixTransition: (
+    playlistId: string,
+    fromTrackId: string,
+    toTrackId: string,
+    config: MixTransitionConfig
+  ) => void;
+  applyPlaylistMixPresetAll: (playlistId: string, preset: MixPresetId) => void;
 
   // Playlist & Track mutations
   createPlaylist: (name: string, description: string, trackIds?: string[]) => void;
+  updatePlaylist: (
+    playlistId: string,
+    patch: { name?: string; description?: string; cover?: string }
+  ) => void;
+  deletePlaylist: (playlistId: string) => void;
   addTrackToPlaylist: (playlistId: string, trackId: string) => void;
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   reorderPlaylistTrack: (playlistId: string, fromIndex: number, toIndex: number) => void;
   importLocalFiles: (files: FileList | File[]) => void;
-  importPlaylistFromUrl: (url: string, source: 'spotify' | 'ytm') => void;
+  importPlaylistFromUrl: (
+    url: string,
+    source?: 'spotify' | 'ytm',
+    opts?: { skipConfirm?: boolean }
+  ) => void;
+  setOutputDeviceId: (deviceId: string) => Promise<boolean>;
+
+  // Language & Translation
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+  changeLanguageAndRestart: (lang: AppLanguage) => void;
 
   // Library folder helpers & loading flags
   isScanningLibrary: boolean;
@@ -247,6 +394,24 @@ interface NyrPlayContextValue {
   updateAudio: (patch: Partial<AudioSettings>) => void;
   applyEqPreset: (presetName: string) => void;
   applyFxMode: (mode: 'slowed' | 'fast' | 'normal') => void;
+  toggleKaraokeMode: () => void;
+  karaokeStatus: {
+    state: 'idle' | 'preparing' | 'ready' | 'fallback';
+    progress: number;
+    stage: string;
+  };
+  karaokeModel: KaraokeModelStatus;
+  karaokeReadyIds: string[];
+  karaokeActiveJob: KaraokeActiveJob | null;
+  isTrackKaraokeReady: (track?: Track | null) => boolean;
+  refreshKaraokeModelStatus: () => Promise<KaraokeModelStatus | null>;
+  refreshKaraokeLibrary: () => Promise<string[]>;
+  downloadKaraokeModel: () => Promise<void>;
+  deleteKaraokeModel: () => Promise<void>;
+  startKaraokeProcessForTrack: (track: Track) => Promise<void>;
+  cancelKaraokeProcess: () => Promise<void>;
+  deleteKaraokeStem: (videoId: string) => Promise<void>;
+  playTrackInKaraoke: (track: Track) => void;
   lyrics: LyricsSettings;
   updateLyrics: (patch: Partial<LyricsSettings>) => void;
   playback: PlaybackSettings;
@@ -260,8 +425,16 @@ interface NyrPlayContextValue {
   // Profile & Community
   profile: UserProfile;
   updateProfile: (patch: Partial<UserProfile>) => void;
+  totalListeningSec: number;
+  dailyListeningSec: Record<string, number>;
+  trackPlayCounts: Record<string, number>;
+  resolvedTier: ResolvedListeningTier;
   chatMessages: ChatMessage[];
-  sendChatMessage: (channel: ChatMessage['channel'], text: string, attachedTrackId?: string) => void;
+  activeChatChannel: ChatMessage['channel'];
+  setActiveChatChannel: React.Dispatch<React.SetStateAction<ChatMessage['channel']>>;
+  chatConnectionStatus: ChatConnectionStatus;
+  chatCooldownUntilMs: number;
+  sendChatMessage: (channel: ChatMessage['channel'], text: string) => Promise<boolean>;
   notifications: NotificationItem[];
   markAllNotificationsRead: () => void;
 
@@ -286,7 +459,6 @@ interface NyrPlayContextValue {
   minimizeWindow: () => void;
   requestCloseWindow: () => void;
   logout: () => void;
-  switchAccount: () => void;
 
   // Crossfade Animation
   crossfadeAnimating: boolean;
@@ -295,14 +467,34 @@ interface NyrPlayContextValue {
 
 const NyrPlayContext = createContext<NyrPlayContextValue | null>(null);
 
-const STORAGE_KEY = 'nyrplay_v24_state';
+const LEGACY_STORAGE_KEY = 'nyrplay_v24_state';
 
-function loadSavedState(): Record<string, unknown> {
+function stateStorageKey(uid?: string): string {
+  const clean = (uid || '').trim();
+  return clean ? `${LEGACY_STORAGE_KEY}:${clean}` : LEGACY_STORAGE_KEY;
+}
+
+function loadSavedState(uid?: string): Record<string, unknown> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const cleanUid = (uid || '').trim();
+    const raw = cleanUid
+      ? localStorage.getItem(stateStorageKey(cleanUid))
+      : localStorage.getItem(LEGACY_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
   } catch {
     return {};
+  }
+}
+
+function clearUserLocalStorage(uid?: string): void {
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    if (uid && uid.trim()) {
+      localStorage.removeItem(stateStorageKey(uid));
+    }
+    localStorage.removeItem('nyrplay:library-welcome-shown');
+  } catch {
+    // ignore storage failures
   }
 }
 
@@ -339,8 +531,14 @@ function formatDurationLabel(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
-export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const saved = useMemo(() => loadSavedState(), []);
+export const NyrPlayProvider: React.FC<{
+  children: React.ReactNode;
+  initialAuth?: InitialAuthContext | null;
+}> = ({ children, initialAuth = null }) => {
+  const saved = useMemo(
+    () => loadSavedState(initialAuth?.profile.firebaseUid),
+    [initialAuth?.profile.firebaseUid]
+  );
 
   const [splashVisible, setSplashVisible] = useState(true);
   const [activeView, setActiveView] = useState<AppView>('home');
@@ -354,25 +552,46 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
+  const [searchCategory, setSearchCategory] = useState<'all' | MusicCategory>('all');
   const [isScanningLibrary, setIsScanningLibrary] = useState(false);
+
+  const [authMode, setAuthMode] = useState<AuthSessionMode>(initialAuth?.mode ?? 'online');
+  const [firebaseUid, setFirebaseUid] = useState<string>(() => {
+    const uid = initialAuth?.profile.firebaseUid ?? '';
+    setActiveAccountUid(uid);
+    return uid;
+  });
+  const [hasUnlinkedLegacyAccount, setHasUnlinkedLegacyAccount] = useState<boolean>(
+    Boolean(initialAuth?.hasUnlinkedLegacyAccount)
+  );
   const [isImportingPlaylist, setIsImportingPlaylist] = useState(false);
 
   const [appearance, setAppearance] = useState<AppearanceSettings>(() => ({
     ...DEFAULT_APPEARANCE,
     ...((saved.appearance as Partial<AppearanceSettings>) ?? {}),
+    language: normalizeLanguage(
+      (saved.appearance as Partial<AppearanceSettings> | undefined)?.language ?? getSavedLanguage()
+    ),
   }));
   const [audio, setAudio] = useState<AudioSettings>(() => ({
     ...DEFAULT_AUDIO,
     ...((saved.audio as Partial<AudioSettings>) ?? {}),
+    karaokeMode: false, // Default OFF per session; auto-persists ON only across processed tracks
   }));
   const [lyrics, setLyrics] = useState<LyricsSettings>(() => ({
     ...DEFAULT_LYRICS,
     ...((saved.lyrics as Partial<LyricsSettings>) ?? {}),
   }));
-  const [playback, setPlayback] = useState<PlaybackSettings>(() => ({
-    ...DEFAULT_PLAYBACK,
-    ...((saved.playback as Partial<PlaybackSettings>) ?? {}),
-  }));
+  const [playback, setPlayback] = useState<PlaybackSettings>(() => {
+    const savedPlayback = (saved.playback as Partial<PlaybackSettings>) ?? {};
+    return {
+      ...DEFAULT_PLAYBACK,
+      ...savedPlayback,
+      startupBehavior: savedPlayback.startupBehaviorExplicit
+        ? (savedPlayback.startupBehavior ?? 'paused')
+        : 'paused',
+    };
+  });
   const [library, setLibrary] = useState<LibrarySettings>(() => ({
     ...DEFAULT_LIBRARY,
     ...((saved.library as Partial<LibrarySettings>) ?? {}),
@@ -381,10 +600,21 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     ...DEFAULT_INTEGRATIONS,
     ...((saved.integrations as Partial<IntegrationsSettings>) ?? {}),
   }));
-  const [profile, setProfile] = useState<UserProfile>(() => ({
-    ...DEFAULT_PROFILE,
-    ...((saved.profile as Partial<UserProfile>) ?? {}),
-  }));
+  const [profile, setProfile] = useState<UserProfile>(() => {
+    const base = {
+      ...DEFAULT_PROFILE,
+      ...((saved.profile as Partial<UserProfile>) ?? {}),
+    };
+    if (!initialAuth?.profile) return base;
+    const bridge = initialAuth.profile;
+    return {
+      ...base,
+      name: bridge.displayName || base.name,
+      email: bridge.email || base.email,
+      avatar: bridge.avatarUrl || base.avatar,
+      username: bridge.email ? `@${bridge.email.split('@')[0]}` : base.username,
+    };
+  });
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [libraryTotal, setLibraryTotal] = useState(0);
@@ -393,15 +623,24 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [recommendedTracks, setRecommendedTracks] = useState<Track[]>([]);
   const [recommendationInsights, setRecommendationInsights] = useState<AiInsights | null>(null);
 
-  const [playlists, setPlaylists] = useState<Playlist[]>(() =>
-    Array.isArray(saved.playlists) ? (saved.playlists as Playlist[]) : []
-  );
+  const [playlists, setPlaylists] = useState<Playlist[]>(() => {
+    const rawPlaylists = Array.isArray(saved.playlists) ? (saved.playlists as Playlist[]) : [];
+    const rawFavs = Array.isArray(saved.favoriteIds) ? (saved.favoriteIds as string[]) : [];
+    return syncLikedSongsPlaylist(rawPlaylists, rawFavs);
+  });
 
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
     Array.isArray(saved.favoriteIds) ? (saved.favoriteIds as string[]) : []
   );
 
-  const [playHistory, setPlayHistory] = useState<string[]>([]);
+  const [playHistory, setPlayHistory] = useState<string[]>(() =>
+    Array.isArray(saved.playHistory) ? (saved.playHistory as string[]) : []
+  );
+  const [cloudTaste, setCloudTaste] = useState<CloudTasteProfile | null>(() =>
+    saved.cloudTaste && typeof saved.cloudTaste === 'object'
+      ? (saved.cloudTaste as CloudTasteProfile)
+      : null
+  );
   const [currentTrackId, setCurrentTrackId] = useState<string>(() =>
     typeof saved.currentTrackId === 'string' ? saved.currentTrackId : ''
   );
@@ -416,8 +655,50 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [queueOpenState, setQueueOpenState] = useState(false);
   const [crossfadeAnimating, setCrossfadeAnimating] = useState(false);
   const [crossfadeDirection, setCrossfadeDirection] = useState<'forward' | 'backward'>('forward');
+  const [karaokeStatus, setKaraokeStatus] = useState<{
+    state: 'idle' | 'preparing' | 'ready' | 'fallback';
+    progress: number;
+    stage: string;
+  }>({ state: 'idle', progress: 0, stage: '' });
+  const [karaokeModel, setKaraokeModel] = useState<KaraokeModelStatus>({
+    installed: false,
+    status: 'not_installed',
+    progress: 0,
+    sizeBytes: 0,
+    downloadedBytes: 0,
+    totalBytes: 0,
+    speedBps: 0,
+    etaSec: 0,
+    modelName: 'UVR-MDX-NET-Inst_HQ_3.onnx',
+    stage: 'Model belum diunduh',
+  });
+  const [karaokeReadyIds, setKaraokeReadyIds] = useState<string[]>([]);
+  const [karaokeActiveJob, setKaraokeActiveJob] = useState<KaraokeActiveJob | null>(null);
+  const karaokeReadyIdsRef = useRef<string[]>([]);
+  const modelPollTimerRef = useRef<number | null>(null);
+  const karaokeJobPollTimerRef = useRef<number | null>(null);
+  const lastNonLyricsViewRef = useRef<AppView>('home');
 
+  const [totalListeningSec, setTotalListeningSec] = useState<number>(() => {
+    const raw = Number(saved.totalListeningSec ?? 0);
+    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+  });
+  const [dailyListeningSec, setDailyListeningSec] = useState<Record<string, number>>(() =>
+    saved.dailyListeningSec && typeof saved.dailyListeningSec === 'object'
+      ? (saved.dailyListeningSec as Record<string, number>)
+      : {}
+  );
+  const [trackPlayCounts, setTrackPlayCounts] = useState<Record<string, number>>(() =>
+    saved.trackPlayCounts && typeof saved.trackPlayCounts === 'object'
+      ? (saved.trackPlayCounts as Record<string, number>)
+      : {}
+  );
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [activeChatChannel, setActiveChatChannel] = useState<ChatMessage['channel']>('general');
+  const [chatConnectionStatus, setChatConnectionStatus] = useState<ChatConnectionStatus>('connecting');
+  const [chatCooldownUntilMs, setChatCooldownUntilMs] = useState<number>(0);
+  const chatCooldownUntilRef = useRef<number>(0);
+  chatCooldownUntilRef.current = chatCooldownUntilMs;
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const [commandPaletteOpenState, setCommandPaletteOpenState] = useState(false);
@@ -431,11 +712,32 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const scrobbledTrackRef = useRef<string | null>(null);
   const tracksRef = useRef<Track[]>([]);
+  const recommendedTracksRef = useRef<Track[]>([]);
+  const catalogTracksRef = useRef<Map<string, Track>>(new Map());
   const currentTrackRef = useRef<Track>(EMPTY_TRACK);
   const favoriteIdsRef = useRef<string[]>([]);
+  const playHistoryRef = useRef<string[]>([]);
+  const cloudTasteRef = useRef<CloudTasteProfile | null>(null);
+  const skippedIdsRef = useRef<string[]>([]);
+  const shuffleCycleRef = useRef<Set<string>>(new Set());
+  const shuffleBackStackRef = useRef<string[]>([]);
+  const recentArtistsRef = useRef<string[]>([]);
+  const recentTracksRef = useRef<Track[]>([]);
+  const seededShuffleIdsRef = useRef<Set<string>>(new Set());
   const repeatModeRef = useRef(repeatMode);
   const isPlayingRef = useRef(isPlaying);
+  const playlistsRef = useRef<Playlist[]>(playlists);
+  const queueIdsRef = useRef<string[]>(queueIds);
+  const shuffleRef = useRef<boolean>(shuffle);
+  const audioRef = useRef<AudioSettings>(audio);
+  const [activePlaylistId, setActivePlaylistId] = useState<string | null>(null);
+  const activePlaylistIdRef = useRef<string | null>(null);
+  const autoTransitionTriggeredRef = useRef<string>('');
+  const vocalBoundsCacheRef = useRef<Map<string, { firstLyricSec: number | null; lastLyricSec: number | null }>>(
+    new Map()
+  );
   const playNextRef = useRef<() => void>(() => {});
+  const playNextWithTransitionRef = useRef<(reason: 'auto' | 'outro-trim') => void>(() => {});
   const recordSignalRef = useRef<NyrPlayContextValue['recordSignal']>(() => {});
   const recTimerRef = useRef<number | null>(null);
 
@@ -448,17 +750,48 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     tracksRef.current = tracks;
   }, [tracks]);
   useEffect(() => {
+    recommendedTracksRef.current = recommendedTracks;
+  }, [recommendedTracks]);
+  useEffect(() => {
     currentTrackRef.current = currentTrack;
   }, [currentTrack]);
   useEffect(() => {
     favoriteIdsRef.current = favoriteIds;
   }, [favoriteIds]);
   useEffect(() => {
+    playHistoryRef.current = playHistory;
+  }, [playHistory]);
+  useEffect(() => {
+    cloudTasteRef.current = cloudTaste;
+  }, [cloudTaste]);
+  useEffect(() => {
     repeatModeRef.current = repeatMode;
   }, [repeatMode]);
   useEffect(() => {
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
+  useEffect(() => {
+    playlistsRef.current = playlists;
+  }, [playlists]);
+  useEffect(() => {
+    karaokeReadyIdsRef.current = karaokeReadyIds;
+  }, [karaokeReadyIds]);
+  useEffect(() => {
+    queueIdsRef.current = queueIds;
+  }, [queueIds]);
+  useEffect(() => {
+    shuffleRef.current = shuffle;
+  }, [shuffle]);
+  useEffect(() => {
+    audioRef.current = audio;
+  }, [audio]);
+  useEffect(() => {
+    activePlaylistIdRef.current = activePlaylistId;
+  }, [activePlaylistId]);
+
+  useEffect(() => {
+    setActiveAccountUid(firebaseUid);
+  }, [firebaseUid]);
 
   // Keep the selected ids valid when the live library arrives.
   useEffect(() => {
@@ -533,69 +866,559 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
-  const registerTracks = useCallback((incoming: Track[]) => {
-    if (incoming.length === 0) return;
+  const registerTracks = useCallback(
+    (incoming: Track[], opts?: { preserveAll?: boolean }) => {
+      if (incoming.length === 0) return;
 
-    // Filter tracks to only include official/quality releases
-    const filtered = filterOfficialTracks(incoming, DEFAULT_LIBRARY_FILTER_OPTIONS);
+      const filtered = opts?.preserveAll
+        ? incoming.filter((t) => Boolean(t?.id))
+        : filterOfficialTracks(incoming, DEFAULT_LIBRARY_FILTER_OPTIONS);
+      if (filtered.length === 0) return;
 
-    if (filtered.length === 0) return;
-
-    setTracks((prev) => {
-      const seen = new Set(prev.map((track) => track.id));
-      const fresh = filtered.filter((track) => track.id && !seen.has(track.id));
-      return fresh.length > 0 ? [...fresh, ...prev] : prev;
-    });
-    setLibraryTotal((total) => Math.max(total, tracksRef.current.length + filtered.length));
-  }, []);
+      setTracks((prev) => {
+        const byId = new Map(prev.map((track) => [track.id, track]));
+        let changed = false;
+        const merged = [...prev];
+        for (const track of filtered) {
+          if (!track.id) continue;
+          if (!byId.has(track.id)) {
+            byId.set(track.id, track);
+            merged.unshift(track);
+            changed = true;
+          }
+        }
+        return changed ? merged : prev;
+      });
+      for (const track of filtered) {
+        if (track.id) catalogTracksRef.current.set(track.id, track);
+      }
+      setLibraryTotal((total) => Math.max(total, tracksRef.current.length + filtered.length));
+      if (authMode === 'online' && firebaseUidRef.current) {
+        upsertCloudCatalogTracks(filtered).catch(() => {});
+      }
+    },
+    [authMode]
+  );
 
   const refreshLibrary = useCallback(async () => {
     setLibraryLoading(true);
     setLibraryError('');
     try {
-      let response = await api.tracks({ limit: 2000 });
-      if (response.tracks.length === 0) {
+      const playlistTrackIds = Array.from(
+        new Set(playlistsRef.current.flatMap((pl) => pl.trackIds).filter(Boolean))
+      );
+      const [response, playlistTracksResp] = await Promise.all([
+        api.tracks({ limit: 500, playedOnly: true }),
+        playlistTrackIds.length > 0
+          ? api.tracks({ limit: Math.max(500, playlistTrackIds.length), ids: playlistTrackIds }).catch(() => ({
+              tracks: [] as Track[],
+            }))
+          : Promise.resolve({ tracks: [] as Track[] }),
+      ]);
+      const seenBase = new Set(response.tracks.map((item) => item.id));
+      let combined = [
+        ...response.tracks,
+        ...playlistTracksResp.tracks.filter((item) => item.id && !seenBase.has(item.id)),
+      ];
+      if (authMode === 'online') {
         try {
-          await api.discover();
-          response = await api.tracks({ limit: 2000 });
+          const cloudTracks = await fetchFirebaseTracks(150);
+          if (cloudTracks.length > 0) {
+            const seenIds = new Set(combined.map((item) => item.id));
+            combined = [
+              ...combined,
+              ...cloudTracks.filter((item) => item.id && !seenIds.has(item.id)),
+            ];
+          }
         } catch {
-          // A fresh install without charts access stays empty until the first search.
+          // Offline or Firestore unavailable; played local tracks remain ready.
         }
       }
-      mergeLocalTracks(response.tracks);
-      setLibraryTotal(response.total);
+      mergeLocalTracks(combined);
+      if (playlistTracksResp.tracks.length > 0) {
+        registerTracks(playlistTracksResp.tracks, { preserveAll: true });
+      }
+      setLibraryTotal(response.total || combined.length);
       await refreshRecommendations();
       await refreshInsights();
     } catch (error) {
       setLibraryError(
-        error instanceof ApiError ? error.message : 'Could not load the local music library.'
+        error instanceof ApiError ? error.message : 'Could not load your music library.'
       );
     } finally {
       setLibraryLoading(false);
     }
-  }, [mergeLocalTracks, refreshInsights, refreshRecommendations]);
+  }, [authMode, mergeLocalTracks, refreshInsights, refreshRecommendations, registerTracks]);
+
+  const refreshKaraokeLibrary = useCallback(async (): Promise<string[]> => {
+    try {
+      const lib = await api.getKaraokeLibrary();
+      const ids = Array.isArray(lib.readyIds) ? lib.readyIds : [];
+      setKaraokeReadyIds(ids);
+      return ids;
+    } catch {
+      return karaokeReadyIdsRef.current;
+    }
+  }, []);
 
   useEffect(() => {
     refreshLibrary().catch(() => {});
+    refreshKaraokeLibrary().catch(() => {});
     return () => {
       if (recTimerRef.current) window.clearTimeout(recTimerRef.current);
     };
-  }, [refreshLibrary]);
+  }, [refreshLibrary, refreshKaraokeLibrary]);
 
-  // Pull the local account into the profile card.
+  // Apply authoritative Firebase + SQLite profile when App boots or switches user.
   useEffect(() => {
-    api.setupStatus()
-      .then((status) => {
-        if (!status.account) return;
-        setProfile((prev) => ({
-          ...prev,
-          name: status.account?.name || prev.name,
-          email: status.account?.email || prev.email,
-          username: status.account?.email ? `@${status.account.email.split('@')[0]}` : prev.username,
-        }));
+    if (!initialAuth?.profile) {
+      setAccountResolved(true);
+      return;
+    }
+    const bridge = initialAuth.profile;
+    setAuthMode(initialAuth.mode);
+    setFirebaseUid(bridge.firebaseUid);
+    setHasUnlinkedLegacyAccount(Boolean(initialAuth.hasUnlinkedLegacyAccount));
+    setProfile((prev) => ({
+      ...prev,
+      name: bridge.displayName || prev.name,
+      email: bridge.email || prev.email,
+      avatar: bridge.avatarUrl || prev.avatar,
+      username: bridge.email ? `@${bridge.email.split('@')[0]}` : prev.username,
+    }));
+    setAccountResolved(true);
+  }, [initialAuth]);
+
+  // Monitor Firebase auth revocation, offline transitions, online revalidation, and UID switches.
+  const firebaseUidRef = useRef(firebaseUid);
+  const revalidationInFlightRef = useRef<Promise<void> | null>(null);
+  const signingOutRef = useRef(false);
+
+  useEffect(() => {
+    firebaseUidRef.current = firebaseUid;
+  }, [firebaseUid]);
+
+  const applyAuthenticatedProfile = useCallback(
+    (bridged: BridgeUserProfile, switchedUser: boolean, nextHasUnlinkedLegacy: boolean) => {
+      const previousUid = firebaseUidRef.current;
+      firebaseUidRef.current = bridged.firebaseUid;
+      setActiveAccountUid(bridged.firebaseUid);
+      setAuthMode('online');
+      setFirebaseUid(bridged.firebaseUid);
+      setHasUnlinkedLegacyAccount(nextHasUnlinkedLegacy);
+      if (switchedUser) {
+        clearUserLocalStorage(previousUid);
+        cloudHydratedFor.current = null;
+        shuffleCycleRef.current.clear();
+        shuffleBackStackRef.current = [];
+        recentArtistsRef.current = [];
+        skippedIdsRef.current = [];
+        setRecommendedTracks([]);
+        setRecommendationInsights(null);
+        setFavoriteIds([]);
+        setPlayHistory([]);
+        setPlaylists([]);
+        setQueueIds([]);
+        setSelectedPlaylistId('');
+        setSelectedArtistId('');
+        setCloudTaste(null);
+        setProfile({
+          ...DEFAULT_PROFILE,
+          name: bridged.displayName || 'Listener',
+          email: bridged.email || '',
+          avatar: bridged.avatarUrl || DEFAULT_PROFILE.avatar,
+          username: bridged.email ? `@${bridged.email.split('@')[0]}` : DEFAULT_PROFILE.username,
+        });
+        refreshLibrary().catch(() => {});
+        return;
+      }
+      setProfile((prev) => ({
+        ...prev,
+        name: bridged.displayName || prev.name,
+        email: bridged.email || prev.email,
+        avatar: bridged.avatarUrl || prev.avatar,
+        username: bridged.email ? `@${bridged.email.split('@')[0]}` : prev.username,
+      }));
+    },
+    [refreshLibrary]
+  );
+
+  useEffect(() => {
+    const forceReturnToLogin = async () => {
+      if (signingOutRef.current) return;
+      signingOutRef.current = true;
+      setIsPlaying(false);
+      audioEngine.setPlaying(false);
+      await signOutUnifiedSession();
+      clearUserLocalStorage(firebaseUidRef.current);
+      if (isTauri()) {
+        returnToSetupWindow().catch(() => window.location.reload());
+      } else {
+        window.location.reload();
+      }
+    };
+
+    const revalidateSession = () => {
+      if (revalidationInFlightRef.current) {
+        return revalidationInFlightRef.current;
+      }
+      const task = (async () => {
+        const result = await revalidateActiveSession(firebaseUidRef.current || null);
+        if (result.action === 'sign_out') {
+          await forceReturnToLogin();
+          return;
+        }
+        if (result.action === 'offline') {
+          setAuthMode('offline');
+          return;
+        }
+        if (result.action === 'online') {
+          applyAuthenticatedProfile(
+            result.profile,
+            result.switchedUser,
+            result.hasUnlinkedLegacyAccount
+          );
+        }
+      })().finally(() => {
+        revalidationInFlightRef.current = null;
+      });
+      revalidationInFlightRef.current = task;
+      return task;
+    };
+
+    const unsubscribe = onFirebaseAuthStateChanged((user) => {
+      const currentUid = firebaseUidRef.current;
+      if (!user && currentUid) {
+        void forceReturnToLogin();
+        return;
+      }
+      if (user && currentUid && user.uid !== currentUid) {
+        void revalidateSession();
+      }
+    });
+    const onOnline = () => {
+      void revalidateSession();
+    };
+    const onOffline = () => {
+      setAuthMode('offline');
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [applyAuthenticatedProfile]);
+
+  // Firestore cloud backup: gated strictly on online Firebase UID (never email/default_user).
+  const cloudUserKey = authMode === 'online' && firebaseUid ? firebaseUid : '';
+  const cloudHydratedFor = useRef<string | null>(null);
+  const [accountResolved, setAccountResolved] = useState(() => Boolean(initialAuth));
+  const [cloudReady, setCloudReady] = useState(false);
+
+  useEffect(() => {
+    if (!accountResolved || !cloudUserKey) {
+      setCloudReady(false);
+      return;
+    }
+    if (cloudHydratedFor.current === cloudUserKey) return;
+    cloudHydratedFor.current = cloudUserKey;
+    let cancelled = false;
+    setCloudReady(false);
+
+    Promise.all([
+      fetchProfileFromFirebase(cloudUserKey),
+      fetchUserDataFromFirebase(cloudUserKey),
+    ])
+      .then(([cloudProfile, cloudData]) => {
+        if (cancelled) return;
+        if (cloudProfile) {
+          let syncedDisplayName = '';
+          let syncedAvatar: string | null = null;
+          setProfile((prev) => {
+            const next: UserProfile = {
+              ...prev,
+              ...cloudProfile,
+              email: prev.email || cloudProfile.email || '',
+            };
+            syncedDisplayName = next.name;
+            syncedAvatar = next.avatar || null;
+            if (initialAuth?.profile && initialAuth.profile.firebaseUid === cloudUserKey) {
+              saveOfflineProfileCache({
+                ...initialAuth.profile,
+                displayName: next.name || initialAuth.profile.displayName,
+                avatarUrl: next.avatar || initialAuth.profile.avatarUrl,
+              });
+            }
+            return next;
+          });
+          if (cloudProfile.name || cloudProfile.avatar) {
+            getFirebaseTokenStatus(false)
+              .then((tokenState) => {
+                if (cancelled || tokenState.status !== 'valid') return;
+                return api.updateProfileMetadata(tokenState.token, {
+                  ...(syncedDisplayName ? { displayName: syncedDisplayName } : {}),
+                  ...(syncedAvatar ? { avatarUrl: syncedAvatar } : {}),
+                });
+              })
+              .catch(() => {});
+          }
+        }
+        if (cloudData) {
+          let mergedFavorites = favoriteIdsRef.current;
+          if (cloudData.favorite_ids.length > 0) {
+            mergedFavorites = Array.from(new Set([...favoriteIdsRef.current, ...cloudData.favorite_ids]));
+            favoriteIdsRef.current = mergedFavorites;
+            setFavoriteIds(mergedFavorites);
+          }
+          if (cloudData.play_history.length > 0) {
+            setPlayHistory((prev) =>
+              Array.from(new Set([...prev, ...cloudData.play_history])).slice(0, 200)
+            );
+          }
+          if (cloudData.playlists.length > 0 || cloudData.favorite_ids.length > 0) {
+            setPlaylists((prev) => {
+              const seen = new Set(prev.map((item) => item.id));
+              const merged = [...prev];
+              for (const item of cloudData.playlists) {
+                if (!seen.has(item.id)) {
+                  seen.add(item.id);
+                  merged.push(item);
+                }
+              }
+              return syncLikedSongsPlaylist(merged, mergedFavorites);
+            });
+          }
+          if (cloudData.taste_profile) {
+            setCloudTaste(cloudData.taste_profile);
+            const cloudTotalSec = Number(cloudData.taste_profile.totalListeningSec ?? 0);
+            if (Number.isFinite(cloudTotalSec) && cloudTotalSec > 0) {
+              setTotalListeningSec((prev) => Math.max(prev, Math.floor(cloudTotalSec)));
+            }
+            const cloudDaily = cloudData.taste_profile.dailyListeningSec;
+            if (cloudDaily && typeof cloudDaily === 'object') {
+              setDailyListeningSec((prev) => {
+                const merged: Record<string, number> = { ...prev };
+                for (const [dayKey, val] of Object.entries(cloudDaily)) {
+                  const num = Math.floor(Number(val ?? 0));
+                  if (Number.isFinite(num) && num > 0) {
+                    merged[dayKey] = Math.max(merged[dayKey] ?? 0, num);
+                  }
+                }
+                return merged;
+              });
+            }
+            const cloudCounts = cloudData.taste_profile.trackPlayCounts;
+            if (cloudCounts && typeof cloudCounts === 'object') {
+              setTrackPlayCounts((prev) => {
+                const merged: Record<string, number> = { ...prev };
+                for (const [trId, val] of Object.entries(cloudCounts)) {
+                  const num = Math.floor(Number(val ?? 0));
+                  if (Number.isFinite(num) && num > 0) {
+                    merged[trId] = Math.max(merged[trId] ?? 0, num);
+                  }
+                }
+                return merged;
+              });
+            }
+            api.syncTaste(cloudData.taste_profile)
+              .then(() => refreshRecommendations())
+              .catch(() => {});
+          }
+        }
       })
-      .catch(() => {});
+      .finally(() => {
+        if (!cancelled) setCloudReady(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accountResolved, cloudUserKey, initialAuth]);
+
+  const resolvedTasteProfile = useMemo<CloudTasteProfile | undefined>(() => {
+    const genreCounts = new Map<string, number>();
+    const artistWeightsMap = new Map<string, number>();
+    const categoryCounts = new Map<string, number>();
+    const trackMap = new Map(tracks.map((track) => [track.id, track]));
+
+    for (const id of favoriteIds) {
+      const tr = trackMap.get(id);
+      if (!tr) continue;
+      const genre = tr.genre?.trim();
+      if (genre) genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 2.5);
+      if (tr.artist?.trim()) artistWeightsMap.set(tr.artist.trim(), (artistWeightsMap.get(tr.artist.trim()) ?? 0) + 3.0);
+      if (tr.category) categoryCounts.set(tr.category, (categoryCounts.get(tr.category) ?? 0) + 2.0);
+    }
+    for (const id of playHistory.slice(0, 60)) {
+      const tr = trackMap.get(id);
+      if (!tr) continue;
+      const genre = tr.genre?.trim();
+      if (genre) genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 1.0);
+      if (tr.artist?.trim()) artistWeightsMap.set(tr.artist.trim(), (artistWeightsMap.get(tr.artist.trim()) ?? 0) + 1.2);
+      if (tr.category) categoryCounts.set(tr.category, (categoryCounts.get(tr.category) ?? 0) + 1.0);
+    }
+    for (const item of recommendationInsights?.topArtists ?? []) {
+      const name = item.name?.trim() || trackMap.get(item.id)?.artist?.trim() || '';
+      if (name && item.weight > 0) {
+        artistWeightsMap.set(name, Math.max(artistWeightsMap.get(name) ?? 0, item.weight));
+      }
+    }
+
+    const derivedGenres = Array.from(genreCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([genre]) => genre)
+      .slice(0, 10);
+    const derivedArtists = Array.from(artistWeightsMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([artist]) => artist)
+      .slice(0, 10);
+    const derivedTokens = (recommendationInsights?.topTokens ?? [])
+      .map((item) => item.token?.trim())
+      .filter(Boolean)
+      .slice(0, 14);
+
+    const topGenres = derivedGenres.length > 0 ? derivedGenres : (cloudTaste?.topGenres ?? []);
+    const topArtists = derivedArtists.length > 0 ? derivedArtists : (cloudTaste?.topArtists ?? []);
+    const topTokens = derivedTokens.length > 0 ? derivedTokens : (cloudTaste?.topTokens ?? []);
+    const artistWeights =
+      artistWeightsMap.size > 0
+        ? Object.fromEntries(Array.from(artistWeightsMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 20))
+        : cloudTaste?.artistWeights;
+    const genreWeights =
+      genreCounts.size > 0
+        ? Object.fromEntries(Array.from(genreCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 15))
+        : cloudTaste?.genreWeights;
+    const categoryWeights =
+      categoryCounts.size > 0
+        ? Object.fromEntries(Array.from(categoryCounts.entries()))
+        : cloudTaste?.categoryWeights;
+    const skippedTrackIds = skippedIdsRef.current.length > 0
+      ? skippedIdsRef.current.slice(0, 30)
+      : cloudTaste?.skippedTrackIds;
+
+    const trimmedDaily = Object.fromEntries(
+      Object.entries(dailyListeningSec)
+        .sort((a, b) => b[0].localeCompare(a[0]))
+        .slice(0, 90)
+    );
+    const trimmedPlayCounts = Object.fromEntries(
+      Object.entries(trackPlayCounts)
+        .filter(([, count]) => count > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 200)
+    );
+
+    if (
+      topGenres.length === 0 &&
+      topArtists.length === 0 &&
+      topTokens.length === 0 &&
+      !artistWeights &&
+      !genreWeights &&
+      !profile.vibe &&
+      totalListeningSec === 0 &&
+      Object.keys(trimmedPlayCounts).length === 0
+    ) {
+      return undefined;
+    }
+    return {
+      topGenres,
+      topArtists,
+      topTokens,
+      ...(artistWeights ? { artistWeights } : {}),
+      ...(genreWeights ? { genreWeights } : {}),
+      ...(categoryWeights ? { categoryWeights } : {}),
+      ...(skippedTrackIds && skippedTrackIds.length > 0 ? { skippedTrackIds } : {}),
+      vibe: profile.vibe,
+      totalListeningSec,
+      dailyListeningSec: trimmedDaily,
+      trackPlayCounts: trimmedPlayCounts,
+      updatedAt: new Date().toISOString(),
+    };
+  }, [
+    tracks,
+    favoriteIds,
+    playHistory,
+    recommendationInsights,
+    cloudTaste,
+    profile.vibe,
+    totalListeningSec,
+    dailyListeningSec,
+    trackPlayCounts,
+  ]);
+
+  const cloudFlushSnapshotRef = useRef<{
+    userKey: string;
+    favoriteIds: string[];
+    playHistory: string[];
+    playlists: Playlist[];
+    taste?: CloudTasteProfile;
+    profile: UserProfile;
+  } | null>(null);
+  cloudFlushSnapshotRef.current = cloudUserKey
+    ? {
+        userKey: cloudUserKey,
+        favoriteIds,
+        playHistory,
+        playlists,
+        taste: resolvedTasteProfile,
+        profile,
+      }
+    : null;
+
+  const listeningBucket = Math.floor(totalListeningSec / 20);
+  useEffect(() => {
+    if (!cloudReady || !cloudUserKey) return;
+    const timer = window.setTimeout(() => {
+      saveUserDataToFirebase(
+        cloudUserKey,
+        favoriteIds,
+        playHistory,
+        playlists,
+        resolvedTasteProfile
+      ).catch(() => {});
+    }, 1200);
+    return () => window.clearTimeout(timer);
+    // Sync every 20s listening bucket plus whenever collections/playlists/favorites change
+  }, [cloudReady, cloudUserKey, favoriteIds, playHistory, playlists, listeningBucket]);
+
+  // Flush listening hours immediately on pause or window close
+  useEffect(() => {
+    if (!cloudReady || !cloudUserKey || isPlaying) return;
+    saveUserDataToFirebase(
+      cloudUserKey,
+      favoriteIdsRef.current,
+      playHistoryRef.current,
+      playlistsRef.current,
+      cloudFlushSnapshotRef.current?.taste
+    ).catch(() => {});
+  }, [cloudReady, cloudUserKey, isPlaying]);
+
+  useEffect(() => {
+    const flushOnLeave = () => {
+      const snap = cloudFlushSnapshotRef.current;
+      if (!snap) return;
+      saveUserDataToFirebase(
+        snap.userKey,
+        snap.favoriteIds,
+        snap.playHistory,
+        snap.playlists,
+        snap.taste
+      ).catch(() => {});
+      saveProfileToFirebase(snap.userKey, snap.profile).catch(() => {});
+    };
+    window.addEventListener('beforeunload', flushOnLeave);
+    return () => window.removeEventListener('beforeunload', flushOnLeave);
   }, []);
+
+  useEffect(() => {
+    if (!cloudReady || !cloudUserKey) return;
+    const timer = window.setTimeout(() => {
+      saveProfileToFirebase(cloudUserKey, profile).catch(() => {});
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [cloudReady, cloudUserKey, profile]);
 
   const recordSignal: NyrPlayContextValue['recordSignal'] = useCallback(
     (kind, trackId, extra = {}) => {
@@ -701,14 +1524,17 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setAlertConfig(null);
   }, []);
 
-  // Persist local preferences, playlists and the active queue.
+  // Persist local preferences, playlists and the active queue scoped by UID.
   useEffect(() => {
     try {
+      const targetKey = stateStorageKey(firebaseUid);
       localStorage.setItem(
-        STORAGE_KEY,
+        targetKey,
         JSON.stringify({
           playlists,
           favoriteIds,
+          playHistory,
+          cloudTaste,
           currentTrackId,
           queueIds,
           selectedPlaylistId,
@@ -720,14 +1546,23 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
           library,
           integrations,
           profile,
+          totalListeningSec,
+          dailyListeningSec,
+          trackPlayCounts,
         })
       );
+      if (firebaseUid) {
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+      }
     } catch {
       // ignore quota errors
     }
   }, [
+    firebaseUid,
     playlists,
     favoriteIds,
+    playHistory,
+    cloudTaste,
     currentTrackId,
     queueIds,
     selectedPlaylistId,
@@ -739,6 +1574,9 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     library,
     integrations,
     profile,
+    totalListeningSec,
+    dailyListeningSec,
+    trackPlayCounts,
   ]);
 
   // Monitor battery status when Reduce Motion on Battery is enabled
@@ -796,6 +1634,8 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const softText = mixHex(accent, '#FFFFFF', 0.62);
     const deepLightText = mixHex(accent, '#000000', 0.22);
 
+    persistAccentHex(accent);
+    applyAccentCssVars(accent);
     html.style.setProperty('--nyr-accent', accent);
     html.style.setProperty('--nyr-accent-glow', glow);
     html.style.setProperty('--nyr-on-accent', onAccent);
@@ -808,7 +1648,7 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     html.style.setProperty('--color-dark-primary', softText);
     html.style.setProperty('--color-light-primary', deepLightText);
 
-    const blurPx = Math.round((appearance.blurIntensity / 100) * 32);
+    const blurPx = Math.round((appearance.blurIntensity / 100) * 44);
     html.style.setProperty('--nyr-blur', `${blurPx}px`);
     html.style.setProperty('--nyr-glass-alpha', `${Math.max(0.18, (appearance.glassOpacity / 100) * 0.68).toFixed(2)}`);
     html.style.setProperty('--nyr-specular', appearance.specularEdgeHighlight ? '0.20' : '0.0');
@@ -861,6 +1701,44 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     audioEngine.updateDSP(audio);
   }, [audio]);
 
+  // Pre-processed Karaoke stem attachment & smart persistence across tracks
+  // Note: NEVER triggers heavy live AI separation during playback.
+  useEffect(() => {
+    if (!audio.karaokeMode) {
+      setKaraokeStatus({ state: 'idle', progress: 0, stage: '' });
+      return;
+    }
+    const trackId = currentTrack.id;
+    const vid = (currentTrack.videoId || currentTrack.id || '').trim();
+    const isProcessed = Boolean(vid && !currentTrack.localUrl && karaokeReadyIds.includes(vid));
+
+    if (!isProcessed) {
+      // Switching to an unprocessed track automatically turns Karaoke Mode OFF
+      setAudio((prev) => (prev.karaokeMode ? { ...prev, karaokeMode: false } : prev));
+      setKaraokeStatus({ state: 'idle', progress: 0, stage: '' });
+      audioEngine.detachKaraokeStem();
+      return;
+    }
+
+    setKaraokeStatus({
+      state: 'ready',
+      progress: 100,
+      stage: 'Instrumen Karaoke Aktif',
+    });
+    void audioEngine.attachKaraokeStem(trackId, karaokeStreamUrlFor(vid));
+  }, [audio.karaokeMode, currentTrack.id, currentTrack.localUrl, currentTrack.videoId, karaokeReadyIds]);
+
+  useEffect(() => {
+    return () => {
+      if (modelPollTimerRef.current !== null) {
+        window.clearTimeout(modelPollTimerRef.current);
+      }
+      if (karaokeJobPollTimerRef.current !== null) {
+        window.clearTimeout(karaokeJobPollTimerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     audioEngine.setVolume(volume);
   }, [volume]);
@@ -887,11 +1765,188 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSplashVisible(false);
   }, []);
 
+  const updateProfile = useCallback((patch: Partial<UserProfile>) => {
+    const blockedMessages: { title: string; body: string }[] = [];
+    setProfile((prev) => {
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const safeNext: UserProfile = {
+        ...prev,
+        ...(patch.vibe !== undefined ? { vibe: patch.vibe } : {}),
+        ...(patch.publicProfile !== undefined ? { publicProfile: patch.publicProfile } : {}),
+        ...(patch.shareActivity !== undefined ? { shareActivity: patch.shareActivity } : {}),
+        ...(patch.weeklyRecap !== undefined ? { weeklyRecap: patch.weeklyRecap } : {}),
+        ...(patch.streakDays !== undefined ? { streakDays: patch.streakDays } : {}),
+        ...(patch.tier !== undefined ? { tier: patch.tier } : {}),
+      };
+
+      // Email is strictly immutable after account initialization
+      if (patch.email !== undefined && patch.email !== prev.email) {
+        blockedMessages.push({
+          title: 'Email Permanen',
+          body: 'Alamat email terikat dengan akun dan tidak dapat diubah.',
+        });
+      }
+
+      if (patch.bio !== undefined) {
+        safeNext.bio = sanitizeSafeText(patch.bio, 500);
+      }
+
+      let avatarChanged = false;
+      if (patch.avatar !== undefined) {
+        const sanitizedUrl = sanitizeHttpsUrl(patch.avatar);
+        const prevHttps = sanitizeHttpsUrl(prev.avatar);
+        if (sanitizedUrl && sanitizedUrl !== prevHttps) {
+          const avatarCd = getCooldownStatus(prev.avatarUpdatedAt, AVATAR_COOLDOWN_MS, nowMs);
+          if (avatarCd.allowed) {
+            safeNext.avatar = sanitizedUrl;
+            safeNext.avatarUpdatedAt = nowIso;
+            if (patch.avatarFileId !== undefined) {
+              safeNext.avatarFileId = sanitizeSafeText(patch.avatarFileId, 160);
+            }
+            avatarChanged = true;
+          } else {
+            blockedMessages.push({
+              title: 'Batas Ganti Foto Profil',
+              body: `Foto profil hanya bisa diganti 1x per 7 hari. Tunggu ${formatRemainingDurationId(avatarCd.remainingMs)}.`,
+            });
+          }
+        } else if (!sanitizedUrl && patch.avatar && patch.avatar !== prev.avatar) {
+          // Local bundled fallback asset allowed only if same or not pushing new cloud URL
+          safeNext.avatar = patch.avatar;
+        }
+      }
+
+      let nameChanged = false;
+      if (patch.name !== undefined) {
+        const cleanName = sanitizeSafeText(patch.name, 120);
+        if (cleanName && cleanName !== sanitizeSafeText(prev.name, 120)) {
+          const nameCd = getCooldownStatus(prev.nameUpdatedAt, DISPLAY_NAME_COOLDOWN_MS, nowMs);
+          if (nameCd.allowed) {
+            safeNext.name = cleanName;
+            safeNext.nameUpdatedAt = nowIso;
+            nameChanged = true;
+          } else {
+            blockedMessages.push({
+              title: 'Batas Ganti Display Name',
+              body: `Display name hanya bisa diganti 1x per 14 hari. Tunggu ${formatRemainingDurationId(nameCd.remainingMs)}.`,
+            });
+          }
+        }
+      }
+
+      let usernameChanged = false;
+      if (patch.username !== undefined) {
+        const cleanUsername = sanitizeSafeText(patch.username, 64);
+        if (cleanUsername && cleanUsername !== sanitizeSafeText(prev.username, 64)) {
+          const userCd = getCooldownStatus(prev.usernameUpdatedAt, USERNAME_COOLDOWN_MS, nowMs);
+          if (userCd.allowed) {
+            safeNext.username = cleanUsername;
+            safeNext.usernameUpdatedAt = nowIso;
+            usernameChanged = true;
+          } else {
+            blockedMessages.push({
+              title: 'Batas Ganti Username',
+              body: `Username hanya bisa diganti 1x per 30 hari. Tunggu ${formatRemainingDurationId(userCd.remainingMs)}.`,
+            });
+          }
+        }
+      }
+
+      const uid = firebaseUidRef.current;
+      if (uid && authMode === 'online') {
+        saveProfileToFirebase(uid, safeNext, {
+          changedFields: {
+            avatar: avatarChanged,
+            name: nameChanged,
+            username: usernameChanged,
+          },
+        }).catch(() => {});
+        if (nameChanged || avatarChanged) {
+          getFirebaseTokenStatus(false)
+            .then((tokenState) => {
+              if (tokenState.status !== 'valid') return;
+              return api.updateProfileMetadata(tokenState.token, {
+                ...(nameChanged ? { displayName: safeNext.name } : {}),
+                ...(avatarChanged ? { avatarUrl: safeNext.avatar || null } : {}),
+              });
+            })
+            .catch(() => {});
+        }
+        if (initialAuth?.profile && initialAuth.profile.firebaseUid === uid) {
+          saveOfflineProfileCache({
+            ...initialAuth.profile,
+            displayName: safeNext.name || initialAuth.profile.displayName,
+            avatarUrl: safeNext.avatar || initialAuth.profile.avatarUrl,
+          });
+        }
+      }
+      return safeNext;
+    });
+    for (const msg of blockedMessages) {
+      pushToast(msg.title, msg.body, 'warning');
+    }
+  }, [authMode, initialAuth, pushToast]);
+
+  const linkLegacyAccount = useCallback(async (legacyPassword: string) => {
+    const tokenState = await getFirebaseTokenStatus(true);
+    if (tokenState.status !== 'valid') {
+      return { ok: false, error: 'You must be online and signed in to link a legacy account.' };
+    }
+    try {
+      const res = await api.linkLegacyAccount(tokenState.token, legacyPassword);
+      saveOfflineProfileCache(res.profile);
+      setHasUnlinkedLegacyAccount(false);
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Could not link legacy local account.',
+      };
+    }
+  }, []);
+
+  const login = useCallback(
+    async (email: string, password: string, otpCode: string) => {
+      try {
+        const result = await loginWithFirebaseAndOtp({ email, password, otpCode });
+        if (result.status === 'sync_retry_required') {
+          return {
+            success: false,
+            error: result.message,
+            pendingSync: result.pendingSync,
+          };
+        }
+        const bridged = result.profile;
+        const switchedUser = Boolean(firebaseUidRef.current && firebaseUidRef.current !== bridged.firebaseUid);
+        applyAuthenticatedProfile(bridged, switchedUser, result.hasUnlinkedLegacyAccount);
+        return {
+          success: true,
+          name: bridged.displayName || 'Listener',
+          email: bridged.email || email.trim(),
+          profile: bridged,
+        };
+      } catch (error) {
+        if (error instanceof ApiError || error instanceof Error) {
+          return { success: false, error: error.message };
+        }
+        return { success: false, error: 'Login failed. Please try again.' };
+      }
+    },
+    [applyAuthenticatedProfile]
+  );
+
   const navigate = useCallback(
     (
       view: AppView,
       opts?: { settingsTab?: SettingsTab; playlistId?: string; artistId?: string; collectionTab?: CollectionTab }
     ) => {
+      if (view !== 'lyrics') {
+        lastNonLyricsViewRef.current = view;
+      }
+      if (view !== 'search') {
+        setGlobalSearchQuery('');
+      }
       setActiveView(view);
       if (opts?.settingsTab) setSettingsTab(opts.settingsTab);
       if (opts?.collectionTab) setCollectionTab(opts.collectionTab);
@@ -905,20 +1960,138 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     []
   );
 
+  const closeLyricsView = useCallback(() => {
+    navigate(lastNonLyricsViewRef.current || 'home');
+  }, [navigate]);
+
+  // Auto-pause whenever headset/audio output is plugged in or unplugged.
+  const handleHeadsetAutoPause = useCallback(() => {
+    if (!isPlayingRef.current) return;
+    setIsPlaying(false);
+    void audioEngine.setPlaying(false);
+    pushToast('Musik dijeda', 'Perangkat audio berubah (headset terpasang atau tercabut).', 'info');
+  }, [pushToast]);
+
+  useHeadsetAutoPause({
+    isPlaying,
+    onAutoPause: handleHeadsetAutoPause,
+  });
+
+  const registerCatalogTracks = useCallback((incoming: Track[]) => {
+    if (incoming.length === 0) return;
+    const filtered = filterOfficialTracks(incoming, DEFAULT_LIBRARY_FILTER_OPTIONS);
+    if (filtered.length === 0) return;
+    const map = catalogTracksRef.current;
+    for (const track of filtered) {
+      if (!track.id) continue;
+      map.set(track.id, track);
+    }
+    while (map.size > 600) {
+      const oldestKey = map.keys().next().value;
+      if (!oldestKey) break;
+      map.delete(oldestKey);
+    }
+  }, []);
+
+  const resolveTrackById = useCallback((trackId: string): Track | undefined => {
+    if (!trackId) return undefined;
+    return (
+      tracksRef.current.find((t) => t.id === trackId) ??
+      recommendedTracksRef.current.find((t) => t.id === trackId) ??
+      catalogTracksRef.current.get(trackId)
+    );
+  }, []);
+
+  const getShufflePool = useCallback((): Track[] => {
+    const seen = new Set<string>();
+    const merged: Track[] = [];
+    for (const tr of tracksRef.current) {
+      if (!tr.id || seen.has(tr.id)) continue;
+      seen.add(tr.id);
+      merged.push(tr);
+    }
+    for (const tr of catalogTracksRef.current.values()) {
+      if (!tr.id || seen.has(tr.id)) continue;
+      seen.add(tr.id);
+      merged.push(tr);
+    }
+    for (const tr of recommendedTracksRef.current) {
+      if (!tr.id || seen.has(tr.id)) continue;
+      seen.add(tr.id);
+      merged.push(tr);
+    }
+    return merged;
+  }, []);
+
+  const ensureShuffleCatalogForTrack = useCallback(
+    (seed: Track) => {
+      if (!seed?.id || !seed.title || seed.localUrl) return;
+      if (seededShuffleIdsRef.current.has(seed.id)) return;
+      const seedScene = detectTrackScene(seed);
+      const compatibleCount = getShufflePool().filter((tr) => {
+        if (!tr.id || tr.id === seed.id) return false;
+        const sc = detectTrackScene(tr);
+        return seedScene === 'neutral' || sc === seedScene;
+      }).length;
+      seededShuffleIdsRef.current.add(seed.id);
+      if (seedScene !== 'neutral' && compatibleCount >= 6) {
+        return;
+      }
+      api
+        .seedShuffleRelated({
+          trackId: seed.videoId || seed.id,
+          title: seed.title,
+          artist: seed.artist,
+          category: seed.category,
+          maxAdd: 8,
+        })
+        .then((res) => {
+          if (res?.added?.length) {
+            registerCatalogTracks(res.added);
+          }
+        })
+        .catch(() => {});
+    },
+    [getShufflePool, registerCatalogTracks]
+  );
+
   const playTrackEntity = useCallback(
     (target: Track, openLyrics = false, direction: 'forward' | 'backward' = 'forward') => {
       if (!target?.id) return;
 
-      // Trigger crossfade UI animation if crossfade is enabled
+      const previousTrack = currentTrackRef.current;
+      if (direction === 'forward' && previousTrack.id && previousTrack.id !== target.id) {
+        const stack = shuffleBackStackRef.current;
+        if (stack[stack.length - 1] !== previousTrack.id) {
+          shuffleBackStackRef.current = [...stack.slice(-49), previousTrack.id];
+        }
+      }
+      shuffleCycleRef.current.add(target.id);
+      recentTracksRef.current = [target, ...recentTracksRef.current.filter((t) => t.id !== target.id)].slice(0, 4);
+      const aKey = artistKeyOf(target);
+      if (aKey) {
+        recentArtistsRef.current = [...recentArtistsRef.current.slice(-5), aKey];
+      }
+      if (shuffleRef.current) {
+        ensureShuffleCatalogForTrack(target);
+      }
+
       if (audio.crossfadeSec > 0 && audio.gaplessPlayback) {
         setCrossfadeDirection(direction);
         setCrossfadeAnimating(true);
-        // Animation duration matches crossfade time (in ms)
         setTimeout(() => setCrossfadeAnimating(false), audio.crossfadeSec * 1000);
       }
 
       setTracks((prev) => (prev.some((track) => track.id === target.id) ? prev : [target, ...prev]));
       scrobbledTrackRef.current = null;
+      autoTransitionTriggeredRef.current = '';
+      if (activePlaylistIdRef.current) {
+        const activePl = playlistsRef.current.find((p) => p.id === activePlaylistIdRef.current);
+        if (!activePl || !activePl.trackIds.includes(target.id)) {
+          setActivePlaylistId(null);
+          activePlaylistIdRef.current = null;
+        }
+      }
       setCurrentTrackId(target.id);
       setProgressSec(0);
       setIsPlaying(true);
@@ -939,52 +2112,87 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       audioEngine.setTrack(target, true);
       setPlayHistory((prev) => [target.id, ...prev.filter((id) => id !== target.id)].slice(0, 50));
+      setTrackPlayCounts((prev) => ({
+        ...prev,
+        [target.id]: (prev[target.id] ?? target.plays ?? 0) + 1,
+      }));
+      if (!target.localUrl) {
+        api.recordPlayedTrack(target)
+          .then((res) => {
+            if (res?.track?.id) {
+              setTracks((prev) =>
+                prev.map((item) => (item.id === res.track.id ? { ...item, ...res.track } : item))
+              );
+            }
+          })
+          .catch(() => {});
+        if (authMode === 'online' && firebaseUidRef.current) {
+          upsertCloudCatalogTracks([target]).catch(() => {});
+        }
+      }
       recordSignalRef.current('play', target.id, { query: globalSearchQuery });
       if (openLyrics) {
         setActiveView('lyrics');
       }
     },
-    [audio.keepFxAcrossTracks, audio.fxMode, audio.speed, audio.pitch, audio.gaplessPlayback, audio.crossfadeSec, globalSearchQuery]
+    [
+      audio.keepFxAcrossTracks,
+      audio.fxMode,
+      audio.speed,
+      audio.pitch,
+      audio.gaplessPlayback,
+      audio.crossfadeSec,
+      authMode,
+      globalSearchQuery,
+      ensureShuffleCatalogForTrack,
+    ]
   );
 
   const playTrack = useCallback(
     (trackId: string, openLyrics = false) => {
-      const target =
-        tracksRef.current.find((t) => t.id === trackId) ??
-        recommendedTracks.find((t) => t.id === trackId);
+      const target = resolveTrackById(trackId);
       if (!target) return;
       playTrackEntity(target, openLyrics);
     },
-    [recommendedTracks, playTrackEntity]
+    [resolveTrackById, playTrackEntity]
   );
 
   const togglePlayPause = useCallback(() => {
     if (!currentTrack.id) return;
     if (isPlayingRef.current) {
       setIsPlaying(false);
-      audioEngine.setPlaying(false);
+      void audioEngine.setPlaying(false);
     } else {
       setIsPlaying(true);
-      audioEngine.setTrack(currentTrack, true);
+      if (audioEngine.getCurrentTrackId() !== currentTrackRef.current.id) {
+        const resumeAt = progressSec;
+        void audioEngine.setTrack(currentTrackRef.current, true).then(() => {
+          if (resumeAt > 0.5) {
+            audioEngine.seekAudio(resumeAt);
+          }
+        });
+      } else {
+        void audioEngine.setPlaying(true);
+      }
     }
-  }, [currentTrack]);
+  }, [currentTrack.id, progressSec]);
 
   const playNext = useCallback(() => {
-    const pool = tracksRef.current;
+    const libraryPool = tracksRef.current;
+    const shufflePool = shuffle ? getShufflePool() : libraryPool;
+    const pool = shufflePool.length > 0 ? shufflePool : libraryPool;
     if (pool.length === 0) return;
     const currentId = currentTrackRef.current.id;
 
-    if (currentId && progressSec > 2 && progressSec < currentTrackRef.current.durationSec * 0.3) {
+    if (currentId && progressSec > 2 && currentTrackRef.current.durationSec > 0 && progressSec < currentTrackRef.current.durationSec * 0.3) {
+      skippedIdsRef.current = [currentId, ...skippedIdsRef.current.filter((id) => id !== currentId)].slice(0, 30);
       recordSignalRef.current('skip', currentId, {
         positionSec: progressSec,
         durationSec: currentTrackRef.current.durationSec,
       });
     }
 
-    const candidates = pool.filter((track) => track.id !== currentId);
-
-    // Explicit Up Next entries always win, even while shuffle is enabled.
-    const activeQueue = queueIds.filter((id) => pool.some((track) => track.id === id));
+    const activeQueue = queueIds.filter((id) => Boolean(resolveTrackById(id)));
     if (activeQueue.length > 0) {
       const currentIndex = activeQueue.indexOf(currentId);
       const ordered =
@@ -994,7 +2202,7 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const nextId = ordered.find((id) => id !== currentId);
       if (nextId) {
         setQueueIds((prev) => prev.filter((id) => id !== nextId && id !== currentId));
-        const next = pool.find((track) => track.id === nextId);
+        const next = resolveTrackById(nextId);
         if (next) {
           playTrackEntity(next, false, 'forward');
           return;
@@ -1002,71 +2210,176 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
 
-    if (shuffle && candidates.length > 0) {
-      const current = currentTrackRef.current;
-      const keywords = (track: Track) =>
-        new Set(
-          `${track.title || ''} ${track.artist || ''} ${track.genre || ''}`
-            .toLowerCase()
-            .split(/[^a-z0-9]+/)
-            .filter((word) => word.length > 2)
-        );
-      const currentWords = keywords(current);
-      const scored = candidates.map((track) => {
-        const words = keywords(track);
-        let overlap = 0;
-        currentWords.forEach((word) => {
-          if (words.has(word)) overlap += 1;
-        });
-        const similarity = overlap / Math.max(1, currentWords.size + words.size - overlap);
-        const sameArtist =
-          (track.artistId && current.artistId && track.artistId === current.artistId) ||
-          track.artist.toLowerCase() === current.artist.toLowerCase()
-            ? 0.38
-            : 0;
-        const sameAlbum =
-          track.album && current.album && track.album.toLowerCase() === current.album.toLowerCase()
-            ? 0.08
-            : 0;
-        const genreWords = new Set(
-          `${current.genre || ''}`.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-        );
-        const trackGenreWords = `${track.genre || ''}`
-          .toLowerCase()
-          .split(/[^a-z0-9]+/)
-          .filter((word) => genreWords.has(word)).length;
-        const genreScore =
-          genreWords.size > 0 ? (trackGenreWords / genreWords.size) * 0.22 : 0;
-        return { track, score: similarity * 0.55 + sameArtist + sameAlbum + genreScore + Math.random() * 0.12 };
+    if (shuffle && pool.length > 1) {
+      const picked = pickNextSmartShuffleTrack({
+        currentTrack: currentTrackRef.current,
+        pool,
+        cyclePlayedIds: shuffleCycleRef.current,
+        recentArtistKeys: recentArtistsRef.current,
+        recentTracks: recentTracksRef.current,
+        favoriteIds: favoriteIdsRef.current,
+        taste: cloudTasteRef.current,
+        skippedIds: skippedIdsRef.current,
       });
-      scored.sort((a, b) => b.score - a.score);
-      playTrackEntity(scored[0].track, false, 'forward');
-      return;
+      if (picked.cycleReset) {
+        shuffleCycleRef.current.clear();
+        if (currentId) shuffleCycleRef.current.add(currentId);
+      }
+      if (picked.track) {
+        playTrackEntity(picked.track, false, 'forward');
+        return;
+      }
     }
 
     const order = activeQueue.length > 0 ? activeQueue : pool.map((track) => track.id);
     const index = order.indexOf(currentId);
     const nextId = order[(index + 1) % order.length];
-    const next = pool.find((track) => track.id === nextId);
+    const next = resolveTrackById(nextId);
     if (next) playTrackEntity(next, false, 'forward');
-  }, [queueIds, shuffle, playTrackEntity, progressSec]);
+  }, [queueIds, shuffle, playTrackEntity, progressSec, getShufflePool, resolveTrackById]);
 
   useEffect(() => {
     playNextRef.current = playNext;
   }, [playNext]);
 
+  const resolveUpcomingTrack = useCallback((): { track: Track; fromQueue: boolean } | null => {
+    const libraryPool = tracksRef.current;
+    const shufflePool = shuffleRef.current ? getShufflePool() : libraryPool;
+    const pool = shufflePool.length > 0 ? shufflePool : libraryPool;
+    if (pool.length === 0) return null;
+    const currentId = currentTrackRef.current.id;
+
+    const activeQueue = queueIdsRef.current.filter((id) => Boolean(resolveTrackById(id)));
+    if (activeQueue.length > 0) {
+      const currentIndex = activeQueue.indexOf(currentId);
+      const ordered =
+        currentIndex >= 0
+          ? [...activeQueue.slice(currentIndex + 1), ...activeQueue.slice(0, currentIndex)]
+          : activeQueue;
+      const nextId = ordered.find((id) => id !== currentId);
+      if (nextId) {
+        const next = resolveTrackById(nextId);
+        if (next) return { track: next, fromQueue: true };
+      }
+    }
+
+    if (shuffleRef.current && pool.length > 1) {
+      const picked = pickNextSmartShuffleTrack({
+        currentTrack: currentTrackRef.current,
+        pool,
+        cyclePlayedIds: shuffleCycleRef.current,
+        recentArtistKeys: recentArtistsRef.current,
+        recentTracks: recentTracksRef.current,
+        favoriteIds: favoriteIdsRef.current,
+        taste: cloudTasteRef.current,
+        skippedIds: skippedIdsRef.current,
+      });
+      if (picked.track) {
+        return { track: picked.track, fromQueue: false };
+      }
+    }
+
+    const index = pool.findIndex((track) => track.id === currentId);
+    const next = pool[(index + 1) % pool.length];
+    return next ? { track: next, fromQueue: false } : null;
+  }, [getShufflePool, resolveTrackById]);
+
+  const playNextWithTransition = useCallback(
+    (reason: 'auto' | 'outro-trim') => {
+      if (repeatModeRef.current === 'one') return;
+      if (audioEngine.isTransitionActive()) return;
+      const curr = currentTrackRef.current;
+      if (!curr.id) return;
+      if (autoTransitionTriggeredRef.current === curr.id) return;
+
+      const upcoming = resolveUpcomingTrack();
+      if (!upcoming || upcoming.track.id === curr.id) {
+        if (reason === 'outro-trim') playNextRef.current();
+        return;
+      }
+
+      const nextTrack = upcoming.track;
+      const pl = activePlaylistIdRef.current
+        ? playlistsRef.current.find((p) => p.id === activePlaylistIdRef.current)
+        : undefined;
+      const isPlaylistMix = Boolean(
+        pl?.mixEnabled && pl.trackIds.includes(curr.id) && pl.trackIds.includes(nextTrack.id)
+      );
+
+      let mixConfig: MixTransitionConfig | undefined;
+      let durSec = 0;
+      if (isPlaylistMix && pl) {
+        mixConfig = pl.mixTransitions?.[mixTransitionKey(curr.id, nextTrack.id)] ?? MIX_PRESETS.auto;
+        durSec = transitionDurationSec(mixConfig.bars, curr.bpm);
+      } else if (audioRef.current.crossfadeSec > 0) {
+        durSec = audioRef.current.crossfadeSec;
+      }
+
+      if (durSec <= 0) {
+        if (reason === 'outro-trim') {
+          autoTransitionTriggeredRef.current = curr.id;
+          playNextRef.current();
+        }
+        return;
+      }
+
+      const pos = audioEngine.getPositionSec() ?? 0;
+      const remaining = curr.durationSec > 0 ? Math.max(1.2, curr.durationSec - pos) : durSec;
+      const actualDur = Math.min(durSec, remaining);
+      autoTransitionTriggeredRef.current = curr.id;
+
+      recordSignalRef.current('complete', curr.id, {
+        positionSec: Math.round(pos),
+        durationSec: curr.durationSec,
+      });
+
+      setCrossfadeDirection('forward');
+      setCrossfadeAnimating(true);
+      window.setTimeout(() => setCrossfadeAnimating(false), Math.round(actualDur * 1000));
+
+      void audioEngine
+        .startTransition(nextTrack, {
+          durationSec: actualDur,
+          ...(mixConfig ? { mixConfig } : {}),
+        })
+        .then((started) => {
+          if (!started && reason === 'outro-trim') {
+            playNextRef.current();
+          }
+        });
+    },
+    [resolveUpcomingTrack]
+  );
+
+  useEffect(() => {
+    playNextWithTransitionRef.current = playNextWithTransition;
+  }, [playNextWithTransition]);
+
   const playPrev = useCallback(() => {
-    if (progressSec > 5) {
+    const liveSec = audioEngine.getPositionSec() ?? progressSec;
+    if (liveSec > 5) {
       setProgressSec(0);
       audioEngine.seekAudio(0);
+      if (isPlayingRef.current) {
+        void audioEngine.setPlaying(true);
+      }
       return;
     }
     const pool = tracksRef.current;
     if (pool.length === 0) return;
+    while (shuffleBackStackRef.current.length > 0) {
+      const prevId = shuffleBackStackRef.current[shuffleBackStackRef.current.length - 1];
+      shuffleBackStackRef.current = shuffleBackStackRef.current.slice(0, -1);
+      const prevTrack = resolveTrackById(prevId);
+      if (prevTrack && prevTrack.id !== currentTrackRef.current.id) {
+        playTrackEntity(prevTrack, false, 'backward');
+        return;
+      }
+    }
     const index = pool.findIndex((track) => track.id === currentTrackRef.current.id);
-    const previous = pool[(index - 1 + pool.length) % pool.length];
+    const previous = index >= 0 ? pool[(index - 1 + pool.length) % pool.length] : pool[pool.length - 1];
     if (previous) playTrackEntity(previous, false, 'backward');
-  }, [progressSec, playTrackEntity]);
+  }, [progressSec, playTrackEntity, resolveTrackById]);
 
   const seekTo = useCallback(
     (sec: number) => {
@@ -1085,11 +2398,85 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [progressSec, seekTo]
   );
 
-  // Media element callbacks: real progress, completion and playback failures.
+  // Media element callbacks: real progress, duration sync, completion and playback failures.
   useEffect(() => {
     audioEngine.setEventHandlers({
-      onTimeUpdate: (sec) => {
+      onTimeUpdate: (sec, dur) => {
         setProgressSec((prev) => (Math.abs(prev - sec) > 0.12 ? sec : prev));
+        if (!isPlayingRef.current || audioEngine.isTransitionActive()) return;
+        const curr = currentTrackRef.current;
+        const totalDur = dur > 0 ? dur : curr.durationSec;
+        if (!curr.id || totalDur <= 20 || autoTransitionTriggeredRef.current === curr.id) return;
+        if (repeatModeRef.current === 'one') return;
+
+        const pl = activePlaylistIdRef.current
+          ? playlistsRef.current.find((p) => p.id === activePlaylistIdRef.current)
+          : undefined;
+        let triggerWindow = 0;
+        if (pl?.mixEnabled && pl.trackIds.includes(curr.id)) {
+          const currIdx = pl.trackIds.indexOf(curr.id);
+          const nextId =
+            currIdx >= 0 && currIdx + 1 < pl.trackIds.length ? pl.trackIds[currIdx + 1] : '';
+          const cfg =
+            (nextId && pl.mixTransitions?.[mixTransitionKey(curr.id, nextId)]) || MIX_PRESETS.auto;
+          triggerWindow = transitionDurationSec(cfg.bars, curr.bpm);
+        } else if (audioRef.current.crossfadeSec > 0) {
+          triggerWindow = audioRef.current.crossfadeSec;
+        }
+        const remaining = totalDur - sec;
+        if (triggerWindow > 0 && remaining <= triggerWindow && remaining > 0.45) {
+          playNextWithTransitionRef.current('auto');
+        }
+      },
+      onDurationChange: (durSec) => {
+        const activeId = currentTrackRef.current.id;
+        if (!activeId || durSec <= 0) return;
+        setTracks((prev) =>
+          prev.map((tr) =>
+            tr.id === activeId && (!tr.durationSec || Math.abs(tr.durationSec - durSec) > 3)
+              ? { ...tr, durationSec: durSec, durationLabel: formatDurationLabel(durSec) }
+              : tr
+          )
+        );
+      },
+      onPlayingStateChange: (playing) => {
+        setIsPlaying(playing);
+      },
+      onTransitionComplete: (nextTrack) => {
+        const prev = currentTrackRef.current;
+        if (prev.id && prev.id !== nextTrack.id) {
+          const stack = shuffleBackStackRef.current;
+          if (stack[stack.length - 1] !== prev.id) {
+            shuffleBackStackRef.current = [...stack.slice(-49), prev.id];
+          }
+        }
+        shuffleCycleRef.current.add(nextTrack.id);
+        const aKey = artistKeyOf(nextTrack);
+        if (aKey) {
+          recentArtistsRef.current = [...recentArtistsRef.current.slice(-5), aKey];
+        }
+        setQueueIds((q) => q.filter((id) => id !== nextTrack.id && id !== prev.id));
+        scrobbledTrackRef.current = null;
+        autoTransitionTriggeredRef.current = '';
+        setCurrentTrackId(nextTrack.id);
+        setProgressSec(0);
+        setIsPlaying(true);
+        setPlayHistory((h) => [nextTrack.id, ...h.filter((id) => id !== nextTrack.id)].slice(0, 50));
+        setTrackPlayCounts((prev) => ({
+          ...prev,
+          [nextTrack.id]: (prev[nextTrack.id] ?? nextTrack.plays ?? 0) + 1,
+        }));
+        if (!nextTrack.localUrl) {
+          api.recordPlayedTrack(nextTrack).catch(() => {});
+          if (authMode === 'online' && firebaseUidRef.current) {
+            upsertCloudCatalogTracks([nextTrack]).catch(() => {});
+          }
+        }
+        recordSignalRef.current('play', nextTrack.id, { query: globalSearchQuery });
+      },
+      onOutroEarlyEnd: () => {
+        if (!isPlayingRef.current) return;
+        playNextWithTransitionRef.current('outro-trim');
       },
       onEnded: () => {
         const finished = currentTrackRef.current;
@@ -1101,25 +2488,78 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
         if (repeatModeRef.current === 'one') {
           audioEngine.seekAudio(0);
-          audioEngine.setPlaying(true);
+          void audioEngine.setPlaying(true);
           return;
         }
         playNextRef.current();
       },
       onError: (message) => {
+        setIsPlaying(false);
         pushToast('Playback issue', message, 'warning');
       },
     });
-  }, [pushToast]);
+  }, [authMode, globalSearchQuery, pushToast]);
 
-  // Synth fallback clock. Stream/local tracks are driven by real media time.
+  // Feed lyric vocal edge boundaries silently when Auto-Cut Silence is enabled.
+  useEffect(() => {
+    const tid = currentTrack.id;
+    const vid = (currentTrack.videoId || tid || '').trim();
+    if (!audio.silenceTrimmer || !tid) {
+      audioEngine.setTrackVocalBounds(tid, null);
+      return;
+    }
+    const cached = vocalBoundsCacheRef.current.get(tid);
+    if (cached) {
+      audioEngine.setTrackVocalBounds(tid, cached);
+      return;
+    }
+    if (Array.isArray(currentTrack.lyrics) && currentTrack.lyrics.length >= 2) {
+      const bounds = {
+        firstLyricSec: currentTrack.lyrics[0].timeSec ?? null,
+        lastLyricSec: currentTrack.lyrics[currentTrack.lyrics.length - 1].timeSec ?? null,
+      };
+      vocalBoundsCacheRef.current.set(tid, bounds);
+      audioEngine.setTrackVocalBounds(tid, bounds);
+      return;
+    }
+    if (!vid || currentTrack.localUrl) {
+      audioEngine.setTrackVocalBounds(tid, null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .lyrics(vid)
+      .then((res) => {
+        if (cancelled) return;
+        const lines = res?.lines || [];
+        if (res?.hasTimestamps && lines.length >= 2) {
+          const bounds = {
+            firstLyricSec: lines[0].timeSec ?? null,
+            lastLyricSec: lines[lines.length - 1].timeSec ?? null,
+          };
+          vocalBoundsCacheRef.current.set(tid, bounds);
+          audioEngine.setTrackVocalBounds(tid, bounds);
+        } else {
+          audioEngine.setTrackVocalBounds(tid, null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) audioEngine.setTrackVocalBounds(tid, null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [audio.silenceTrimmer, currentTrack.id, currentTrack.videoId, currentTrack.localUrl, currentTrack.lyrics]);
+
+  // Synth fallback clock. Only runs when track has no real audio/stream source.
   useEffect(() => {
     if (!isPlaying) return;
     const interval = window.setInterval(() => {
-      if (audioEngine.getPositionSec() !== null) return;
+      if (audioEngine.isUsingMediaSource() || audioEngine.getPositionSec() !== null) return;
       setProgressSec((prev) => {
         const next = prev + 0.25 * audio.speed;
-        if (next >= currentTrackRef.current.durationSec) {
+        const dur = currentTrackRef.current.durationSec || 180;
+        if (next >= dur) {
           if (repeatModeRef.current === 'one') {
             audioEngine.seekAudio(0);
             return 0;
@@ -1141,6 +2581,120 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     scrobbledTrackRef.current = currentTrack.id;
     pushToast('Half-way mark reached', `${currentTrack.title} — ${currentTrack.artist}`, 'info');
   }, [isPlaying, integrations.lastFmScrobble, progressSec, currentTrack, pushToast]);
+
+  // Active listening time counter: counts every playing second, pause excluded.
+  useEffect(() => {
+    if (!isPlaying || !currentTrack.id) return;
+    const timer = window.setInterval(() => {
+      if (!isPlayingRef.current || !currentTrackRef.current.id) return;
+      const dayKey = localDateKey();
+      setTotalListeningSec((prev) => prev + 1);
+      setDailyListeningSec((prev) => ({
+        ...prev,
+        [dayKey]: (prev[dayKey] ?? 0) + 1,
+      }));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, currentTrack.id]);
+
+  // Derived tier & daily streak synchronized with profile
+  const resolvedTier = useMemo(
+    () => resolveListeningTier(totalListeningSec, profile.email),
+    [totalListeningSec, profile.email]
+  );
+  const computedStreakDays = useMemo(
+    () => computeStreakDays(dailyListeningSec),
+    [dailyListeningSec]
+  );
+
+  useEffect(() => {
+    setProfile((prev) => {
+      const nextTier = resolvedTier.displayLabel;
+      const nextStreak = computedStreakDays;
+      if (prev.tier === nextTier && prev.streakDays === nextStreak) return prev;
+      return {
+        ...prev,
+        tier: nextTier,
+        streakDays: nextStreak,
+      };
+    });
+  }, [resolvedTier.displayLabel, computedStreakDays]);
+
+  // Apply startup playback behavior once library arrives
+  const startupAppliedRef = useRef(false);
+  useEffect(() => {
+    if (startupAppliedRef.current || libraryLoading || tracks.length === 0) return;
+    startupAppliedRef.current = true;
+    if (playback.startupBehavior === 'resume' && currentTrack.id) {
+      setIsPlaying(true);
+      void audioEngine.setTrack(currentTrack, true);
+    } else if (playback.startupBehavior === 'daily-mix') {
+      const pick = recommendedTracks[0] ?? tracks[0];
+      if (pick) {
+        playTrackEntity(pick, false, 'forward');
+      }
+    }
+  }, [libraryLoading, tracks, recommendedTracks, playback.startupBehavior, currentTrack, playTrackEntity]);
+
+  // Subscribe live to Firebase Realtime Database Global Chat for active channel
+  useEffect(() => {
+    const unsubscribe = subscribeGlobalChat(
+      activeChatChannel,
+      (messages) => setChatMessages(messages),
+      (status) => setChatConnectionStatus(status)
+    );
+    return () => unsubscribe();
+  }, [activeChatChannel]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeChatCooldown(firebaseUid, (unlockAtMs) => {
+      setChatCooldownUntilMs(unlockAtMs);
+    });
+    return () => unsubscribe();
+  }, [firebaseUid]);
+
+  const t = useCallback<NyrPlayContextValue['t']>(
+    (key, vars) => translate(appearance.language, key, vars),
+    [appearance.language]
+  );
+
+  const changeLanguageAndRestart = useCallback(
+    (nextLang: AppLanguage) => {
+      if (nextLang === appearance.language) return;
+      const langMeta = LANGUAGE_OPTIONS.find((item) => item.code === nextLang);
+      const langName = langMeta ? `${langMeta.nativeName} (${langMeta.englishName})` : nextLang;
+      showAlert({
+        title: translate(appearance.language, 'lang.confirmTitle'),
+        description: translate(appearance.language, 'lang.confirmDesc', { language: langName }),
+        confirmLabel: translate(appearance.language, 'lang.confirmYes'),
+        cancelLabel: translate(appearance.language, 'lang.confirmNo'),
+        onConfirm: () => {
+          persistLanguage(nextLang);
+          setAppearance((prev) => {
+            const nextAppearance = { ...prev, language: nextLang };
+            try {
+              const targetKey = stateStorageKey(firebaseUidRef.current);
+              const raw = localStorage.getItem(targetKey);
+              const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+              localStorage.setItem(
+                targetKey,
+                JSON.stringify({ ...parsed, appearance: nextAppearance })
+              );
+            } catch {
+              // ignore storage errors
+            }
+            return nextAppearance;
+          });
+          void restartDesktopApp();
+        },
+      });
+    },
+    [appearance.language, showAlert]
+  );
+
+  const setOutputDeviceId = useCallback(async (deviceId: string) => {
+    return audioEngine.setOutputDevice(deviceId);
+  }, []);
 
   // Windows SMTC / MediaSession metadata + Global Media Keys handlers
   useEffect(() => {
@@ -1256,27 +2810,52 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const toggleFavorite = useCallback(
     (trackId: string) => {
       if (!trackId) return;
-      setFavoriteIds((prev) => {
-        const exists = prev.includes(trackId);
-        const t = tracksRef.current.find((tr) => tr.id === trackId);
-        pushToast(
-          exists ? 'Removed from Favorites' : 'Added to Favorites',
-          t ? `${t.title} — ${t.artist}` : undefined,
-          'info'
+      const resolved = resolveTrackById(trackId);
+      if (resolved && !tracksRef.current.some((tr) => tr.id === trackId)) {
+        registerTracks([resolved]);
+      }
+      const prevFavs = favoriteIdsRef.current;
+      const exists = prevFavs.includes(trackId);
+      const nextFavs = exists
+        ? prevFavs.filter((id) => id !== trackId)
+        : [trackId, ...prevFavs.filter((id) => id !== trackId)];
+      favoriteIdsRef.current = nextFavs;
+      setFavoriteIds(nextFavs);
+
+      const nextPlaylists = syncLikedSongsPlaylist(playlistsRef.current, nextFavs);
+      playlistsRef.current = nextPlaylists;
+      setPlaylists(nextPlaylists);
+
+      if (nextFavs.length === 0) {
+        setSelectedPlaylistId((sel) =>
+          sel === LIKED_PLAYLIST_ID ? nextPlaylists[0]?.id ?? '' : sel
         );
-        recordSignalRef.current(exists ? 'unlike' : 'like', trackId);
-        return exists ? prev.filter((id) => id !== trackId) : [...prev, trackId];
-      });
+        if (activePlaylistIdRef.current === LIKED_PLAYLIST_ID) {
+          setActivePlaylistId(null);
+          activePlaylistIdRef.current = null;
+        }
+      }
+
+      pushToast(
+        exists ? 'Dihapus dari Lagu yang Disukai' : 'Ditambahkan ke Lagu yang Disukai',
+        resolved ? `${resolved.title} — ${resolved.artist}` : undefined,
+        'info'
+      );
+      recordSignalRef.current(exists ? 'unlike' : 'like', trackId);
     },
-    [pushToast]
+    [pushToast, registerTracks, resolveTrackById]
   );
 
   const toggleShuffle = useCallback(() => {
     setShuffle((v) => {
-      pushToast(!v ? 'Shuffle Enabled' : 'Shuffle Disabled', undefined, 'info');
-      return !v;
+      const next = !v;
+      pushToast(next ? 'Shuffle Enabled' : 'Shuffle Disabled', undefined, 'info');
+      if (next && currentTrackRef.current.id) {
+        ensureShuffleCatalogForTrack(currentTrackRef.current);
+      }
+      return next;
     });
-  }, [pushToast]);
+  }, [pushToast, ensureShuffleCatalogForTrack]);
 
   const cycleRepeat = useCallback(() => {
     setRepeatMode((prev) => {
@@ -1288,17 +2867,17 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const addToQueue = useCallback(
     (trackId: string) => {
-      const t = tracksRef.current.find((tr) => tr.id === trackId);
+      const t = resolveTrackById(trackId);
       setQueueIds((prev) => [...prev.filter((id) => id !== trackId), trackId]);
       recordSignalRef.current('queue', trackId);
       pushToast('Added to Up Next', t?.title, 'success');
     },
-    [pushToast]
+    [pushToast, resolveTrackById]
   );
 
   const playNextTrack = useCallback(
     (trackId: string) => {
-      const t = tracksRef.current.find((tr) => tr.id === trackId);
+      const t = resolveTrackById(trackId);
       setQueueIds((prev) => {
         const filtered = prev.filter((id) => id !== trackId);
         const currIdx = filtered.indexOf(currentTrackRef.current.id);
@@ -1311,7 +2890,7 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
       pushToast('Set to Play Next', t?.title, 'success');
     },
-    [pushToast]
+    [pushToast, resolveTrackById]
   );
 
   const removeFromQueue = useCallback((trackId: string) => {
@@ -1333,11 +2912,92 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return;
       }
       setSelectedPlaylistId(playlistId);
+      setActivePlaylistId(playlistId);
+      activePlaylistIdRef.current = playlistId;
       setQueueIds(playable.slice(1).map((track) => track.id));
       playTrackEntity(playable[0]);
       pushToast(`Playing ${pl.name}`, `${playable.length} tracks queued`, 'success');
     },
     [playlists, playTrackEntity, pushToast]
+  );
+
+  const togglePlaylistMix = useCallback(
+    (playlistId: string) => {
+      let enabledNow = false;
+      setPlaylists((prev) =>
+        prev.map((pl) => {
+          if (pl.id !== playlistId) return pl;
+          enabledNow = !pl.mixEnabled;
+          return {
+            ...pl,
+            mixEnabled: enabledNow,
+            updatedLabel: 'Mix updated just now',
+          };
+        })
+      );
+      pushToast(
+        enabledNow ? 'Playlist Mix Aktif' : 'Playlist Mix Dimatikan',
+        enabledNow
+          ? 'Transisi antar lagu aktif. Klik tombol Mix / pil transisi untuk mengatur kurva.'
+          : undefined,
+        'info'
+      );
+    },
+    [pushToast]
+  );
+
+  const setPlaylistMixTransition = useCallback(
+    (
+      playlistId: string,
+      fromTrackId: string,
+      toTrackId: string,
+      config: MixTransitionConfig
+    ) => {
+      const key = mixTransitionKey(fromTrackId, toTrackId);
+      setPlaylists((prev) =>
+        prev.map((pl) => {
+          if (pl.id !== playlistId) return pl;
+          return {
+            ...pl,
+            mixEnabled: true,
+            mixTransitions: {
+              ...(pl.mixTransitions ?? {}),
+              [key]: config,
+            },
+            updatedLabel: 'Mix updated just now',
+          };
+        })
+      );
+      pushToast('Transisi Mix Disimpan', `${config.preset.toUpperCase()} • ${config.bars} bars`, 'success');
+    },
+    [pushToast]
+  );
+
+  const applyPlaylistMixPresetAll = useCallback(
+    (playlistId: string, preset: MixPresetId) => {
+      const cfg = MIX_PRESETS[preset];
+      setPlaylists((prev) =>
+        prev.map((pl) => {
+          if (pl.id !== playlistId) return pl;
+          const nextMap: Record<string, MixTransitionConfig> = {};
+          for (let i = 0; i < pl.trackIds.length - 1; i += 1) {
+            nextMap[mixTransitionKey(pl.trackIds[i], pl.trackIds[i + 1])] = { ...cfg };
+          }
+          return {
+            ...pl,
+            mixEnabled: true,
+            mixTransitions: nextMap,
+            updatedLabel: 'Mix updated just now',
+          };
+        })
+      );
+      pushToast(
+        'Preset Mix Diterapkan ke Semua',
+        `${preset.toUpperCase()} (${cfg.bars} bars)`,
+        'success'
+      );
+    },
+    [pushToast]
   );
 
   const createPlaylist = useCallback(
@@ -1357,29 +3017,94 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [pushToast]
   );
 
+  const updatePlaylist = useCallback(
+    (playlistId: string, patch: { name?: string; description?: string; cover?: string }) => {
+      setPlaylists((prev) =>
+        prev.map((pl) => {
+          if (pl.id !== playlistId) return pl;
+          const nextName =
+            typeof patch.name === 'string' ? patch.name.trim() || pl.name : pl.name;
+          const nextDesc =
+            typeof patch.description === 'string' ? patch.description.trim() : pl.description;
+          const nextCover = typeof patch.cover === 'string' ? patch.cover : pl.cover;
+          return {
+            ...pl,
+            name: nextName,
+            description: nextDesc,
+            cover: nextCover,
+            updatedLabel: 'Updated just now',
+          };
+        })
+      );
+      pushToast('Playlist Diperbarui', patch.name?.trim() || undefined, 'success');
+    },
+    [pushToast]
+  );
+
+  const deletePlaylist = useCallback(
+    (playlistId: string) => {
+      const target = playlistsRef.current.find((pl) => pl.id === playlistId);
+      const remaining = playlistsRef.current.filter((pl) => pl.id !== playlistId);
+      playlistsRef.current = remaining;
+      setPlaylists(remaining);
+      if (playlistId === LIKED_PLAYLIST_ID) {
+        favoriteIdsRef.current = [];
+        setFavoriteIds([]);
+      }
+      setSelectedPlaylistId((prev) => (prev === playlistId ? remaining[0]?.id ?? '' : prev));
+      if (activePlaylistIdRef.current === playlistId) {
+        setActivePlaylistId(null);
+        activePlaylistIdRef.current = null;
+      }
+      pushToast('Playlist Dihapus', target?.name || 'Playlist berhasil dihapus', 'info');
+    },
+    [pushToast]
+  );
+
   const addTrackToPlaylist = useCallback(
     (playlistId: string, trackId: string) => {
+      const resolved = resolveTrackById(trackId);
+      if (resolved && !tracksRef.current.some((tr) => tr.id === trackId)) {
+        registerTracks([resolved]);
+      }
       setPlaylists((prev) =>
         prev.map((pl) => {
           if (pl.id !== playlistId) return pl;
           if (pl.trackIds.includes(trackId)) return pl;
           return {
             ...pl,
-            cover: pl.cover || tracksRef.current.find((track) => track.id === trackId)?.cover || '',
+            cover: pl.cover || resolved?.cover || '',
             trackIds: [...pl.trackIds, trackId],
             updatedLabel: 'Updated just now',
           };
         })
       );
       recordSignalRef.current('playlist_add', trackId);
-      const t = tracksRef.current.find((tr) => tr.id === trackId);
       const pl = playlists.find((p) => p.id === playlistId);
-      pushToast('Song Added', `${t?.title ?? 'Track'} -> ${pl?.name ?? 'Playlist'}`, 'success');
+      pushToast('Song Added', `${resolved?.title ?? 'Track'} -> ${pl?.name ?? 'Playlist'}`, 'success');
     },
-    [playlists, pushToast]
+    [playlists, pushToast, registerTracks, resolveTrackById]
   );
 
   const removeTrackFromPlaylist = useCallback((playlistId: string, trackId: string) => {
+    if (playlistId === LIKED_PLAYLIST_ID) {
+      const nextFavs = favoriteIdsRef.current.filter((id) => id !== trackId);
+      favoriteIdsRef.current = nextFavs;
+      setFavoriteIds(nextFavs);
+      const nextPlaylists = syncLikedSongsPlaylist(playlistsRef.current, nextFavs);
+      playlistsRef.current = nextPlaylists;
+      setPlaylists(nextPlaylists);
+      if (nextFavs.length === 0) {
+        setSelectedPlaylistId((sel) =>
+          sel === LIKED_PLAYLIST_ID ? nextPlaylists[0]?.id ?? '' : sel
+        );
+        if (activePlaylistIdRef.current === LIKED_PLAYLIST_ID) {
+          setActivePlaylistId(null);
+          activePlaylistIdRef.current = null;
+        }
+      }
+      return;
+    }
     setPlaylists((prev) =>
       prev.map((pl) =>
         pl.id === playlistId
@@ -1477,39 +3202,70 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const importPlaylistFromUrl = useCallback(
-    (url: string, source: 'spotify' | 'ytm') => {
-      if (isImportingPlaylist) return;
-      if (source === 'spotify') {
-        pushToast('Spotify import unavailable', 'Use a public playlist URL.', 'warning');
+    (url: string, _source?: 'spotify' | 'ytm', opts?: { skipConfirm?: boolean }) => {
+      const cleanUrl = url.trim();
+      if (!cleanUrl || isImportingPlaylist) return;
+
+      const detectedSource: 'spotify' | 'ytm' = /spotify\.com|spotify:/i.test(cleanUrl)
+        ? 'spotify'
+        : 'ytm';
+
+      const executeImport = () => {
+        setIsImportingPlaylist(true);
+        setActiveModalState({ type: 'playlist-importing', source: detectedSource, url: cleanUrl });
+        api
+          .importPlaylist(cleanUrl)
+          .then((result) => {
+            registerTracks(result.tracks, { preserveAll: true });
+            const pl: Playlist = {
+              id: `imported-${result.playlist.id}`,
+              name: result.playlist.title || 'Imported Playlist',
+              description: `Imported from ${
+                result.playlist.source === 'spotify' ? 'Spotify' : 'YouTube Music'
+              }${result.playlist.author ? ` • ${result.playlist.author}` : ''}`,
+              cover: result.playlist.cover || '',
+              trackIds: result.tracks.map((track) => track.id),
+              updatedLabel: 'Imported just now',
+            };
+            setPlaylists((prev) => [pl, ...prev.filter((item) => item.id !== pl.id)]);
+            setSelectedPlaylistId(pl.id);
+            setActiveModalState(null);
+            setActiveView('playlists');
+            refreshRecommendations().catch(() => {});
+            const reqCount = result.playlist.requestedCount;
+            const summary =
+              reqCount && reqCount > pl.trackIds.length
+                ? `${pl.name} • ${pl.trackIds.length}/${reqCount} lagu dimuat`
+                : `${pl.name} • ${pl.trackIds.length} lagu`;
+            pushToast('Playlist Imported', summary, 'success');
+          })
+          .catch((error) => {
+            setActiveModalState(null);
+            pushToast(
+              'Import failed',
+              error instanceof ApiError ? error.message : 'Playlist tidak dapat diimpor.',
+              'error'
+            );
+          })
+          .finally(() => setIsImportingPlaylist(false));
+      };
+
+      if (opts?.skipConfirm) {
+        executeImport();
         return;
       }
-      setIsImportingPlaylist(true);
-      api.importPlaylist(url)
-        .then((result) => {
-          registerTracks(result.tracks);
-          const pl: Playlist = {
-            id: `imported-${result.playlist.id}`,
-            name: result.playlist.title,
-            description: `Imported${result.playlist.author ? ` • ${result.playlist.author}` : ''}`,
-            cover: result.playlist.cover || result.tracks[0]?.cover || '',
-            trackIds: result.tracks.map((track) => track.id),
-            updatedLabel: 'Imported just now',
-          };
-          setPlaylists((prev) => [pl, ...prev.filter((item) => item.id !== pl.id)]);
-          setSelectedPlaylistId(pl.id);
-          refreshRecommendations().catch(() => {});
-          pushToast('Playlist Imported', `${pl.name} • ${pl.trackIds.length} tracks`, 'success');
-        })
-        .catch((error) => {
-          pushToast(
-            'Import failed',
-            error instanceof ApiError ? error.message : 'The playlist could not be imported.',
-            'error'
-          );
-        })
-        .finally(() => setIsImportingPlaylist(false));
+
+      showAlert({
+        title: translate(appearance.language, 'import.confirmTitle'),
+        description: translate(appearance.language, 'import.confirmDesc', {
+          source: detectedSource === 'spotify' ? 'Spotify' : 'YouTube Music',
+        }),
+        confirmLabel: 'Import',
+        cancelLabel: translate(appearance.language, 'lang.confirmNo'),
+        onConfirm: executeImport,
+      });
     },
-    [isImportingPlaylist, registerTracks, refreshRecommendations, pushToast]
+    [isImportingPlaylist, appearance.language, registerTracks, refreshRecommendations, pushToast, showAlert]
   );
 
   const addWatchedFolder = useCallback(
@@ -1557,6 +3313,335 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const updateAudio = useCallback((patch: Partial<AudioSettings>) => {
     setAudio((prev) => ({ ...prev, ...patch }));
   }, []);
+
+  const startModelStatusPolling = useCallback(() => {
+    if (modelPollTimerRef.current !== null) {
+      window.clearTimeout(modelPollTimerRef.current);
+      modelPollTimerRef.current = null;
+    }
+
+    const poll = () => {
+      api
+        .getKaraokeModelStatus()
+        .then((st) => {
+          setKaraokeModel(st);
+          if (st.installed || st.status === 'installed') {
+            pushToast('Model Karaoke Siap', 'Mode Karaoke AI sekarang siap digunakan!', 'success');
+            return;
+          }
+          if (st.status === 'error') {
+            pushToast(
+              'Unduhan Model Gagal',
+              st.error || 'Periksa koneksi internet Anda dan coba lagi.',
+              'error'
+            );
+            return;
+          }
+          if (st.status === 'downloading') {
+            modelPollTimerRef.current = window.setTimeout(poll, 350);
+          }
+        })
+        .catch(() => {
+          // stop polling if bridge is unreachable
+        });
+    };
+
+    modelPollTimerRef.current = window.setTimeout(poll, 350);
+  }, [pushToast]);
+
+  const refreshKaraokeModelStatus = useCallback(async (): Promise<KaraokeModelStatus | null> => {
+    try {
+      const status = await api.getKaraokeModelStatus();
+      setKaraokeModel(status);
+      if (status.status === 'downloading' && modelPollTimerRef.current === null) {
+        startModelStatusPolling();
+      }
+      return status;
+    } catch {
+      return null;
+    }
+  }, [startModelStatusPolling]);
+
+  const downloadKaraokeModel = useCallback(async () => {
+    if (modelPollTimerRef.current !== null) {
+      window.clearTimeout(modelPollTimerRef.current);
+      modelPollTimerRef.current = null;
+    }
+    try {
+      const initial = await api.downloadKaraokeModel();
+      setKaraokeModel(initial);
+      if (initial.installed || initial.status === 'installed') {
+        pushToast('Model Karaoke Siap', 'Model pemisah vokal AI berhasil terpasang.', 'success');
+        return;
+      }
+      if (initial.status === 'downloading') {
+        startModelStatusPolling();
+      }
+    } catch (error) {
+      pushToast(
+        'Gagal Memulai Unduhan',
+        error instanceof ApiError ? error.message : 'Pastikan layanan NyrPlay bridge aktif.',
+        'error'
+      );
+    }
+  }, [pushToast, startModelStatusPolling]);
+
+  const deleteKaraokeModel = useCallback(async () => {
+    if (modelPollTimerRef.current !== null) {
+      window.clearTimeout(modelPollTimerRef.current);
+      modelPollTimerRef.current = null;
+    }
+    try {
+      const next = await api.deleteKaraokeModel();
+      setKaraokeModel(next);
+      setAudio((prev) => (prev.karaokeMode ? { ...prev, karaokeMode: false } : prev));
+      pushToast('Model Karaoke Dihapus', 'Penyimpanan lokal telah dibebaskan.', 'info');
+    } catch (error) {
+      pushToast(
+        'Gagal Menghapus Model',
+        error instanceof ApiError ? error.message : 'Coba lagi beberapa saat.',
+        'error'
+      );
+    }
+  }, [pushToast]);
+
+  const isTrackKaraokeReady = useCallback(
+    (track?: Track | null): boolean => {
+      const target = track ?? currentTrackRef.current;
+      if (!target || target.localUrl) return false;
+      const vid = (target.videoId || target.id || '').trim();
+      return Boolean(vid && karaokeReadyIds.includes(vid));
+    },
+    [karaokeReadyIds]
+  );
+
+  const ensureTrackInKaraokePlaylist = useCallback((track: Track) => {
+    setPlaylists((prev) => {
+      const existing = prev.find(
+        (pl) =>
+          pl.id === 'pl-my-karaoke-music' ||
+          pl.name.trim().toLowerCase() === 'my karaoke music'
+      );
+      if (!existing) {
+        const created: Playlist = {
+          id: 'pl-my-karaoke-music',
+          name: 'My Karaoke Music',
+          description: 'Koleksi lagu instrumental karaoke yang sudah diproses AI.',
+          cover: track.cover || '',
+          trackIds: [track.id],
+          updatedLabel: 'Updated just now',
+        };
+        return [created, ...prev];
+      }
+      if (existing.trackIds.includes(track.id)) {
+        return prev;
+      }
+      return prev.map((pl) =>
+        pl.id === existing.id
+          ? {
+              ...pl,
+              cover: pl.cover || track.cover || '',
+              trackIds: [...pl.trackIds, track.id],
+              updatedLabel: 'Updated just now',
+            }
+          : pl
+      );
+    });
+  }, []);
+
+  const startKaraokeProcessForTrack = useCallback(
+    async (track: Track) => {
+      const vid = (track.videoId || track.id || '').trim();
+      if (!vid || track.localUrl) {
+        pushToast('Tidak Didukung', 'Pilih lagu katalog streaming untuk diproses Karaoke AI.', 'warning');
+        return;
+      }
+      registerTracks([track]);
+
+      const modelSt = await refreshKaraokeModelStatus();
+      if (!modelSt || !modelSt.installed) {
+        setActiveModalState({ type: 'karaoke-model-download' });
+        return;
+      }
+
+      if (karaokeActiveJob?.status === 'processing') {
+        pushToast(
+          'Maksimal 1 Lagu Diproses',
+          `Sedang memproses "${karaokeActiveJob.title}". Tunggu selesai atau batalkan terlebih dahulu.`,
+          'info'
+        );
+        return;
+      }
+
+      try {
+        const res = await api.prepareKaraoke(vid);
+        if (res.status === 'ready') {
+          setKaraokeReadyIds((prev) => (prev.includes(vid) ? prev : [vid, ...prev]));
+          ensureTrackInKaraokePlaylist(track);
+          pushToast('Sudah Siap Karaoke', `"${track.title}" tersedia di My Karaoke Music.`, 'success');
+          return;
+        }
+        if (res.status === 'model_required') {
+          setActiveModalState({ type: 'karaoke-model-download' });
+          return;
+        }
+        if (res.status === 'busy') {
+          pushToast(
+            'Maksimal 1 Lagu Diproses',
+            res.stage || 'Sedang memproses lagu lain agar perangkat tetap lancar.',
+            'info'
+          );
+          return;
+        }
+        if (res.status === 'failed' || res.status === 'error') {
+          pushToast('Proses Karaoke Gagal', res.error || res.stage || 'Coba lagu lain.', 'error');
+          return;
+        }
+
+        if (karaokeJobPollTimerRef.current !== null) {
+          window.clearTimeout(karaokeJobPollTimerRef.current);
+          karaokeJobPollTimerRef.current = null;
+        }
+
+        setKaraokeActiveJob({
+          videoId: vid,
+          trackId: track.id,
+          title: track.title,
+          artist: track.artist,
+          cover: track.cover,
+          status: 'processing',
+          progress: Math.max(4, res.progress || 5),
+          stage: res.stage || 'Memproses pemisahan vokal...',
+        });
+
+        const pollJob = () => {
+          api
+            .getKaraokeStatus(vid)
+            .then((st) => {
+              if (st.status === 'ready') {
+                setKaraokeActiveJob(null);
+                setKaraokeReadyIds((prev) => (prev.includes(vid) ? prev : [vid, ...prev]));
+                ensureTrackInKaraokePlaylist(track);
+                pushToast(
+                  'Karaoke Siap!',
+                  `"${track.title}" selesai diproses & ditambahkan ke My Karaoke Music.`,
+                  'success'
+                );
+                return;
+              }
+              if (st.status === 'failed' || st.status === 'error') {
+                setKaraokeActiveJob(null);
+                pushToast('Proses Karaoke Gagal', st.error || st.stage || 'Terjadi kendala.', 'error');
+                return;
+              }
+              if (st.status === 'idle') {
+                setKaraokeActiveJob(null);
+                return;
+              }
+              setKaraokeActiveJob((prev) =>
+                prev && prev.videoId === vid
+                  ? {
+                      ...prev,
+                      status: 'processing',
+                      progress: Math.max(5, Math.min(99, st.progress || prev.progress)),
+                      stage: st.stage || prev.stage,
+                    }
+                  : prev
+              );
+              karaokeJobPollTimerRef.current = window.setTimeout(pollJob, 900);
+            })
+            .catch(() => {
+              setKaraokeActiveJob(null);
+            });
+        };
+
+        karaokeJobPollTimerRef.current = window.setTimeout(pollJob, 900);
+      } catch (error) {
+        pushToast(
+          'Gagal Memulai Proses',
+          error instanceof ApiError ? error.message : 'Pastikan bridge NyrPlay aktif.',
+          'error'
+        );
+      }
+    },
+    [ensureTrackInKaraokePlaylist, karaokeActiveJob, pushToast, refreshKaraokeModelStatus, registerTracks]
+  );
+
+  const cancelKaraokeProcess = useCallback(async () => {
+    if (karaokeJobPollTimerRef.current !== null) {
+      window.clearTimeout(karaokeJobPollTimerRef.current);
+      karaokeJobPollTimerRef.current = null;
+    }
+    const targetVid = karaokeActiveJob?.videoId;
+    setKaraokeActiveJob(null);
+    try {
+      await api.cancelKaraoke(targetVid);
+      pushToast('Proses Karaoke Dibatalkan', undefined, 'info');
+    } catch {
+      // non-fatal
+    }
+  }, [karaokeActiveJob?.videoId, pushToast]);
+
+  const deleteKaraokeStem = useCallback(
+    async (videoId: string) => {
+      try {
+        const res = await api.deleteKaraokeStem(videoId);
+        const ids = Array.isArray(res.readyIds) ? res.readyIds : [];
+        setKaraokeReadyIds(ids);
+        const curVid = (currentTrackRef.current.videoId || currentTrackRef.current.id || '').trim();
+        if (curVid === videoId && audioRef.current.karaokeMode) {
+          setAudio((prev) => ({ ...prev, karaokeMode: false }));
+          audioEngine.detachKaraokeStem();
+        }
+        pushToast('Instrumen Karaoke Dihapus', undefined, 'info');
+      } catch {
+        pushToast('Gagal Menghapus Instrumen', undefined, 'error');
+      }
+    },
+    [pushToast]
+  );
+
+  const playTrackInKaraoke = useCallback(
+    (track: Track) => {
+      registerTracks([track]);
+      playTrackEntity(track, true);
+      setAudio((prev) => ({ ...prev, karaokeMode: true }));
+    },
+    [playTrackEntity, registerTracks]
+  );
+
+  const toggleKaraokeMode = useCallback(() => {
+    if (audioRef.current.karaokeMode) {
+      setAudio((prev) => ({ ...prev, karaokeMode: false }));
+      pushToast('Mode Karaoke Nonaktif', 'Vokal dikembalikan secara halus dalam 3 detik.', 'info');
+      return;
+    }
+
+    const active = currentTrackRef.current;
+    if (isTrackKaraokeReady(active)) {
+      setAudio((prev) => ({ ...prev, karaokeMode: true }));
+      pushToast(
+        'Mode Karaoke Aktif',
+        'Vokal diredam secara halus dalam 3 detik — selamat bernyanyi!',
+        'success'
+      );
+      return;
+    }
+
+    // Action Intent: arahkan user ke Settings -> Playback (Add Karaoke Music)
+    void refreshKaraokeModelStatus().then((status) => {
+      navigate('settings', { settingsTab: 'playback' });
+      if (!status || !status.installed) {
+        setActiveModalState({ type: 'karaoke-model-download' });
+        return;
+      }
+      pushToast(
+        'Tambahkan Lagu ke Karaoke Music',
+        `Proses "${active.title || 'lagu ini'}" dulu di Settings → Playback agar siap Karaoke tanpa lag.`,
+        'info'
+      );
+    });
+  }, [isTrackKaraokeReady, navigate, pushToast, refreshKaraokeModelStatus]);
 
   const applyEqPreset = useCallback(
     (presetName: string) => {
@@ -1629,29 +3714,74 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     pushToast('Settings Reset', 'All theme, audio DSP, and engine defaults restored.', 'info');
   }, [pushToast]);
 
-  const updateProfile = useCallback((patch: Partial<UserProfile>) => {
-    setProfile((prev) => ({ ...prev, ...patch }));
-  }, []);
-
   const sendChatMessage = useCallback(
-    (channel: ChatMessage['channel'], text: string, attachedTrackId?: string) => {
-      const clean = text.trim();
-      if (!clean && !attachedTrackId) return;
-      const now = new Date();
-      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const newMsg: ChatMessage = {
-        id: `msg-${Date.now()}`,
-        channel,
-        author: profile.name,
-        badge: 'Local listener',
-        avatar: profile.avatar,
-        time,
-        text: clean || 'Sharing what I am listening to right now:',
-        attachedTrackId,
-      };
-      setChatMessages((prev) => [...prev, newMsg]);
+    async (channel: ChatMessage['channel'], text: string): Promise<boolean> => {
+      const hasDangerousMarkup = /[<>]|javascript\s*:|data\s*:\s*text\/html/i.test(text);
+      const clean = sanitizeSafeText(text, 800);
+      if (!clean) {
+        if (hasDangerousMarkup) {
+          pushToast(
+            'Karakter Diblokir',
+            'Tag HTML atau script tidak diizinkan demi keamanan Global Chat.',
+            'warning'
+          );
+        }
+        return false;
+      }
+      const uid = firebaseUidRef.current;
+      if (!uid) {
+        pushToast(
+          'Login Diperlukan',
+          'Masuk dengan akun online terlebih dahulu untuk mengirim pesan di Global Chat.',
+          'warning'
+        );
+        return false;
+      }
+      const remainingMs = Math.max(0, chatCooldownUntilRef.current - Date.now());
+      if (remainingMs > 0) {
+        pushToast(
+          'Jeda Anti-Spam Aktif (2 Menit)',
+          `Tunggu ${formatCountdownMMSS(remainingMs)} sebelum mengirim pesan berikutnya.`,
+          'warning'
+        );
+        return false;
+      }
+      const email = profile.email;
+      const admin = isAdminEmail(email);
+      try {
+        const sent = await publishGlobalChatMessage(channel, {
+          uid,
+          email,
+          author: sanitizeSafeText(profile.name, 80) || 'Listener',
+          tier: resolvedTier.tier.label,
+          isAdmin: admin,
+          avatar: profile.avatar,
+          text: clean,
+        });
+        if (!sent) {
+          pushToast(
+            'Realtime Database Belum Terhubung',
+            'Tambahkan VITE_FIREBASE_DATABASE_URL di konfigurasi Firebase untuk mengaktifkan Global Chat.',
+            'warning'
+          );
+          return false;
+        }
+        setChatCooldownUntilMs(Date.now() + CHAT_COOLDOWN_MS);
+        return true;
+      } catch (err) {
+        const rawMsg = err instanceof Error ? err.message : '';
+        const isPermissionDenied = /permission_denied|permission denied/i.test(rawMsg);
+        pushToast(
+          isPermissionDenied ? 'Ditolak Aturan Keamanan / Jeda 2 Menit' : 'Gagal Mengirim Pesan',
+          isPermissionDenied
+            ? 'Pesan diblokir server: pastikan jeda 120 detik terpenuhi dan teks bebas skrip berbahaya.'
+            : rawMsg || 'Periksa koneksi Firebase Realtime Database.',
+          'error'
+        );
+        return false;
+      }
     },
-    [profile.name, profile.avatar]
+    [profile.name, profile.email, profile.avatar, resolvedTier.tier.label, pushToast]
   );
 
   const markAllNotificationsRead = useCallback(() => {
@@ -1693,35 +3823,30 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const logout = useCallback(() => {
     showAlert({
       title: 'Sign out of NyrPlay?',
-      description: 'Playback stops, the local account locks, and the setup window returns.',
+      description: 'Playback stops, your Firebase session closes, and the sign-in window returns.',
       confirmLabel: 'Sign out',
       cancelLabel: 'Stay in app',
       destructive: true,
-      onConfirm: () => {
+      onConfirm: async () => {
         setIsPlaying(false);
         audioEngine.setPlaying(false);
-        api.logout().catch(() => {});
-        setSessionToken(null);
-        localStorage.removeItem('nyrplay:library-welcome-shown');
+        await signOutUnifiedSession();
+        clearUserLocalStorage(firebaseUidRef.current);
+        if (isTauri()) {
+          returnToSetupWindow().catch(() => window.location.reload());
+          return;
+        }
         window.setTimeout(() => window.location.reload(), 120);
       },
     });
   }, [showAlert]);
-
-  const switchAccount = useCallback(() => {
-    if (isTauri()) {
-      openAuthWindow().catch(() => {});
-      return;
-    }
-    // Web fallback: navigate to auth page
-    navigate('auth-signin');
-  }, []);
 
   const value: NyrPlayContextValue = {
     splashVisible,
     dismissSplash,
     activeView,
     navigate,
+    closeLyricsView,
     settingsTab,
     setSettingsTab,
     collectionTab,
@@ -1733,6 +3858,10 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSidebarCollapsed,
     globalSearchQuery,
     setGlobalSearchQuery,
+    searchCategory,
+    setSearchCategory,
+    playHistory,
+    cloudTaste,
     tracks,
     libraryTotal,
     libraryLoading,
@@ -1752,6 +3881,7 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     queueOpen: queueOpenState,
     setQueueOpen,
     registerTracks,
+    registerCatalogTracks,
     refreshLibrary,
     recordSignal,
     playTrack,
@@ -1768,12 +3898,21 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     addToQueue,
     removeFromQueue,
     playPlaylist,
+    activePlaylistId,
+    togglePlaylistMix,
+    setPlaylistMixTransition,
+    applyPlaylistMixPresetAll,
     createPlaylist,
+    updatePlaylist,
+    deletePlaylist,
     addTrackToPlaylist,
     removeTrackFromPlaylist,
     reorderPlaylistTrack,
     importLocalFiles,
     importPlaylistFromUrl,
+    setOutputDeviceId,
+    t,
+    changeLanguageAndRestart,
     isScanningLibrary,
     isImportingPlaylist,
     addWatchedFolder,
@@ -1785,6 +3924,20 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     updateAudio,
     applyEqPreset,
     applyFxMode,
+    toggleKaraokeMode,
+    karaokeStatus,
+    karaokeModel,
+    karaokeReadyIds,
+    karaokeActiveJob,
+    isTrackKaraokeReady,
+    refreshKaraokeModelStatus,
+    refreshKaraokeLibrary,
+    downloadKaraokeModel,
+    deleteKaraokeModel,
+    startKaraokeProcessForTrack,
+    cancelKaraokeProcess,
+    deleteKaraokeStem,
+    playTrackInKaraoke,
     lyrics,
     updateLyrics,
     playback,
@@ -1796,7 +3949,15 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     resetAllSettings,
     profile,
     updateProfile,
+    totalListeningSec,
+    dailyListeningSec,
+    trackPlayCounts,
+    resolvedTier,
     chatMessages,
+    activeChatChannel,
+    setActiveChatChannel,
+    chatConnectionStatus,
+    chatCooldownUntilMs,
     sendChatMessage,
     notifications,
     markAllNotificationsRead,
@@ -1819,8 +3980,12 @@ export const NyrPlayProvider: React.FC<{ children: React.ReactNode }> = ({ child
     toggleWindowMaximized,
     minimizeWindow,
     requestCloseWindow,
+    login,
     logout,
-    switchAccount,
+    authMode,
+    firebaseUid,
+    hasUnlinkedLegacyAccount,
+    linkLegacyAccount,
     crossfadeAnimating,
     crossfadeDirection,
   };

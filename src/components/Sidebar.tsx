@@ -3,38 +3,51 @@ import { motion } from 'motion/react';
 import { IMAGES } from '../data/catalog';
 import { useNyrPlay } from '../context/NyrPlayContext';
 import { LiquidImage } from './Shimmer';
+import { TierBadge } from './TierBadge';
 import type { AppView, CollectionTab } from '../types/nyrplay';
+import type { TranslationKey } from '../i18n/translations';
 
 interface NavItem {
   id: string;
   view: AppView;
   settingsTab?: 'support';
   collectionTab?: CollectionTab;
+  labelKey?: TranslationKey;
   label: string;
   icon: string;
   badgeDot?: boolean;
 }
 
 const DISCOVER_ITEMS: NavItem[] = [
-  { id: 'home', view: 'home', label: 'Home', icon: 'home' },
-  { id: 'search', view: 'search', label: 'Search', icon: 'search' },
-  { id: 'community', view: 'community', label: 'Community', icon: 'forum', badgeDot: true },
+  { id: 'home', view: 'home', labelKey: 'nav.home', label: 'Home', icon: 'home' },
+  { id: 'search', view: 'search', labelKey: 'nav.search', label: 'Search', icon: 'search' },
+  { id: 'community', view: 'community', labelKey: 'nav.community', label: 'Community', icon: 'forum', badgeDot: true },
 ];
 
 const LIBRARY_ITEMS: NavItem[] = [
-  { id: 'collection', view: 'collection', label: 'Collection', icon: 'folder' },
+  { id: 'collection', view: 'collection', labelKey: 'nav.collection', label: 'Collection', icon: 'folder' },
   { id: 'artists', view: 'collection', collectionTab: 'Artists', label: 'Artists', icon: 'artist' },
-  { id: 'playlists', view: 'playlists', label: 'Playlists', icon: 'queue_music' },
+  { id: 'playlists', view: 'playlists', labelKey: 'nav.playlists', label: 'Playlists', icon: 'queue_music' },
 ];
 
 const SYSTEM_ITEMS: NavItem[] = [
-  { id: 'settings', view: 'settings', label: 'Settings', icon: 'settings' },
+  { id: 'settings', view: 'settings', labelKey: 'nav.settings', label: 'Settings', icon: 'settings' },
   { id: 'support', view: 'settings', settingsTab: 'support', label: 'Support Me', icon: 'volunteer_activism' },
 ];
 
 export const Sidebar: React.FC = () => {
-  const { activeView, settingsTab, collectionTab, navigate, sidebarCollapsed, setSidebarCollapsed, profile, audio } =
-    useNyrPlay();
+  const {
+    activeView,
+    settingsTab,
+    collectionTab,
+    navigate,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    profile,
+    resolvedTier,
+    audio,
+    t,
+  } = useNyrPlay();
 
   const renderGroup = (title: string, items: NavItem[]) => (
     <div className="flex flex-col gap-1">
@@ -95,7 +108,9 @@ export const Sidebar: React.FC = () => {
               >
                 {item.icon}
               </span>
-              {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+              {!sidebarCollapsed && (
+                <span className="truncate">{item.labelKey ? t(item.labelKey) : item.label}</span>
+              )}
             </div>
             {!sidebarCollapsed && item.badgeDot && (
               <span className="w-2 h-2 rounded-full bg-success shrink-0" />
@@ -209,13 +224,20 @@ export const Sidebar: React.FC = () => {
               className="w-full h-full object-cover"
             />
             {!sidebarCollapsed && (
-              <div className="flex flex-col min-w-0">
+              <div className="flex flex-col min-w-0 gap-1">
                 <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
                   {profile.name}
                 </span>
-                <span className="font-mono text-mono-sm text-warning truncate">
-                  {profile.streakDays}d Streak • Pro
-                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="font-mono text-[10.5px] text-warning shrink-0">
+                    {profile.streakDays}d
+                  </span>
+                  <TierBadge
+                    tier={resolvedTier.tier.label}
+                    isAdmin={resolvedTier.isAdmin}
+                    size="xs"
+                  />
+                </div>
               </div>
             )}
           </div>

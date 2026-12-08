@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import {
   classifyTrack,
   getAIRecommendations,
-  type TrackCategory,
+  type TrackCategoryName,
   type UserTrackSummary,
   type RecommendationResult,
 } from '../lib/desktop';
@@ -18,7 +18,7 @@ export function useAIServices() {
    * Classify a track into category (official, slowed_reverb, speedrun, trending_tiktok, other)
    */
   const classifyTrackCategory = useCallback(
-    async (title: string, artist: string, album?: string, durationSec?: number): Promise<TrackCategory | null> => {
+    async (title: string, artist: string, album?: string, durationSec?: number): Promise<TrackCategoryName | null> => {
       setIsClassifying(true);
       try {
         const result = await classifyTrack(title, artist, album, durationSec);
@@ -69,12 +69,12 @@ export function useAIServices() {
    */
   const filterOfficialTracks = useCallback(
     async (tracks: Array<{ title: string; artist: string; album?: string; durationSec?: number }>): Promise<
-      Array<{ title: string; artist: string; album?: string; durationSec?: number; category: 'official' | 'slowed_reverb' | 'speedrun' | 'trending_tiktok' | 'other' }>
+      Array<{ title: string; artist: string; album?: string; durationSec?: number; category: TrackCategoryName }>
     > => {
       const results = await Promise.all(
         tracks.map(async (track) => {
           const catResult = await classifyTrack(track.title, track.artist, track.album, track.durationSec);
-          return { ...track, category: catResult?.category ?? 'other' };
+          return { ...track, category: catResult ?? 'uncertain' };
         })
       );
       return results.filter((track) => track.category === 'official');

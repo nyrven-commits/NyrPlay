@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { audioEngine } from '../audio/synthAudioEngine';
 import { useNyrPlay } from '../context/NyrPlayContext';
+import { RobotEyesIcon } from './RobotEyesIcon';
 import { LiquidImage } from './Shimmer';
 
 export function formatTime(sec: number): string {
@@ -126,6 +127,7 @@ export const FloatingPlayer: React.FC = () => {
     removeFromQueue,
     navigate,
     setActiveModal,
+    appearance,
     audio,
     playback,
     updateAudio,
@@ -213,7 +215,7 @@ export const FloatingPlayer: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => navigate('artist')}
+                    onClick={() => navigate('artist', currentTrack.artistId ? { artistId: currentTrack.artistId } : undefined)}
                     className="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-primary truncate"
                   >
                     {currentTrack.artist}
@@ -282,11 +284,21 @@ export const FloatingPlayer: React.FC = () => {
               type="button"
               aria-label={isPlaying ? 'Pause' : 'Play'}
               onClick={togglePlayPause}
-              className="w-10 h-10 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center hover:brightness-110 shadow-lg"
+              className="w-11 h-11 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center hover:brightness-110 shadow-lg"
             >
-              <span className="material-symbols-outlined text-title-lg material-symbols-filled">
-                {isPlaying ? 'pause' : 'play_arrow'}
-              </span>
+              {appearance.robotEyesPlayer !== false ? (
+                <RobotEyesIcon
+                  isPlaying={isPlaying}
+                  bpm={currentTrack.bpm}
+                  size={36}
+                  trackId={currentTrack.id}
+                  reducedMotion={appearance.motionProfile === 'reduced'}
+                />
+              ) : (
+                <span className="material-symbols-outlined text-title-lg material-symbols-filled">
+                  {isPlaying ? 'pause' : 'play_arrow'}
+                </span>
+              )}
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.1 }}
@@ -559,7 +571,7 @@ export const FloatingPlayer: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute right-0 bottom-full mb-2 z-50 w-56 p-2 rounded-xl liquid-glass border border-white/15 shadow-xl flex flex-col gap-1"
+            className="fixed right-8 bottom-28 z-50 w-56 p-2 rounded-xl liquid-glass border border-white/15 shadow-xl flex flex-col gap-1"
           >
             <div className="px-2 py-1 font-mono text-mono-xs text-dark-on-surface-variant uppercase tracking-wide">
               Sound Effects

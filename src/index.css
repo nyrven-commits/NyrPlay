@@ -247,6 +247,28 @@ html.density-airy {
     0 20px 44px -12px rgba(0, 0, 0, 0.65);
 }
 
+/* Keep translucent controls (search fields, pills, quick actions) on the same
+   blur slider as the glass cards so the setting is consistent across the UI. */
+.backdrop-blur-sm:not(.fixed),
+.backdrop-blur-md:not(.fixed),
+.backdrop-blur-xl:not(.fixed),
+.backdrop-blur-2xl:not(.fixed) {
+  backdrop-filter: blur(var(--nyr-blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--nyr-blur)) saturate(150%);
+}
+
+html.material-solid .backdrop-blur-sm:not(.fixed),
+html.material-solid .backdrop-blur-md:not(.fixed),
+html.material-solid .backdrop-blur-xl:not(.fixed),
+html.material-solid .backdrop-blur-2xl:not(.fixed),
+html.no-gpu-fx .backdrop-blur-sm:not(.fixed),
+html.no-gpu-fx .backdrop-blur-md:not(.fixed),
+html.no-gpu-fx .backdrop-blur-xl:not(.fixed),
+html.no-gpu-fx .backdrop-blur-2xl:not(.fixed) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 html:not(.dark) .liquid-glass {
   background-color: rgba(255, 255, 255, 0.72);
   border-color: rgba(99, 14, 212, 0.14);
@@ -541,10 +563,13 @@ html:not(.dark) .image-skeleton::after {
   max-width: min(280px, calc(100vw - 24px));
   padding: 7px 10px;
   border-radius: 9px;
-  border: 1px solid rgba(190, 158, 255, 0.3);
-  background:
-    linear-gradient(180deg, rgba(41, 34, 56, 0.97) 0%, rgba(18, 14, 27, 0.985) 100%);
-  color: #f4efff;
+  border: 1px solid color-mix(in srgb, var(--nyr-accent-glow, #A476FF) 36%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nyr-accent, #7C3AED) 14%, rgba(28, 24, 38, 0.97)) 0%,
+    rgba(16, 13, 22, 0.985) 100%
+  );
+  color: #f4f4f8;
   font-size: 11.5px;
   line-height: 1.35;
   font-weight: 500;
@@ -563,7 +588,11 @@ html:not(.dark) .image-skeleton::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(118deg, rgba(196, 168, 255, 0.14), transparent 54%);
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--nyr-accent-glow, #A476FF) 18%, transparent),
+    transparent 54%
+  );
   pointer-events: none;
 }
 
@@ -574,8 +603,8 @@ html:not(.dark) .image-skeleton::after {
   height: 5px;
   flex: 0 0 auto;
   border-radius: 999px;
-  background: #b995ff;
-  box-shadow: 0 0 9px rgba(164, 118, 255, 0.85);
+  background: var(--nyr-accent-glow, #A476FF);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--nyr-accent-glow, #A476FF) 85%, transparent);
 }
 
 .nyr-tooltip-text {
@@ -587,8 +616,8 @@ html:not(.dark) .image-skeleton::after {
   position: absolute;
   width: 8px;
   height: 8px;
-  background: #14101d;
-  border: 1px solid rgba(190, 158, 255, 0.3);
+  background: color-mix(in srgb, var(--nyr-accent, #7C3AED) 10%, #14101d);
+  border: 1px solid color-mix(in srgb, var(--nyr-accent-glow, #A476FF) 36%, transparent);
   transform: rotate(45deg);
 }
 
@@ -605,26 +634,34 @@ html:not(.dark) .image-skeleton::after {
 }
 
 html:not(.dark) .nyr-tooltip {
-  border-color: rgba(124, 58, 237, 0.24);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(245, 239, 255, 0.99) 100%);
-  color: #2b2140;
+  border-color: color-mix(in srgb, var(--nyr-accent, #7C3AED) 28%, transparent);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.99) 0%,
+    color-mix(in srgb, var(--nyr-accent, #7C3AED) 8%, #ffffff) 100%
+  );
+  color: color-mix(in srgb, var(--nyr-accent, #7C3AED) 24%, #1d1a24);
   box-shadow:
-    0 14px 34px rgba(52, 26, 92, 0.2),
+    0 14px 34px color-mix(in srgb, var(--nyr-accent, #7C3AED) 18%, rgba(15, 23, 42, 0.14)),
     0 1px 0 rgba(255, 255, 255, 0.9) inset;
 }
 
 html:not(.dark) .nyr-tooltip::before {
-  background: linear-gradient(118deg, rgba(124, 58, 237, 0.08), transparent 54%);
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--nyr-accent, #7C3AED) 10%, transparent),
+    transparent 54%
+  );
 }
 
 html:not(.dark) .nyr-tooltip-dot {
-  background: #7c3aed;
-  box-shadow: 0 0 9px rgba(124, 58, 237, 0.45);
+  background: var(--nyr-accent, #7C3AED);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--nyr-accent, #7C3AED) 48%, transparent);
 }
 
 html:not(.dark) .nyr-tooltip-arrow {
-  background: #f7f1ff;
-  border-color: rgba(124, 58, 237, 0.24);
+  background: color-mix(in srgb, var(--nyr-accent, #7C3AED) 7%, #ffffff);
+  border-color: color-mix(in srgb, var(--nyr-accent, #7C3AED) 28%, transparent);
 }
 
 html:not(.dark) .nyr-tooltip[data-placement='top'] .nyr-tooltip-arrow {
@@ -640,8 +677,8 @@ html:not(.dark) .nyr-tooltip[data-placement='bottom'] .nyr-tooltip-arrow {
 /* ---------------------------------------------------------------- setup flow */
 .setup-stage {
   background:
-    radial-gradient(circle at 20% 8%, rgba(124, 58, 237, 0.28), transparent 42%),
-    radial-gradient(circle at 86% 88%, rgba(14, 165, 233, 0.16), transparent 46%),
+    radial-gradient(circle at 20% 8%, rgba(var(--nyr-accent-rgb, 124, 58, 237), 0.3), transparent 42%),
+    radial-gradient(circle at 86% 88%, rgba(var(--nyr-accent-rgb, 14, 165, 233), 0.16), transparent 46%),
     linear-gradient(160deg, #0b0812 0%, #120d1d 48%, #0a0710 100%);
   color-scheme: dark;
 }
@@ -659,7 +696,7 @@ html:not(.dark) .nyr-tooltip[data-placement='bottom'] .nyr-tooltip-arrow {
   left: -120px;
   width: 420px;
   height: 420px;
-  background: rgba(124, 58, 237, 0.42);
+  background: rgba(var(--nyr-accent-rgb, 124, 58, 237), 0.42);
 }
 
 .setup-aurora-two {
@@ -667,7 +704,7 @@ html:not(.dark) .nyr-tooltip[data-placement='bottom'] .nyr-tooltip-arrow {
   right: -140px;
   width: 460px;
   height: 460px;
-  background: rgba(56, 189, 248, 0.2);
+  background: rgba(var(--nyr-accent-rgb, 56, 189, 248), 0.22);
   animation-delay: -7s;
 }
 
@@ -691,7 +728,7 @@ html:not(.dark) .nyr-tooltip[data-placement='bottom'] .nyr-tooltip-arrow {
   background: linear-gradient(150deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.025));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 18px 44px -16px rgba(124, 58, 237, 0.8);
+    0 18px 44px -16px rgba(var(--nyr-accent-rgb, 124, 58, 237), 0.85);
 }
 
 .setup-tabs {
@@ -776,11 +813,11 @@ html:not(.dark) .nyr-tooltip[data-placement='bottom'] .nyr-tooltip-arrow {
 }
 
 .setup-submit {
-  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 60%, #5b21b6 100%);
+  background: linear-gradient(135deg, var(--nyr-accent-soft, #a476ff) -20%, var(--nyr-accent, #7c3aed) 75%);
   color: #ffffff;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 16px 38px -14px rgba(124, 58, 237, 0.85);
+    0 16px 38px -14px rgba(var(--nyr-accent-rgb, 124, 58, 237), 0.85);
   transition: filter 160ms ease, transform 120ms ease;
 }
 
@@ -792,8 +829,8 @@ html:not(.dark) .nyr-tooltip[data-placement='bottom'] .nyr-tooltip-arrow {
   width: 15px;
   height: 15px;
   border-radius: 9999px;
-  border: 2px solid rgba(255, 255, 255, 0.24);
-  border-top-color: #ffffff;
+  border: 2px solid rgba(var(--nyr-accent-rgb, 255, 255, 255), 0.28);
+  border-top-color: var(--nyr-accent, #ffffff);
   animation: nyrSpin 0.8s linear infinite;
 }
 
