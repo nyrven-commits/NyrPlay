@@ -53,6 +53,8 @@
 **NyrPlay** is a modern desktop music player developed by **Nyrven**, combining a Tauri 2 + Rust native shell, a React 19 + Motion interface, a local Python music bridge (`nyrplay_bridge`) backed by SQLite, and hardened Firebase + Cloudflare Worker cloud integrations.
 
 > For a full technical handoff specification covering architecture, exact routes, state contracts, solved invariants, and remaining v1.0 work for developers or AI agents, see [`POINT.md`](POINT.md).
+>
+> For release history and verification notes, see [`CHANGELOG.md`](CHANGELOG.md).
 
 <div align="center">
 
@@ -70,6 +72,8 @@
 - **Auto-Managed "Lagu yang Disukai" Playlist**: Liking any track automatically creates/syncs a dedicated *Lagu yang Disukai* playlist with a minimalist satin vector heart cover, and deletes it automatically if `0` liked tracks remain.
 - **Playlist Shuffle Order & Drag Reordering**: Dedicated **Acak Urutan** button (Fisher-Yates with animated row reordering) alongside drag-and-drop and up/down controls.
 - **Smart Shuffle & AI Catalog Enrichment**: Context-aware queue ordering backed by on-device scoring and live interactive dropdown search (`SpotifySearchBar`), full explore hits, artist exploration, and personal collections.
+- **Local Fuzzy Search (Fuse.js)**: Typo-tolerant, search-as-you-type matching over every track the app has already seen. Weighted title/artist/album scoring, category filtering, a 3,000-track capped local index, and bridge fallback when offline.
+- **Offline Audio Cache**: Automatically caches a track after it has been played at least 3 times, so frequently played songs stay available without the bridge.
 - **Clean Startup Behavior**: Launches paused by default (configurable under *Settings → Playback → Startup Behavior*) with instant track hydration on first play and smooth dual-deck transition sync.
 
 ### 🎚️ Advanced Audio & Karaoke DSP
@@ -88,7 +92,14 @@
 - **Firebase Auth + 6-Digit OTP**: Unified local PBKDF2 fallback + Firebase Authentication + Google Apps Script OTP verification.
 - **Listening Tiers & Animated Profile Analytics**: 9 tiers (`Bronze` through `GOD`) + `ADMIN` crown badge, active playback timer (paused time excluded, synced to cloud), animated `7D` / `30D` / `1Y` listening curves with rising pillars, and animated Music Taste genre bars.
 - **Fixed Global Chat & Support**: Multi-channel realtime Global Chat (`#general`, `#synthwave-room`, `#audio-gear`) pinned fixed on the left while FAQ & Bug Reports scroll independently on the right, enforcing a strict **120-second per-account cooldown**.
+- **Badwords Moderation**: Custom TypeScript engine with Indonesian + English dictionaries, 7 categories, and a whitelist. Blocks abusive display names, usernames, and passwords, and censors Global Chat in both directions.
+- **Cloud Settings & Listening Sync**: Account-scoped settings (appearance, audio, lyrics, playback, library, integrations) plus listening time, daily history, and track play counts sync through Firestore with change-only writes.
 - **Support Me & About Developer**: Integrated QRIS, SociaBuzz, and PayPal donation showcase with portaled QR zoom lightbox.
+
+### 🖥️ Desktop Reliability & Packaging
+- **Error Boundary + Shell Logs**: Renderer crashes, unhandled rejections, and boot events are captured by `RendererErrorBoundary` and written to `shell.log` through the Tauri `renderer_log` command.
+- **WebView2 Window Fix**: The main shell window is opaque and fullscreen-managed to avoid the transparent-window black-screen compositing bug after maximize/fullscreen.
+- **Bundled Windows Installers**: `bundle:backend` packages the Python bridge with PyInstaller, then `build:desktop` produces NSIS `.exe` and MSI installers with the bridge sidecar included.
 
 ---
 
@@ -103,11 +114,14 @@
   | Audio & DSP | Web Audio API + AudioWorklet + Dual-Deck `SynthAudioEngine` |
   | Local Service Bridge | Python 3 (`backend/nyrplay_bridge`) |
   | Local Database | SQLite (`nyrplay.db`, WAL mode + integrity checks) |
+  | Local Search | Fuse.js 7 (in-browser fuzzy index, no external server) |
+  | Content Moderation | Custom TypeScript badwords engine (ID/EN, categorized + whitelist) |
   | Cloud Identity & Sync | Firebase Authentication + Cloud Firestore |
   | Realtime Community | Firebase Realtime Database (RTDB) |
   | AI Worker Proxy | Cloudflare Workers (`cloud/nyrplay-ai`, OpenRouter + Gemini fallback) |
   | Media Storage | ImageKit |
   | Music Metadata | `ytmusicapi` + Spotify/YTM playlist resolver |
+  | Packaging | Tauri 2 NSIS/MSI + PyInstaller `nyrplay-bridge` sidecar |
   | Verification | Vitest (`vitest.config.ts`) + TypeScript + Python `unittest` + Cargo |
 
 </div>
@@ -119,7 +133,7 @@
 ```text
 NyrPlay
 ├── Desktop Shell (src-tauri/)      ── Tauri 2 windowing, process lifecycle, env loading
-├── Frontend (src/)                 ── React 19 SPA, Web Audio DSP, Motion UI, Firebase SDK
+├── Frontend (src/)                 ── React 19 SPA, Web Audio DSP, Motion UI, Fuse.js local search, Firebase SDK
 ├── Python Bridge (backend/)        ── Local HTTP server on 127.0.0.1:8797, SQLite WAL, ytmusicapi, Karaoke DSP
 └── Cloud Services
     ├── Firebase Firestore          ── Profiles, user_data, usernames, catalog tracks (`firestore.rules`)
@@ -143,17 +157,18 @@ NyrPlay/
 ├── cloud/
 │   └── nyrplay-ai/             # Cloudflare Worker AI & avatar proxy + Vitest suite
 ├── design/                     # UI & brand design references
+├── platforms/                  # Android UI reference mockups (not built yet)
 ├── public/                     # Static icons, logos, karaoke-worklet.js
-├── scripts/                    # Dev utilities, bundle scripts
+├── scripts/                    # Dev utilities, bundle scripts, badwords dictionary generator
 ├── src/
 │   ├── assets/                 # Images & donation QR assets
 │   ├── audio/                  # Web Audio engine & DSP tests
-│   ├── components/             # Shared UI, modals, lyrics stage, aurora, robot eyes, covers
+│   ├── components/             # Shared UI, error boundary, modals, lyrics stage, aurora, robot eyes, covers
 │   ├── context/                # NyrPlayContext global state & audio/cloud orchestrator
 │   ├── data/                   # Catalog & seed metadata
 │   ├── hooks/                  # React hooks (AI services, headset auto-pause)
 │   ├── i18n/                   # 10-language translation dictionaries & tests
-│   ├── lib/                    # API client, Firebase/RTDB clients, OTP, track filter
+│   ├── lib/                    # API client, Fuse.js search, badwords, Firebase/RTDB, OTP, track filter
 │   ├── pages/                  # Home, Search, Collection, Playlists, Artist, Community, Profile, Settings, Lyrics, Auth
 │   ├── types/                  # Shared TypeScript interfaces
 │   └── utils/                  # Smart shuffle, playlist shuffle, liked playlist, mix engine, tiers, cooldowns, eyes physics
@@ -161,6 +176,7 @@ NyrPlay/
 ├── database.rules.json         # Firebase RTDB security rules
 ├── firebase.json               # Firebase rules deployment config
 ├── firestore.rules             # Cloud Firestore security rules
+├── CHANGELOG.md                # Release history and verification notes
 ├── POINT.md                    # Complete AI & developer handoff specification
 ├── package.json
 ├── tsconfig.json
@@ -208,11 +224,11 @@ npm run dev:desktop
 
 ### Firebase Firestore & Realtime Database
 
-NyrPlay maintains local SQLite (`%APPDATA%\com.nyrven.nyrplay\nyrplay.db` on Windows) for instant offline access and mirrors user profiles, favorites, playlists, listening history, active listening durations, and global chat when signed in online.
+NyrPlay maintains local SQLite (`%APPDATA%\com.nyrven.nyrplay\nyrplay.db` on Windows) for instant offline access and mirrors user profiles, favorites, playlists, listening history, daily listening buckets, track play counts, account settings, and global chat when signed in online.
 
 Hardened production security rules are defined in [`firestore.rules`](firestore.rules) and [`database.rules.json`](database.rules.json) via [`firebase.json`](firebase.json):
 - **Per-Account Global Chat Cooldown (RTDB):** Enforces a **120-second (2-minute)** interval per `auth.uid` via atomic multi-path writes (`global_chats` + `chat_cooldowns/$uid`), blocks email fields (`$other: false`), enforces `createdAt === now`, validates `https://` avatars, strips HTML/script payloads (`< >`, `javascript:`, `data:text/html`), and restricts `ADMIN` tier to `nyrven.project@gmail.com`.
-- **Profile Cooldowns & Immutable Email (Firestore):** Enforces server timestamps of **7 days** (photo), **14 days** (display name), and **30 days** (username), keeps account `email` permanently immutable, restricts `tracks/{trackId}` updates to Admin only, and bounds `taste_profile.totalListeningSec` increments.
+- **Profile Cooldowns & Immutable Email (Firestore):** Enforces server timestamps of **7 days** (photo), **14 days** (display name), and **30 days** (username), keeps account `email` permanently immutable, restricts `tracks/{trackId}` updates to Admin only, validates account `settings` as a map, and bounds long-term `taste_profile.totalListeningSec` plus daily/track play-count maps.
 
 Deploy rules with:
 
@@ -232,6 +248,8 @@ Donation platforms supported on the UI: QRIS (`nyrven`, bundled QR asset), Socia
 
 ## 🧪 Testing & Verification
 
+Current verified baseline (2026-12-11): `npx tsc --noEmit` **0 errors** · `npx vitest run` **155 tests across 20 files** · `npm run build:web` **515 modules**.
+
 ```powershell
 npx tsc --noEmit
 npx vitest run
@@ -249,7 +267,7 @@ npm run bundle:backend
 npm run build:desktop
 ```
 
-Outputs NSIS (`*-setup.exe`) and MSI installers under `src-tauri/target/release/bundle/`.
+Outputs NSIS (`*-setup.exe`) and MSI installers under `src-tauri/target/release/bundle/`. The latest verified build produced `NyrPlay_0.1.0_x64-setup.exe` (68.99 MB) and `NyrPlay_0.1.0_x64_en-US.msi` (70.83 MB). Installer binaries are gitignored and published separately.
 
 ---
 
@@ -262,8 +280,10 @@ Outputs NSIS (`*-setup.exe`) and MSI installers under `src-tauri/target/release/
 - [x] 10-band EQ, Slowed+Reverb, DJ Mix transitions, dual-deck visual sync, and Vocal-Off Karaoke DSP
 - [x] Lyrics Stage multiplayer cursor choreography, subtle aurora, 60fps word/line animation, and Robot Eyes icon
 - [x] Listening Tiers (`Bronze`–`GOD` + `ADMIN`), live active timer, animated Profile stats, Fixed Global Chat, and 10-language i18n
+- [x] Local Fuse.js typo-tolerant search, badwords moderation for identity fields and Global Chat, and cloud settings/listening sync
+- [x] Windows NSIS/MSI build pipeline with bundled Python bridge and offline audio cache after 3 plays
 - [ ] Deploy final Firebase rules (`firestore`, `database`), Cloudflare Worker production setup, and Firebase App Check
-- [ ] Finalize signed Windows v1.0 installer release (`bundle:backend` + `build:desktop`)
+- [ ] Code-sign and publish the v0.1.0 Windows release (installer build already verified; update manifest URLs still empty)
 - [ ] Evaluate & validate macOS `.dmg` build on macOS hardware
 
 ---
