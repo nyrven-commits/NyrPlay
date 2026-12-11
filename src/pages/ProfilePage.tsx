@@ -24,6 +24,7 @@ import {
 } from '../lib/firebaseService';
 import { checkUsernameAvailability, claimUsername, releaseUsername } from '../lib/desktop';
 import { changeFirebasePassword } from '../lib/firebaseAuth';
+import { inspectDisplayName, inspectPassword, inspectUsername } from '../lib/badwords';
 
 function buildListeningCurve(
   range: '7d' | '30d' | '1y',
@@ -375,6 +376,21 @@ export const ProfilePage: React.FC = () => {
     const nameChanged = cleanName !== sanitizeSafeText(profile.name, 120);
     const usernameChanged = newUsername !== profile.username;
 
+    if (nameChanged) {
+      const violation = inspectDisplayName(cleanName);
+      if (violation) {
+        pushToast('Display Name Ditolak', violation.message, 'warning');
+        return;
+      }
+    }
+    if (usernameChanged) {
+      const violation = inspectUsername(normalizedNew);
+      if (violation) {
+        pushToast('Username Ditolak', violation.message, 'warning');
+        return;
+      }
+    }
+
     if (nameChanged && !nameCooldown.allowed) {
       pushToast(
         'Batas Ganti Display Name',
@@ -439,6 +455,11 @@ export const ProfilePage: React.FC = () => {
     }
     if (newPwd.length < 8) {
       pushToast('Password Too Short', 'Enter at least 8 characters for your new password.', 'warning');
+      return;
+    }
+    const passwordViolation = inspectPassword(newPwd);
+    if (passwordViolation) {
+      pushToast('Password Ditolak', passwordViolation.message, 'warning');
       return;
     }
     if (newPwd !== confirmPwd) {

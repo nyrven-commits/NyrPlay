@@ -384,6 +384,16 @@ export interface CloudTasteProfile {
   trackPlayCounts?: Record<string, number>;
 }
 
+export interface CloudUserSettings {
+  appearance?: Partial<AppearanceSettings>;
+  audio?: Partial<AudioSettings>;
+  lyrics?: Partial<LyricsSettings>;
+  playback?: Partial<PlaybackSettings>;
+  library?: Partial<LibrarySettings>;
+  integrations?: Partial<IntegrationsSettings>;
+  updatedAt?: string;
+}
+
 export interface UserProfile {
   name: string;
   username: string;

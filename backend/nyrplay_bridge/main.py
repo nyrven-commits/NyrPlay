@@ -679,7 +679,12 @@ class Handler(BaseHTTPRequestHandler):
             raw_track = body.get("track") if isinstance(body.get("track"), dict) else body
             if not isinstance(raw_track, dict) or not (raw_track.get("id") or raw_track.get("videoId")):
                 raise ValueError("track payload with id is required")
-            dto = s.music.record_played_track(self._account_id(), raw_track)
+            account_id = self._account_id()
+            dto = s.music.record_played_track(account_id, raw_track)
+            # Cache audio for offline playback once a track has been played at least 3 times.
+            track_id = str(dto.get("id") or "")
+            if track_id and s.db.get_played_count(account_id, track_id) >= 3:
+                s.music.ensure_offline_audio_async(track_id)
             self._json({"ok": True, "track": dto})
             return
 
@@ -867,7 +872,9 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 raise
 
-        s.music.ensure_offline_audio_async(video_id, preferred_format=preferred_format)
+        # Only keep tracks the account has played at least 3 times available offline.
+        if s.db.get_played_count(self._account_id(), video_id) >= 3:
+            s.music.ensure_offline_audio_async(video_id, preferred_format=preferred_format)
 
         status = getattr(upstream, "status", 200)
         self.send_response(status)

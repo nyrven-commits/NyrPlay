@@ -10,6 +10,7 @@ import {
 } from 'firebase/database';
 import type { ChatMessage } from '../types/nyrplay';
 import { getFirebaseRtdb } from './firebase';
+import { censorChatMessage } from './badwords';
 import { isAdminEmail, sanitizeListeningTier } from '../utils/listeningTiers';
 import {
   CHAT_COOLDOWN_MS,
@@ -62,7 +63,7 @@ export function subscribeGlobalChat(
             : sanitizeListeningTier(typeof val.tier === 'string' ? val.tier : undefined, false),
           isAdmin: admin,
           avatar: sanitizeHttpsUrl(typeof val.avatar === 'string' ? val.avatar : ''),
-          text: cleanText,
+          text: censorChatMessage(cleanText).text,
           createdAt,
         });
       });
@@ -129,6 +130,8 @@ export async function publishGlobalChatMessage(
 
   const cleanText = sanitizeSafeText(payload.text, 800);
   if (!cleanText) return false;
+  const censoredText = censorChatMessage(cleanText).text;
+  if (!censoredText) return false;
 
   const cleanAuthor = sanitizeSafeText(payload.author || 'Listener', 80) || 'Listener';
   const admin = Boolean(payload.isAdmin || isAdminEmail(payload.email));
@@ -147,7 +150,7 @@ export async function publishGlobalChatMessage(
       tier: safeTier,
       isAdmin: admin,
       avatar: safeAvatar,
-      text: cleanText,
+      text: censoredText,
       createdAt: serverTimestamp(),
     },
     [`chat_cooldowns/${cleanUid}`]: serverTimestamp(),

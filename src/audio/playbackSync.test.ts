@@ -82,6 +82,9 @@ function makeFakeAudioElement() {
     __setPaused: (val: boolean) => {
       _paused = val;
     },
+    __setEnded: (val: boolean) => {
+      _ended = val;
+    },
   };
 
   return el;
@@ -223,5 +226,52 @@ describe('NyrPlayAudioEngine playback sync & playPrev recovery', () => {
     expect(activeEl.currentTime).toBe(0);
     expect(activeEl.play).toHaveBeenCalledTimes(1);
     expect(activeEl.paused).toBe(false);
+  });
+
+  it('completes transition cleanly when outgoing deck ends and syncs time/duration to incoming track', async () => {
+    const elements = setupMockGlobals();
+    const { NyrPlayAudioEngine } = await import('./synthAudioEngine');
+    const engine = new NyrPlayAudioEngine();
+    const transitions: string[] = [];
+    const timeUpdates: Array<[number, number]> = [];
+    const durations: number[] = [];
+
+    engine.setEventHandlers({
+      onTransitionComplete: (tr) => transitions.push(tr.id),
+      onTimeUpdate: (pos, dur) => timeUpdates.push([pos, dur]),
+      onDurationChange: (dur) => durations.push(dur),
+    });
+
+    await engine.setTrack(TRACK_A, true);
+    const outEl = elements[0];
+    outEl.currentTime = 178;
+
+    const started = await engine.startTransition(
+      { ...TRACK_B, durationSec: 215 },
+      { durationSec: 2 }
+    );
+    expect(started).toBe(true);
+
+    const inEl = elements[1];
+    inEl.duration = 215;
+    inEl.currentTime = 1.5;
+
+    // Outgoing song finishes early while incoming deck is already playing
+    outEl.__setEnded(true);
+    outEl.currentTime = 180;
+    // Trailing timeupdate while ended during transition must not overwrite progress
+    outEl.__emit('timeupdate');
+
+    const intervalMock = window.setInterval as unknown as {
+      mock: { calls: Array<[() => void, number]> };
+    };
+    const transitionFrame = intervalMock.mock.calls.find((c) => c[1] === 30)?.[0];
+    expect(transitionFrame).toBeTypeOf('function');
+    transitionFrame?.();
+
+    expect(transitions).toEqual([TRACK_B.id]);
+    expect(engine.getCurrentTrackId()).toBe(TRACK_B.id);
+    expect(durations).toContain(215);
+    expect(timeUpdates[timeUpdates.length - 1]).toEqual([1.5, 215]);
   });
 });

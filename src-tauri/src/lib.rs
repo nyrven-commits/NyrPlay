@@ -929,8 +929,10 @@ fn build_main_window(app: &AppHandle, fresh: bool) -> tauri::Result<WebviewWindo
         .resizable(true)
         .maximizable(true)
         .decorations(false)
-        .transparent(true)
-        .maximized(true)
+        // The main shell paints its own opaque background. Keeping the window
+        // non-transparent avoids a WebView2 compositing bug where a transparent
+        // window goes fully black after being maximized/fullscreened.
+        .transparent(false)
         .build()?;
     let _ = window.set_fullscreen(true);
     Ok(window)
@@ -943,7 +945,6 @@ fn promote_to_main(app: &AppHandle, fresh: bool) -> Result<(), String> {
         None => build_main_window(app, fresh).map_err(|error| error.to_string())?,
     };
     main.show().map_err(|error| error.to_string())?;
-    let _ = main.maximize();
     let _ = main.set_fullscreen(true);
     main.set_focus().map_err(|error| error.to_string())?;
     if let Some(setup) = setup {
@@ -1070,6 +1071,23 @@ fn open_external(url: String) -> Result<bool, String> {
 fn backend_ready(app: AppHandle) -> bool {
     log(&app, "renderer reported the bridge ready");
     true
+}
+
+/// Writes frontend boot/error diagnostics into shell.log. Black renderer
+/// screens otherwise leave no trace once the window is closed.
+#[tauri::command]
+fn renderer_log(app: AppHandle, level: String, message: String) {
+    let safe_level: String = level
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .take(24)
+        .collect();
+    let safe_message: String = message
+        .replace(['\r', '\n'], " ")
+        .chars()
+        .take(2000)
+        .collect();
+    log(&app, &format!("renderer {safe_level}: {safe_message}"));
 }
 
 #[tauri::command]
@@ -1313,6 +1331,7 @@ pub fn run() {
             close_auth_window,
             open_external,
             backend_ready,
+            renderer_log,
             get_bridge_secret,
             get_bridge_config,
             classify_track,

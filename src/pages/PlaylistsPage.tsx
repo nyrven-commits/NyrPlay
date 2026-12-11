@@ -16,6 +16,7 @@ export const PlaylistsPage: React.FC = () => {
     playPlaylist,
     playTrack,
     reorderPlaylistTrack,
+    shufflePlaylistTracks,
     removeTrackFromPlaylist,
     togglePlaylistMix,
     applyPlaylistMixPresetAll,
@@ -214,6 +215,16 @@ export const PlaylistsPage: React.FC = () => {
               </button>
               <button
                 type="button"
+                disabled={playlistTracks.length < 2}
+                onClick={() => shufflePlaylistTracks(activePlaylist.id)}
+                title="Acak urutan lagu di playlist ini"
+                className="px-gutter-md py-2 rounded-lg bg-dark-surface-container-high border border-white/15 font-label text-label-md text-dark-on-surface inline-flex items-center gap-1.5 hover:bg-dark-surface-bright disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                <span className="material-symbols-outlined text-title-md">shuffle</span>
+                <span>Acak Urutan</span>
+              </button>
+              <button
+                type="button"
                 aria-pressed={Boolean(activePlaylist.mixEnabled)}
                 onClick={() => togglePlaylistMix(activePlaylist.id)}
                 className={`px-gutter-md py-2 rounded-lg border font-label text-label-md inline-flex items-center gap-1.5 transition-all ${
@@ -298,7 +309,11 @@ export const PlaylistsPage: React.FC = () => {
                   ? activePlaylist.mixTransitions?.[mixTransitionKey(tr.id, nextTrack.id)] ?? MIX_PRESETS.auto
                   : null;
                 return (
-                  <React.Fragment key={tr.id}>
+                  <motion.div
+                    key={tr.id}
+                    layout
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  >
                     <div
                       draggable
                       onDragStart={() => setDragIdx(index)}
@@ -406,7 +421,7 @@ export const PlaylistsPage: React.FC = () => {
                         <span className="h-px flex-1 bg-white/10" />
                       </div>
                     )}
-                  </React.Fragment>
+                  </motion.div>
                 );
               })
             )}

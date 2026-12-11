@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { audioEngine } from '../audio/synthAudioEngine';
 import { WaveformSeekbar, formatTime } from '../components/FloatingPlayer';
 import { LyricsAuroraCanvas } from '../components/LyricsAuroraCanvas';
 import { CollabSlot, useLyricsCollabStage } from '../components/LyricsCollabStage';
@@ -191,11 +192,36 @@ export const LyricsPage: React.FC = () => {
     setVolume(Math.round(ratio * 100));
   };
 
-  const adjustedTime = progressSec + lyrics.offsetSec;
+  const [liveTimeSec, setLiveTimeSec] = useState(progressSec);
+
+  useEffect(() => {
+    setLiveTimeSec(progressSec);
+  }, [progressSec, videoId]);
+
   const displayLines = lyricState.lines;
   const timingAvailable = lyricState.hasTimestamps;
   const effectiveSyncMode =
     !timingAvailable || lyrics.syncMode === 'static' ? 'static' : lyrics.syncMode;
+
+  useEffect(() => {
+    if (!isPlaying || effectiveSyncMode === 'static' || reduced) {
+      return;
+    }
+    let rafId = 0;
+    const tick = () => {
+      const pos = audioEngine.getPositionSec();
+      if (typeof pos === 'number' && Number.isFinite(pos)) {
+        setLiveTimeSec(pos);
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [isPlaying, effectiveSyncMode, reduced, videoId]);
+
+  const adjustedTime = liveTimeSec + lyrics.offsetSec;
 
   const activeLineIndex = useMemo(() => {
     if (!displayLines.length || effectiveSyncMode === 'static') return -1;
@@ -364,31 +390,67 @@ export const LyricsPage: React.FC = () => {
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.24 }}
         ref={lyricScrollRef}
-        className={`flex flex-1 flex-col gap-6 py-3 overflow-y-auto pr-2 ${
+        className={`flex flex-1 flex-col gap-5 py-14 overflow-y-auto pr-2 ${
           lyrics.alignment === 'center' ? 'text-center items-center' : 'text-left'
         }`}
       >
         {displayLines.map((line, idx) => {
           const isActive = idx === activeLineIndex && effectiveSyncMode !== 'static';
-          const distance = Math.abs(idx - activeLineIndex);
-          const opacityClass =
-            effectiveSyncMode === 'static'
-              ? 'opacity-90'
-              : isActive
-                ? 'opacity-100'
-                : distance === 1
-                  ? 'opacity-80'
-                  : distance === 2
-                    ? 'opacity-65'
-                    : 'opacity-45';
+          const isPast = effectiveSyncMode !== 'static' && activeLineIndex >= 0 && idx < activeLineIndex;
+          const distance = activeLineIndex >= 0 ? Math.abs(idx - activeLineIndex) : 0;
 
           const nextLineSec =
-            displayLines[idx + 1]?.timeSec ?? Math.max(line.timeSec + 6, currentTrack.durationSec);
+            displayLines[idx + 1]?.timeSec ?? Math.max(line.timeSec + 5.5, currentTrack.durationSec);
+          const spanSec = Math.max(0.45, nextLineSec - line.timeSec);
           const lineProgress = Math.min(
             1,
-            Math.max(0, (adjustedTime - line.timeSec) / Math.max(1, nextLineSec - line.timeSec))
+            Math.max(0, (adjustedTime - line.timeSec) / spanSec)
           );
-          const words = line.text.split(' ');
+          const words = line.text.split(/\s+/).filter(Boolean);
+          const wordWeights = words.map((w) => Math.max(2, w.length + 1));
+          const totalWeight = Math.max(1, wordWeights.reduce((acc, w) => acc + w, 0));
+
+          const targetScale =
+            effectiveSyncMode === 'static' || reduced
+              ? 1
+              : isActive
+                ? 1.02
+                : distance === 1
+                  ? 0.85
+                  : 0.78;
+          const targetOpacity =
+            effectiveSyncMode === 'static'
+              ? 0.92
+              : isActive
+                ? 1
+                : distance === 1
+                  ? 0.56
+                  : distance === 2
+                    ? 0.34
+                    : 0.2;
+          const targetY =
+            effectiveSyncMode === 'static' || reduced
+              ? 0
+              : isActive
+                ? 0
+                : isPast
+                  ? -4
+                  : 5;
+          const targetBlur =
+            effectiveSyncMode === 'static' || reduced
+              ? 'blur(0px)'
+              : isActive
+                ? 'blur(0px)'
+                : distance === 1
+                  ? 'blur(0.4px)'
+                  : 'blur(1px)';
+
+          const litColor = isKaraokeActive
+            ? '#6EE7B7'
+            : 'var(--nyr-accent-soft, #EDE0FF)';
+          const dimColor = isPast
+            ? 'rgba(232, 223, 238, 0.42)'
+            : 'rgba(232, 223, 238, 0.34)';
 
           return (
             <motion.button
@@ -397,69 +459,96 @@ export const LyricsPage: React.FC = () => {
                 lyricLineRefs.current[idx] = element;
               }}
               type="button"
-              whileHover={lyrics.clickLineToSeek ? { x: lyrics.alignment === 'center' ? 0 : 4 } : undefined}
-              whileTap={lyrics.clickLineToSeek ? { scale: 0.99 } : undefined}
+              initial={false}
+              animate={{
+                scale: targetScale,
+                opacity: targetOpacity,
+                y: targetY,
+                filter: targetBlur,
+              }}
+              transition={
+                reduced
+                  ? { duration: 0.14 }
+                  : { type: 'spring', stiffness: 210, damping: 26, mass: 0.88 }
+              }
+              whileHover={lyrics.clickLineToSeek ? { x: lyrics.alignment === 'center' ? 0 : 4, opacity: Math.max(0.82, targetOpacity) } : undefined}
+              whileTap={lyrics.clickLineToSeek ? { scale: Math.max(0.75, targetScale * 0.98) } : undefined}
               onClick={() => {
                 if (lyrics.clickLineToSeek && timingAvailable) {
-                  seekTo(Math.max(0, line.timeSec - lyrics.offsetSec));
+                  const targetSec = Math.max(0, line.timeSec - lyrics.offsetSec);
+                  setLiveTimeSec(targetSec);
+                  seekTo(targetSec);
                 }
               }}
-              className={`group w-full flex flex-col gap-1.5 transition-all duration-200 focus:outline-none ${
+              style={{
+                transformOrigin: lyrics.alignment === 'center' ? 'center center' : 'left center',
+                willChange: 'transform, opacity',
+              }}
+              className={`group w-full flex flex-col gap-1.5 focus:outline-none ${
                 lyrics.alignment === 'center' ? 'items-center text-center' : 'items-start text-left'
               } ${
                 lyrics.clickLineToSeek && timingAvailable
-                  ? 'cursor-pointer hover:opacity-100'
+                  ? 'cursor-pointer'
                   : 'cursor-default'
               }`}
             >
-              {isActive && effectiveSyncMode === 'word' ? (
+              {isActive ? (
                 <span
-                  className={`font-headline ${activeFontClass} w-full flex flex-wrap gap-x-2 ${
+                  className={`font-headline ${activeFontClass} w-full flex flex-wrap gap-x-2.5 gap-y-0.5 ${
                     lyrics.alignment === 'center' ? 'justify-center text-center' : 'justify-start text-left'
                   }`}
-                  style={{ textShadow: '0 0 28px rgba(196,181,253,0.4)' }}
                 >
-                  {words.map((word, wIdx) => {
-                    const wordThreshold = wIdx / Math.max(1, words.length);
-                    const sung = lineProgress >= wordThreshold;
-                    return (
-                      <span
-                        key={`${word}-${wIdx}`}
-                        className={`transition-colors duration-150 ${
-                          sung
-                            ? isKaraokeActive
-                              ? 'text-emerald-300'
-                              : 'text-light-primary dark:text-dark-primary'
-                            : 'text-light-on-surface-variant/55 dark:text-dark-on-surface-variant/45'
-                        }`}
-                      >
-                        {word}
-                      </span>
-                    );
-                  })}
+                  {(() => {
+                    let cursor = 0;
+                    const effectiveProgress =
+                      effectiveSyncMode === 'line'
+                        ? Math.min(1, lineProgress / 0.42)
+                        : lineProgress;
+                    return words.map((word, wIdx) => {
+                      const weight = wordWeights[wIdx];
+                      const start = cursor / totalWeight;
+                      cursor += weight;
+                      const end = cursor / totalWeight;
+                      const span = Math.max(0.06, end - start);
+                      const wordFill = Math.min(1, Math.max(0, (effectiveProgress - start) / span));
+                      const easedFill = 1 - Math.pow(1 - wordFill, 2);
+                      const fillPct = Math.round(easedFill * 100);
+                      const trailPct = Math.min(100, fillPct + 10);
+
+                      return (
+                        <span
+                          key={`${word}-${wIdx}`}
+                          className="inline-block transition-[filter] duration-150"
+                          style={{
+                            backgroundImage: `linear-gradient(90deg, ${litColor} 0%, ${litColor} ${fillPct}%, ${dimColor} ${trailPct}%, ${dimColor} 100%)`,
+                            WebkitBackgroundClip: 'text',
+                            backgroundClip: 'text',
+                            WebkitTextFillColor: 'transparent',
+                            color: 'transparent',
+                            transform: reduced
+                              ? undefined
+                              : `translateY(${(-2.4 * easedFill).toFixed(2)}px) scale(${(1 + 0.025 * easedFill).toFixed(4)})`,
+                            filter:
+                              wordFill > 0.15
+                                ? isKaraokeActive
+                                  ? `drop-shadow(0 0 ${(14 * easedFill).toFixed(1)}px rgba(52, 211, 153, 0.48))`
+                                  : `drop-shadow(0 0 ${(14 * easedFill).toFixed(1)}px rgba(var(--nyr-accent-rgb, 168, 85, 247), 0.42))`
+                                : undefined,
+                          }}
+                        >
+                          {word}
+                        </span>
+                      );
+                    });
+                  })()}
                 </span>
               ) : (
                 <span
-                  className={`font-headline w-full transition-all duration-300 ${
-                    lyrics.alignment === 'center' ? 'text-center' : 'text-left'
+                  className={`font-headline w-full ${
+                    effectiveSyncMode === 'static' ? inactiveFontClass : activeFontClass
                   } ${
-                    isActive
-                      ? `${activeFontClass} ${
-                          isKaraokeActive
-                            ? 'text-emerald-300'
-                            : 'text-light-primary dark:text-dark-primary'
-                        }`
-                      : `${inactiveFontClass} text-light-on-surface-variant dark:text-dark-on-surface-variant ${opacityClass}`
-                  }`}
-                  style={
-                    isActive
-                      ? {
-                          textShadow: isKaraokeActive
-                            ? '0 0 32px rgba(52, 211, 153, 0.55)'
-                            : '0 0 28px rgba(196,181,253,0.4)',
-                        }
-                      : undefined
-                  }
+                    lyrics.alignment === 'center' ? 'text-center' : 'text-left'
+                  } text-light-on-surface-variant dark:text-dark-on-surface-variant`}
                 >
                   {line.text}
                 </span>
@@ -672,8 +761,8 @@ export const LyricsPage: React.FC = () => {
                 />
                 {currentTrack.cover ? (
                   <motion.img
-                    key={currentTrack.id}
-                    initial={{ opacity: 0.5, scale: 0.96 }}
+                    key={`${currentTrack.id}-${currentTrack.cover}`}
+                    initial={{ opacity: 0.45, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.35 }}
                     src={currentTrack.cover}

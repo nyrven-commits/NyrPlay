@@ -6,6 +6,7 @@ import { getCBFRecommendations } from '../utils/recommendationEngine';
 import { artistKeyOf, detectTrackScene, pickNextSmartShuffleTrack } from '../utils/smartShuffle';
 import { MIX_PRESETS, mixTransitionKey, transitionDurationSec } from '../utils/mixEngine';
 import { LIKED_PLAYLIST_ID, syncLikedSongsPlaylist } from '../utils/likedPlaylist';
+import { shuffleTrackIds } from '../utils/playlistShuffle';
 import {
   computeStreakDays,
   isAdminEmail,
@@ -40,6 +41,12 @@ import {
 } from '../utils/profileCooldowns';
 import { useHeadsetAutoPause } from '../hooks/useHeadsetAutoPause';
 import {
+  censorChatMessage,
+  inspectDisplayName,
+  inspectUsername,
+} from '../lib/badwords';
+import { registerFuzzyTracks } from '../lib/fuzzySearch';
+import {
   api,
   ApiError,
   karaokeStreamUrlFor,
@@ -59,9 +66,11 @@ import {
   fetchFirebaseTracks,
   fetchProfileFromFirebase,
   fetchUserDataFromFirebase,
+  fetchUserSettingsFromFirebase,
   releaseCloudUsername,
   saveProfileToFirebase,
   saveUserDataToFirebase,
+  saveUserSettingsToFirebase,
   upsertCloudCatalogTracks,
 } from '../lib/firebaseService';
 import {
@@ -89,6 +98,7 @@ import type {
   BridgeUserProfile,
   ChatMessage,
   CloudTasteProfile,
+  CloudUserSettings,
   CollectionTab,
   IntegrationsSettings,
   LibrarySettings,
@@ -232,6 +242,26 @@ export const DEFAULT_INTEGRATIONS: IntegrationsSettings = {
   ytmApiBridgeUrl: 'http://127.0.0.1:8797',
 };
 
+interface SettingsSnapshot {
+  appearance: AppearanceSettings;
+  audio: AudioSettings;
+  lyrics: LyricsSettings;
+  playback: PlaybackSettings;
+  library: LibrarySettings;
+  integrations: IntegrationsSettings;
+}
+
+function serializeSettingsSnapshot(snapshot: SettingsSnapshot): string {
+  return JSON.stringify({
+    appearance: snapshot.appearance,
+    audio: snapshot.audio,
+    lyrics: snapshot.lyrics,
+    playback: snapshot.playback,
+    library: snapshot.library,
+    integrations: snapshot.integrations,
+  });
+}
+
 export const DEFAULT_PROFILE: UserProfile = {
   name: 'Listener',
   username: '@local',
@@ -368,6 +398,7 @@ interface NyrPlayContextValue {
   addTrackToPlaylist: (playlistId: string, trackId: string) => void;
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   reorderPlaylistTrack: (playlistId: string, fromIndex: number, toIndex: number) => void;
+  shufflePlaylistTracks: (playlistId: string) => void;
   importLocalFiles: (files: FileList | File[]) => void;
   importPlaylistFromUrl: (
     url: string,
@@ -600,6 +631,26 @@ export const NyrPlayProvider: React.FC<{
     ...DEFAULT_INTEGRATIONS,
     ...((saved.integrations as Partial<IntegrationsSettings>) ?? {}),
   }));
+
+  // Account-scoped settings sync: only write when the snapshot actually changes.
+  const settingsSnapshotRef = useRef<SettingsSnapshot>({
+    appearance,
+    audio,
+    lyrics,
+    playback,
+    library,
+    integrations,
+  });
+  settingsSnapshotRef.current = { appearance, audio, lyrics, playback, library, integrations };
+  const settingsSerialized = serializeSettingsSnapshot(settingsSnapshotRef.current);
+  const settingsBaselineRef = useRef<string | null>(null);
+  const settingsSaveSeqRef = useRef(0);
+
+  // Account-scoped progress sync: user_data is only written when it changes.
+  const collectionsSyncBaselineRef = useRef<string | null>(null);
+  const userDataSaveSeqRef = useRef(0);
+  const lastListeningBucketRef = useRef<number | null>(null);
+  const wasPlayingRef = useRef(false);
   const [profile, setProfile] = useState<UserProfile>(() => {
     const base = {
       ...DEFAULT_PROFILE,
@@ -693,6 +744,18 @@ export const NyrPlayProvider: React.FC<{
       ? (saved.trackPlayCounts as Record<string, number>)
       : {}
   );
+  const [offlineTrackIds, setOfflineTrackIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('nyrplay_offline_tracks');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed as string[];
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [activeChatChannel, setActiveChatChannel] = useState<ChatMessage['channel']>('general');
   const [chatConnectionStatus, setChatConnectionStatus] = useState<ChatConnectionStatus>('connecting');
@@ -709,6 +772,19 @@ export const NyrPlayProvider: React.FC<{
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [windowMaximized, setWindowMaximized] = useState(false);
   const [onBatteryPower, setOnBatteryPower] = useState(false);
+
+  // Offline track cache: tracks played more than 3 times are available for offline playback
+  useEffect(() => {
+    const offlineIds = Object.entries(trackPlayCounts)
+      .filter(([, count]) => count > 3)
+      .map(([id]) => id);
+    setOfflineTrackIds(offlineIds);
+    try {
+      localStorage.setItem('nyrplay_offline_tracks', JSON.stringify(offlineIds));
+    } catch {
+      // ignore quota errors
+    }
+  }, [trackPlayCounts]);
 
   const scrobbledTrackRef = useRef<string | null>(null);
   const tracksRef = useRef<Track[]>([]);
@@ -742,8 +818,13 @@ export const NyrPlayProvider: React.FC<{
   const recTimerRef = useRef<number | null>(null);
 
   const currentTrack = useMemo(
-    () => tracks.find((t) => t.id === currentTrackId) ?? tracks[0] ?? EMPTY_TRACK,
-    [tracks, currentTrackId]
+    () =>
+      tracks.find((t) => t.id === currentTrackId) ??
+      recommendedTracks.find((t) => t.id === currentTrackId) ??
+      (currentTrackId ? catalogTracksRef.current.get(currentTrackId) : undefined) ??
+      tracks[0] ??
+      EMPTY_TRACK,
+    [tracks, recommendedTracks, currentTrackId]
   );
 
   useEffect(() => {
@@ -993,6 +1074,51 @@ export const NyrPlayProvider: React.FC<{
   const firebaseUidRef = useRef(firebaseUid);
   const revalidationInFlightRef = useRef<Promise<void> | null>(null);
   const signingOutRef = useRef(false);
+  const cloudFlushSnapshotRef = useRef<{
+    userKey: string;
+    favoriteIds: string[];
+    playHistory: string[];
+    playlists: Playlist[];
+    taste?: CloudTasteProfile;
+    profile: UserProfile;
+  } | null>(null);
+
+  // Push the latest local snapshot to Firestore before sign-out / app close.
+  const flushCloudSnapshot = useCallback(async (): Promise<void> => {
+    const snap = cloudFlushSnapshotRef.current;
+    if (!snap) return;
+    const jobs: Array<Promise<unknown>> = [
+      saveUserDataToFirebase(
+        snap.userKey,
+        snap.favoriteIds,
+        snap.playHistory,
+        snap.playlists,
+        snap.taste
+      ),
+      saveProfileToFirebase(snap.userKey, snap.profile),
+    ];
+    // Account settings are only written when they differ from the last synced
+    // snapshot, so a plain sign-out never re-posts unchanged data.
+    const settingsSnapshot = settingsSnapshotRef.current;
+    const serializedSettings = serializeSettingsSnapshot(settingsSnapshot);
+    if (
+      settingsBaselineRef.current !== null &&
+      serializedSettings !== settingsBaselineRef.current
+    ) {
+      const seq = ++settingsSaveSeqRef.current;
+      jobs.push(
+        saveUserSettingsToFirebase(snap.userKey, {
+          ...settingsSnapshot,
+          updatedAt: new Date().toISOString(),
+        }).then((ok) => {
+          if (ok && seq === settingsSaveSeqRef.current) {
+            settingsBaselineRef.current = serializedSettings;
+          }
+        })
+      );
+    }
+    await Promise.allSettled(jobs);
+  }, []);
 
   useEffect(() => {
     firebaseUidRef.current = firebaseUid;
@@ -1007,8 +1133,15 @@ export const NyrPlayProvider: React.FC<{
       setFirebaseUid(bridged.firebaseUid);
       setHasUnlinkedLegacyAccount(nextHasUnlinkedLegacy);
       if (switchedUser) {
+        // Persist the outgoing account's latest snapshot before dropping its cache.
+        void flushCloudSnapshot();
         clearUserLocalStorage(previousUid);
         cloudHydratedFor.current = null;
+        setCloudSettingsLoaded(false);
+        settingsBaselineRef.current = null;
+        collectionsSyncBaselineRef.current = null;
+        lastListeningBucketRef.current = null;
+        wasPlayingRef.current = false;
         shuffleCycleRef.current.clear();
         shuffleBackStackRef.current = [];
         recentArtistsRef.current = [];
@@ -1029,6 +1162,13 @@ export const NyrPlayProvider: React.FC<{
           avatar: bridged.avatarUrl || DEFAULT_PROFILE.avatar,
           username: bridged.email ? `@${bridged.email.split('@')[0]}` : DEFAULT_PROFILE.username,
         });
+        // Reset settings to defaults for the new user; cloud hydration will overwrite
+        setAppearance({ ...DEFAULT_APPEARANCE });
+        setAudio({ ...DEFAULT_AUDIO });
+        setLyrics({ ...DEFAULT_LYRICS });
+        setPlayback({ ...DEFAULT_PLAYBACK });
+        setLibrary({ ...DEFAULT_LIBRARY });
+        setIntegrations({ ...DEFAULT_INTEGRATIONS });
         refreshLibrary().catch(() => {});
         return;
       }
@@ -1040,7 +1180,7 @@ export const NyrPlayProvider: React.FC<{
         username: bridged.email ? `@${bridged.email.split('@')[0]}` : prev.username,
       }));
     },
-    [refreshLibrary]
+    [flushCloudSnapshot, refreshLibrary]
   );
 
   useEffect(() => {
@@ -1049,8 +1189,12 @@ export const NyrPlayProvider: React.FC<{
       signingOutRef.current = true;
       setIsPlaying(false);
       audioEngine.setPlaying(false);
+      // Best-effort final cloud sync before the session is closed.
+      await flushCloudSnapshot();
       await signOutUnifiedSession();
-      clearUserLocalStorage(firebaseUidRef.current);
+      // Do NOT wipe user settings from localStorage — they are synced to Firestore
+      // and will be restored on next login via cloud hydration. Only auth/session
+      // data is cleared by signOutUnifiedSession().
       if (isTauri()) {
         returnToSetupWindow().catch(() => window.location.reload());
       } else {
@@ -1109,20 +1253,25 @@ export const NyrPlayProvider: React.FC<{
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, [applyAuthenticatedProfile]);
+  }, [applyAuthenticatedProfile, flushCloudSnapshot]);
 
   // Firestore cloud backup: gated strictly on online Firebase UID (never email/default_user).
   const cloudUserKey = authMode === 'online' && firebaseUid ? firebaseUid : '';
   const cloudHydratedFor = useRef<string | null>(null);
   const [accountResolved, setAccountResolved] = useState(() => Boolean(initialAuth));
   const [cloudReady, setCloudReady] = useState(false);
+  const [cloudSettingsLoaded, setCloudSettingsLoaded] = useState(false);
 
   useEffect(() => {
     if (!accountResolved || !cloudUserKey) {
       setCloudReady(false);
       return;
     }
-    if (cloudHydratedFor.current === cloudUserKey) return;
+    if (cloudHydratedFor.current === cloudUserKey) {
+      // Re-entering online mode for the same account: hydration is already done.
+      setCloudReady(true);
+      return;
+    }
     cloudHydratedFor.current = cloudUserKey;
     let cancelled = false;
     setCloudReady(false);
@@ -1130,9 +1279,11 @@ export const NyrPlayProvider: React.FC<{
     Promise.all([
       fetchProfileFromFirebase(cloudUserKey),
       fetchUserDataFromFirebase(cloudUserKey),
+      fetchUserSettingsFromFirebase(cloudUserKey),
     ])
-      .then(([cloudProfile, cloudData]) => {
+      .then(([cloudProfile, cloudData, cloudSettingsResult]) => {
         if (cancelled) return;
+        const cloudSettings = cloudSettingsResult.settings ?? cloudData?.settings ?? null;
         if (cloudProfile) {
           let syncedDisplayName = '';
           let syncedAvatar: string | null = null;
@@ -1227,6 +1378,46 @@ export const NyrPlayProvider: React.FC<{
               .catch(() => {});
           }
         }
+        const knownCloudState = cloudSettingsResult.ok || Boolean(cloudData);
+        const currentSettings = settingsSnapshotRef.current;
+        const mergedSettings = {
+          appearance: { ...currentSettings.appearance, ...(cloudSettings?.appearance ?? {}) },
+          audio: { ...currentSettings.audio, ...(cloudSettings?.audio ?? {}) },
+          lyrics: { ...currentSettings.lyrics, ...(cloudSettings?.lyrics ?? {}) },
+          playback: { ...currentSettings.playback, ...(cloudSettings?.playback ?? {}) },
+          library: { ...currentSettings.library, ...(cloudSettings?.library ?? {}) },
+          integrations: { ...currentSettings.integrations, ...(cloudSettings?.integrations ?? {}) },
+        };
+        if (cloudSettings) {
+          // Cloud wins on login. Apply the merged snapshot as one update.
+          setAppearance(mergedSettings.appearance);
+          setAudio(mergedSettings.audio);
+          setLyrics(mergedSettings.lyrics);
+          setPlayback(mergedSettings.playback);
+          setLibrary(mergedSettings.library);
+          setIntegrations(mergedSettings.integrations);
+        }
+        if (knownCloudState) {
+          if (cloudSettings) {
+            // The stored settings are now the baseline; logging in must not re-post them.
+            settingsBaselineRef.current = serializeSettingsSnapshot(mergedSettings);
+          } else {
+            // Cloud has no settings yet. Treat defaults as the synced baseline;
+            // the change-only effect below uploads local settings if customized.
+            settingsBaselineRef.current = serializeSettingsSnapshot({
+              appearance: DEFAULT_APPEARANCE,
+              audio: DEFAULT_AUDIO,
+              lyrics: DEFAULT_LYRICS,
+              playback: DEFAULT_PLAYBACK,
+              library: DEFAULT_LIBRARY,
+              integrations: DEFAULT_INTEGRATIONS,
+            });
+          }
+        } else {
+          // Firestore state is unknown: never overwrite it with local defaults.
+          settingsBaselineRef.current = null;
+        }
+        setCloudSettingsLoaded(knownCloudState);
       })
       .finally(() => {
         if (!cancelled) setCloudReady(true);
@@ -1318,6 +1509,7 @@ export const NyrPlayProvider: React.FC<{
       !genreWeights &&
       !profile.vibe &&
       totalListeningSec === 0 &&
+      Object.keys(trimmedDaily).length === 0 &&
       Object.keys(trimmedPlayCounts).length === 0
     ) {
       return undefined;
@@ -1348,14 +1540,6 @@ export const NyrPlayProvider: React.FC<{
     trackPlayCounts,
   ]);
 
-  const cloudFlushSnapshotRef = useRef<{
-    userKey: string;
-    favoriteIds: string[];
-    playHistory: string[];
-    playlists: Playlist[];
-    taste?: CloudTasteProfile;
-    profile: UserProfile;
-  } | null>(null);
   cloudFlushSnapshotRef.current = cloudUserKey
     ? {
         userKey: cloudUserKey,
@@ -1368,24 +1552,78 @@ export const NyrPlayProvider: React.FC<{
     : null;
 
   const listeningBucket = Math.floor(totalListeningSec / 20);
-  useEffect(() => {
-    if (!cloudReady || !cloudUserKey) return;
-    const timer = window.setTimeout(() => {
-      saveUserDataToFirebase(
-        cloudUserKey,
+  const collectionsSerialized = useMemo(
+    () =>
+      JSON.stringify({
         favoriteIds,
         playHistory,
         playlists,
-        resolvedTasteProfile
+        taste: resolvedTasteProfile
+          ? {
+              ...resolvedTasteProfile,
+              // Progress fields are synced by the listening bucket below.
+              totalListeningSec: undefined,
+              dailyListeningSec: undefined,
+              updatedAt: undefined,
+            }
+          : null,
+      }),
+    [favoriteIds, playHistory, playlists, resolvedTasteProfile]
+  );
+
+  // Sync favorites, playlists and taste only when their stable content changes.
+  useEffect(() => {
+    if (!cloudReady || !cloudUserKey) return;
+    if (collectionsSyncBaselineRef.current === null) {
+      collectionsSyncBaselineRef.current = collectionsSerialized;
+      return;
+    }
+    if (collectionsSerialized === collectionsSyncBaselineRef.current) return;
+    const seq = ++userDataSaveSeqRef.current;
+    const timer = window.setTimeout(() => {
+      saveUserDataToFirebase(
+        cloudUserKey,
+        favoriteIdsRef.current,
+        playHistoryRef.current,
+        playlistsRef.current,
+        cloudFlushSnapshotRef.current?.taste
+      )
+        .then((ok) => {
+          if (ok && seq === userDataSaveSeqRef.current) {
+            collectionsSyncBaselineRef.current = collectionsSerialized;
+          }
+        })
+        .catch(() => {});
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [cloudReady, cloudUserKey, collectionsSerialized]);
+
+  // Listening seconds and streak history are written every 20s of playback.
+  useEffect(() => {
+    if (!cloudReady || !cloudUserKey) return;
+    if (lastListeningBucketRef.current === null) {
+      lastListeningBucketRef.current = listeningBucket;
+      return;
+    }
+    if (listeningBucket === lastListeningBucketRef.current) return;
+    lastListeningBucketRef.current = listeningBucket;
+    const timer = window.setTimeout(() => {
+      saveUserDataToFirebase(
+        cloudUserKey,
+        favoriteIdsRef.current,
+        playHistoryRef.current,
+        playlistsRef.current,
+        cloudFlushSnapshotRef.current?.taste
       ).catch(() => {});
     }, 1200);
     return () => window.clearTimeout(timer);
-    // Sync every 20s listening bucket plus whenever collections/playlists/favorites change
-  }, [cloudReady, cloudUserKey, favoriteIds, playHistory, playlists, listeningBucket]);
+  }, [cloudReady, cloudUserKey, listeningBucket]);
 
-  // Flush listening hours immediately on pause or window close
+  // Flush listening hours when playback actually pauses.
   useEffect(() => {
-    if (!cloudReady || !cloudUserKey || isPlaying) return;
+    const wasPlaying = wasPlayingRef.current;
+    wasPlayingRef.current = isPlaying;
+    if (!cloudReady || !cloudUserKey || isPlaying || !wasPlaying) return;
     saveUserDataToFirebase(
       cloudUserKey,
       favoriteIdsRef.current,
@@ -1397,20 +1635,11 @@ export const NyrPlayProvider: React.FC<{
 
   useEffect(() => {
     const flushOnLeave = () => {
-      const snap = cloudFlushSnapshotRef.current;
-      if (!snap) return;
-      saveUserDataToFirebase(
-        snap.userKey,
-        snap.favoriteIds,
-        snap.playHistory,
-        snap.playlists,
-        snap.taste
-      ).catch(() => {});
-      saveProfileToFirebase(snap.userKey, snap.profile).catch(() => {});
+      void flushCloudSnapshot();
     };
     window.addEventListener('beforeunload', flushOnLeave);
     return () => window.removeEventListener('beforeunload', flushOnLeave);
-  }, []);
+  }, [flushCloudSnapshot]);
 
   useEffect(() => {
     if (!cloudReady || !cloudUserKey) return;
@@ -1419,6 +1648,29 @@ export const NyrPlayProvider: React.FC<{
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [cloudReady, cloudUserKey, profile]);
+
+  // Change-only cloud sync for account settings. Nothing is written when the
+  // snapshot matches the last synced state (including right after login hydration).
+  useEffect(() => {
+    if (!cloudReady || !cloudUserKey || !cloudSettingsLoaded) return;
+    if (settingsSerialized === settingsBaselineRef.current) return;
+    const seq = ++settingsSaveSeqRef.current;
+    const timer = window.setTimeout(() => {
+      const snapshot = settingsSnapshotRef.current;
+      const serializedAtSave = serializeSettingsSnapshot(snapshot);
+      saveUserSettingsToFirebase(cloudUserKey, {
+        ...snapshot,
+        updatedAt: new Date().toISOString(),
+      })
+        .then((ok) => {
+          if (ok && seq === settingsSaveSeqRef.current) {
+            settingsBaselineRef.current = serializedAtSave;
+          }
+        })
+        .catch(() => {});
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [cloudReady, cloudUserKey, cloudSettingsLoaded, settingsSerialized]);
 
   const recordSignal: NyrPlayContextValue['recordSignal'] = useCallback(
     (kind, trackId, extra = {}) => {
@@ -1819,36 +2071,52 @@ export const NyrPlayProvider: React.FC<{
 
       let nameChanged = false;
       if (patch.name !== undefined) {
-        const cleanName = sanitizeSafeText(patch.name, 120);
-        if (cleanName && cleanName !== sanitizeSafeText(prev.name, 120)) {
-          const nameCd = getCooldownStatus(prev.nameUpdatedAt, DISPLAY_NAME_COOLDOWN_MS, nowMs);
-          if (nameCd.allowed) {
-            safeNext.name = cleanName;
-            safeNext.nameUpdatedAt = nowIso;
-            nameChanged = true;
-          } else {
-            blockedMessages.push({
-              title: 'Batas Ganti Display Name',
-              body: `Display name hanya bisa diganti 1x per 14 hari. Tunggu ${formatRemainingDurationId(nameCd.remainingMs)}.`,
-            });
+        const nameViolation = inspectDisplayName(patch.name);
+        if (nameViolation) {
+          blockedMessages.push({
+            title: 'Display Name Ditolak',
+            body: nameViolation.message,
+          });
+        } else {
+          const cleanName = sanitizeSafeText(patch.name, 120);
+          if (cleanName && cleanName !== sanitizeSafeText(prev.name, 120)) {
+            const nameCd = getCooldownStatus(prev.nameUpdatedAt, DISPLAY_NAME_COOLDOWN_MS, nowMs);
+            if (nameCd.allowed) {
+              safeNext.name = cleanName;
+              safeNext.nameUpdatedAt = nowIso;
+              nameChanged = true;
+            } else {
+              blockedMessages.push({
+                title: 'Batas Ganti Display Name',
+                body: `Display name hanya bisa diganti 1x per 14 hari. Tunggu ${formatRemainingDurationId(nameCd.remainingMs)}.`,
+              });
+            }
           }
         }
       }
 
       let usernameChanged = false;
       if (patch.username !== undefined) {
-        const cleanUsername = sanitizeSafeText(patch.username, 64);
-        if (cleanUsername && cleanUsername !== sanitizeSafeText(prev.username, 64)) {
-          const userCd = getCooldownStatus(prev.usernameUpdatedAt, USERNAME_COOLDOWN_MS, nowMs);
-          if (userCd.allowed) {
-            safeNext.username = cleanUsername;
-            safeNext.usernameUpdatedAt = nowIso;
-            usernameChanged = true;
-          } else {
-            blockedMessages.push({
-              title: 'Batas Ganti Username',
-              body: `Username hanya bisa diganti 1x per 30 hari. Tunggu ${formatRemainingDurationId(userCd.remainingMs)}.`,
-            });
+        const usernameViolation = inspectUsername(patch.username);
+        if (usernameViolation) {
+          blockedMessages.push({
+            title: 'Username Ditolak',
+            body: usernameViolation.message,
+          });
+        } else {
+          const cleanUsername = sanitizeSafeText(patch.username, 64);
+          if (cleanUsername && cleanUsername !== sanitizeSafeText(prev.username, 64)) {
+            const userCd = getCooldownStatus(prev.usernameUpdatedAt, USERNAME_COOLDOWN_MS, nowMs);
+            if (userCd.allowed) {
+              safeNext.username = cleanUsername;
+              safeNext.usernameUpdatedAt = nowIso;
+              usernameChanged = true;
+            } else {
+              blockedMessages.push({
+                title: 'Batas Ganti Username',
+                body: `Username hanya bisa diganti 1x per 30 hari. Tunggu ${formatRemainingDurationId(userCd.remainingMs)}.`,
+              });
+            }
           }
         }
       }
@@ -1981,6 +2249,7 @@ export const NyrPlayProvider: React.FC<{
     if (incoming.length === 0) return;
     const filtered = filterOfficialTracks(incoming, DEFAULT_LIBRARY_FILTER_OPTIONS);
     if (filtered.length === 0) return;
+    registerFuzzyTracks(filtered);
     const map = catalogTracksRef.current;
     for (const track of filtered) {
       if (!track.id) continue;
@@ -1992,6 +2261,10 @@ export const NyrPlayProvider: React.FC<{
       map.delete(oldestKey);
     }
   }, []);
+
+  useEffect(() => {
+    if (tracks.length > 0) registerFuzzyTracks(tracks);
+  }, [tracks]);
 
   const resolveTrackById = useCallback((trackId: string): Track | undefined => {
     if (!trackId) return undefined;
@@ -2092,6 +2365,7 @@ export const NyrPlayProvider: React.FC<{
           activePlaylistIdRef.current = null;
         }
       }
+      currentTrackRef.current = target;
       setCurrentTrackId(target.id);
       setProgressSec(0);
       setIsPlaying(true);
@@ -2458,8 +2732,13 @@ export const NyrPlayProvider: React.FC<{
         setQueueIds((q) => q.filter((id) => id !== nextTrack.id && id !== prev.id));
         scrobbledTrackRef.current = null;
         autoTransitionTriggeredRef.current = '';
+        currentTrackRef.current = nextTrack;
+        setTracks((list) =>
+          list.some((track) => track.id === nextTrack.id) ? list : [nextTrack, ...list]
+        );
         setCurrentTrackId(nextTrack.id);
-        setProgressSec(0);
+        setProgressSec(audioEngine.getPositionSec() ?? 0);
+        setCrossfadeAnimating(false);
         setIsPlaying(true);
         setPlayHistory((h) => [nextTrack.id, ...h.filter((id) => id !== nextTrack.id)].slice(0, 50));
         setTrackPlayCounts((prev) => ({
@@ -2603,11 +2882,14 @@ export const NyrPlayProvider: React.FC<{
     [totalListeningSec, profile.email]
   );
   const computedStreakDays = useMemo(
-    () => computeStreakDays(dailyListeningSec),
+    () => (Object.keys(dailyListeningSec).length > 0 ? computeStreakDays(dailyListeningSec) : null),
     [dailyListeningSec]
   );
 
   useEffect(() => {
+    // With no local/cloud daily history yet, keep the streak value hydrated from the
+    // cloud profile instead of overwriting it with 0.
+    if (computedStreakDays === null) return;
     setProfile((prev) => {
       const nextTier = resolvedTier.displayLabel;
       const nextStreak = computedStreakDays;
@@ -3126,6 +3408,26 @@ export const NyrPlayProvider: React.FC<{
       })
     );
   }, []);
+
+  const shufflePlaylistTracks = useCallback(
+    (playlistId: string) => {
+      const target = playlistsRef.current.find((pl) => pl.id === playlistId);
+      if (!target || target.trackIds.length < 2) return;
+      const shuffledIds = shuffleTrackIds(target.trackIds);
+      const nextPlaylists = playlistsRef.current.map((pl) =>
+        pl.id === playlistId
+          ? { ...pl, trackIds: shuffledIds, updatedLabel: 'Urutan diacak' }
+          : pl
+      );
+      playlistsRef.current = nextPlaylists;
+      setPlaylists(nextPlaylists);
+      if (activePlaylistIdRef.current === playlistId) {
+        setQueueIds(shuffledIds);
+      }
+      pushToast('Urutan Playlist Diacak', target.name, 'info');
+    },
+    [pushToast]
+  );
 
   const importLocalFiles = useCallback(
     async (files: FileList | File[]) => {
@@ -3746,6 +4048,14 @@ export const NyrPlayProvider: React.FC<{
         );
         return false;
       }
+      const censored = censorChatMessage(clean);
+      if (censored.censoredCount > 0) {
+        pushToast(
+          'Pesan Disensor',
+          `${censored.censoredCount} kata tidak pantas disensor otomatis sebelum dikirim.`,
+          'info'
+        );
+      }
       const email = profile.email;
       const admin = isAdminEmail(email);
       try {
@@ -3756,7 +4066,7 @@ export const NyrPlayProvider: React.FC<{
           tier: resolvedTier.tier.label,
           isAdmin: admin,
           avatar: profile.avatar,
-          text: clean,
+          text: censored.text,
         });
         if (!sent) {
           pushToast(
@@ -3830,8 +4140,11 @@ export const NyrPlayProvider: React.FC<{
       onConfirm: async () => {
         setIsPlaying(false);
         audioEngine.setPlaying(false);
+        // Save the latest settings/progress to Firestore before closing the session.
+        await flushCloudSnapshot();
         await signOutUnifiedSession();
-        clearUserLocalStorage(firebaseUidRef.current);
+        // Keep the per-UID local cache: it is the offline fallback, and clearing it
+        // on sign-out is what made settings appear to "reset" on the next login.
         if (isTauri()) {
           returnToSetupWindow().catch(() => window.location.reload());
           return;
@@ -3839,7 +4152,7 @@ export const NyrPlayProvider: React.FC<{
         window.setTimeout(() => window.location.reload(), 120);
       },
     });
-  }, [showAlert]);
+  }, [flushCloudSnapshot, showAlert]);
 
   const value: NyrPlayContextValue = {
     splashVisible,
@@ -3908,6 +4221,7 @@ export const NyrPlayProvider: React.FC<{
     addTrackToPlaylist,
     removeTrackFromPlaylist,
     reorderPlaylistTrack,
+    shufflePlaylistTracks,
     importLocalFiles,
     importPlaylistFromUrl,
     setOutputDeviceId,

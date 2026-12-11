@@ -1,5 +1,5 @@
 export function normalizeHex(hex: string): string {
-  const clean = hex.trim().replace(/^#/, '');
+  const clean = String(hex ?? '').trim().replace(/^#/, '');
   if (/^[0-9a-fA-F]{6}$/.test(clean)) return `#${clean.toUpperCase()}`;
   if (/^[0-9a-fA-F]{3}$/.test(clean)) {
     return `#${clean

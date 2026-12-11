@@ -1,0 +1,360 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NyrPlay Android — Artist &amp; Albums</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-purple': '#7C3AED',
+        'lavender-glow': '#A476FF',
+        'obsidian-deep': '#0B0812',
+        'success': '#22C55E',
+        'warning': '#F59E0B',
+        'light-primary': '#630ED4',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7C3AED',
+        'light-on-primary-container': '#EDE0FF',
+        'light-secondary': '#6A4FA0',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4A7FF',
+        'light-on-secondary-container': '#523787',
+        'light-tertiary': '#7D3D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A15100',
+        'light-on-tertiary-container': '#FFE0CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF7FF',
+        'light-on-background': '#1D1A24',
+        'light-surface': '#FEF7FF',
+        'light-surface-dim': '#DFD7E6',
+        'light-surface-bright': '#FEF7FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F1FF',
+        'light-surface-container': '#F3EBFA',
+        'light-surface-container-high': '#EDE5F4',
+        'light-surface-container-highest': '#E8DFEE',
+        'light-on-surface': '#1D1A24',
+        'light-surface-variant': '#E9DEF4',
+        'light-on-surface-variant': '#4A4455',
+        'light-outline': '#7B7487',
+        'light-outline-variant': '#CCC3D8',
+        'light-inverse-surface': '#332F39',
+        'light-inverse-on-surface': '#F6EEFC',
+        'light-inverse-primary': '#D2BBFF',
+        'dark-primary': '#D2BBFF',
+        'dark-on-primary': '#3F008E',
+        'dark-primary-container': '#7C3AED',
+        'dark-on-primary-container': '#EDE0FF',
+        'dark-secondary': '#D2BBFF',
+        'dark-on-secondary': '#3B1E6F',
+        'dark-secondary-container': '#523787',
+        'dark-on-secondary-container': '#C3A6FF',
+        'dark-tertiary': '#FFB784',
+        'dark-on-tertiary': '#4F2500',
+        'dark-tertiary-container': '#A15100',
+        'dark-on-tertiary-container': '#FFE0CD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#15121B',
+        'dark-on-background': '#E8DFEE',
+        'dark-surface': '#15121B',
+        'dark-surface-dim': '#15121B',
+        'dark-surface-bright': '#3C3742',
+        'dark-surface-container-lowest': '#100D16',
+        'dark-surface-container-low': '#1D1A24',
+        'dark-surface-container': '#221E28',
+        'dark-surface-container-high': '#2C2833',
+        'dark-surface-container-highest': '#37333E',
+        'dark-on-surface': '#E8DFEE',
+        'dark-surface-variant': '#4A4455',
+        'dark-on-surface-variant': '#CCC3D8',
+        'dark-outline': '#958DA1',
+        'dark-outline-variant': '#4A4455',
+        'dark-inverse-surface': '#E8DFEE',
+        'dark-inverse-on-surface': '#332F39',
+        'dark-inverse-primary': '#732EE4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '28px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Afacad Flux"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'instant-feedback': '120ms',
+        'micro-interaction': '180ms',
+        'page-transition': '220ms',
+        'panel-slide': '280ms',
+        'shared-element': '360ms',
+      },
+      transitionDelay: {
+        'instant-feedback': '0ms',
+        'micro-interaction': '0ms',
+        'page-transition': '0ms',
+        'panel-slide': '0ms',
+        'shared-element': '0ms',
+      },
+      transitionTimingFunction: {
+        'instant-feedback': 'ease-out',
+        'micro-interaction': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'page-transition': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'panel-slide': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'shared-element': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-obsidian-deep text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container pb-56">
+
+  <div class="relative min-h-[884px] w-full flex flex-col bg-obsidian-deep overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSn2I-vwU6q-uP2_lnpME_rOLsTTFO23Av4PmbbQuOIVoK5VI4rJQT9NI2OP3EyYZkL9kmYxbRWbEvKRbOYOvs7mxmnvhp4gU1_vG0wFsE5GHOjVOwxuN0piVq-yejhWmJSSn3HEoUAZ6IqFAu1SeJy2-RaDZyLoEO0HiggwYUudN3U-VYfj40rrB_2qOce0zwkv_TIvxjAP-iPEwJLDLOrHd7VI3DypI9DVrFMAi9Yh8Tm-xrUATUHWuBVs1j" alt class="w-full h-full object-cover opacity-30 blur-3xl scale-125">
+      <div class="absolute inset-0 bg-gradient-to-b from-obsidian-deep/80 via-dark-surface/70 to-obsidian-deep/95"></div>
+      <div class="absolute -top-24 -left-16 w-80 h-56 rounded-full bg-electric-purple/40 blur-3xl"></div>
+    </div>
+
+    <!-- Floating Liquid Glass Pill Topbar -->
+    <header class="sticky top-3 z-30 mx-3 mt-3 px-4 py-2 rounded-full bg-dark-surface-container-lowest/55 backdrop-blur-2xl backdrop-saturate-150 border border-white/20 flex items-center justify-between gap-2" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.22), 0 16px 32px -10px rgba(0,0,0,0.65);">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="../mobile-home/HomeMobile.html" aria-label="Back to Home" class="w-9 h-9 rounded-full bg-dark-surface-container/70 border border-white/15 flex items-center justify-center text-dark-on-surface shrink-0">
+          <span class="material-symbols-outlined text-title-md">arrow_back</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <span class="font-headline text-title-md text-dark-on-surface leading-none truncate">The Midnight</span>
+          <span class="font-mono text-mono-sm text-dark-primary truncate">VERIFIED ARTIST</span>
+        </div>
+      </div>
+      <a href="../mobile-search/SearchMobile.html" aria-label="Search artist" class="w-9 h-9 rounded-full bg-dark-surface-container/70 border border-white/15 flex items-center justify-center text-dark-on-surface-variant shrink-0">
+        <span class="material-symbols-outlined text-title-md">search</span>
+      </a>
+    </header>
+
+    <main class="relative z-10 flex-1 px-4 pt-4 flex flex-col gap-5">
+      <!-- Artist Hero Card -->
+      <section class="relative rounded-2xl overflow-hidden border border-white/15 min-h-[210px] flex items-end bg-dark-surface-container-low">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSn2I-vwU6q-uP2_lnpME_rOLsTTFO23Av4PmbbQuOIVoK5VI4rJQT9NI2OP3EyYZkL9kmYxbRWbEvKRbOYOvs7mxmnvhp4gU1_vG0wFsE5GHOjVOwxuN0piVq-yejhWmJSSn3HEoUAZ6IqFAu1SeJy2-RaDZyLoEO0HiggwYUudN3U-VYfj40rrB_2qOce0zwkv_TIvxjAP-iPEwJLDLOrHd7VI3DypI9DVrFMAi9Yh8Tm-xrUATUHWuBVs1j" alt="The Midnight" class="absolute inset-0 w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-obsidian-deep via-obsidian-deep/75 to-obsidian-deep/20"></div>
+        <div class="relative z-10 p-4 w-full flex flex-col gap-3">
+          <div class="flex flex-col gap-1">
+            <span class="inline-flex items-center gap-1 w-fit px-2.5 py-0.5 rounded-full bg-dark-primary-container/30 border border-dark-primary/40 font-label text-label-sm text-dark-on-surface">
+              <span class="material-symbols-outlined text-label-md text-dark-primary" style="font-variation-settings: &#39;FILL&#39; 1;">verified</span>
+              <span>Verified Artist</span>
+            </span>
+            <h1 class="font-display text-headline-lg text-dark-on-surface leading-tight" data-design-text-token="headline-lg">The Midnight</h1>
+            <p class="font-mono text-mono-sm text-dark-on-surface-variant">2,840,910 monthly listeners • Synthwave</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="flex-1 py-2 px-4 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md flex items-center justify-center gap-1.5 shadow-lg">
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+              <span>Play Artist</span>
+            </button>
+            <button type="button" class="px-4 py-2 rounded-full bg-dark-surface-container-high/85 border border-white/15 font-label text-label-md text-dark-on-surface">Shuffle</button>
+            <button type="button" class="px-3.5 py-2 rounded-full bg-dark-primary-container/25 border border-dark-primary/50 font-label text-label-md text-dark-primary">Following</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Albums & Discography -->
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-lg text-dark-on-surface">Albums &amp; Discography</h2>
+          <span class="font-mono text-mono-sm text-dark-primary">6 RELEASES</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-2.5 rounded-2xl bg-dark-surface-container-lowest/55 border border-dark-primary/60 flex flex-col gap-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAFv-0pI_iuhX3_-wMh6DG6Zcqh_krPPeeyJChelJzcYxxSQqIkIXL3MFoTHoEe8AjhCyRIfVdPIiMcSYyoIHgKUcL8HEO0IPolCnvsNf2bp-uzCvmZ3V7IdIpXtkUCxM-yW_QVEuvn3ujv7wgBHHO0wcDa_Z1tKrs6xY7-NTFsUOP3ECC-rUnIONmZOSmdKZaAGD30MXqMWWMi21-oaj1aux6zkShhBKQNX1k1TpgH4_29CHy-OXpHRNRT2d10" alt="Lost In Dreams" class="aspect-square rounded-xl object-cover">
+            <div>
+              <h3 class="font-title text-body-md text-dark-on-surface truncate">Lost In Dreams</h3>
+              <p class="font-mono text-mono-sm text-dark-on-surface-variant truncate">2024 • Album</p>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-dark-surface-container-lowest/55 border border-white/15 flex flex-col gap-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1TlqlF1DWDGlvTzB2tnEgTeuPuuu5ESPXSFR2Y3YGjSVpsY4N3uhlHALOECw6In_DQYGpkgLTkf-xcX1TMlMWnPJznLjl2-Wt33CBhuqj1o5L5R_ZwpSjE3YMfqTbhQ2qyW6rFQkM8_cfMnWVoIAeWjgQBNFRy1bcjfZhbeR5Yenms-T81y0HtvfzrfAy5GNVO8WR1zHPy3X2orl8VCOc_XQfhBbay2NeIKKC-cEX0P5cGr_10-EKJ3GuPAyq" alt="Endless Summer" class="aspect-square rounded-xl object-cover">
+            <div>
+              <h3 class="font-title text-body-md text-dark-on-surface truncate">Endless Summer</h3>
+              <p class="font-mono text-mono-sm text-dark-on-surface-variant truncate">2022 • Album</p>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-dark-surface-container-lowest/55 border border-white/15 flex flex-col gap-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCoNri4qk8xIlShBZwbW7ryuJP7VPfRKy0Tfw9FDZacwjjD0jDPUHtR38Fu6Q50yk3bBliXNp1nRVHGkVeosbs3zhSin_JsFsE4jSY6VDvHuMr3Xu8C3q7q92_3P6Nxz7Nqp9w34BlhbMaXLy9LogBwXsYsfsnXoCPu1OYfIYyMyvjUJEFcCBo914Jq27bFN2nOJ77IAYpY7wmqf99ja4LBbCknp8udrWEMFdzrqnanlKuGwtXO021ECH6KCw" alt="Neon Nocturne" class="aspect-square rounded-xl object-cover">
+            <div>
+              <h3 class="font-title text-body-md text-dark-on-surface truncate">Neon Nocturne</h3>
+              <p class="font-mono text-mono-sm text-dark-on-surface-variant truncate">2021 • Album</p>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-dark-surface-container-lowest/55 border border-white/15 flex flex-col gap-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC-Yo4R09b3Tvgn4xUYGeulvuTaalDmfMPdFa1Jsu9lJMEVg5s7rn-8TZOR7YE0Po8-hzLU0Hwbn7-goxjj60QQXWoZv-WUgv0RtmROxIEvar59Ld4HMrvH0i3Vk5waAxgxf3ZTvAlF4e3AnQXwnXuyKRQuZkEBBKKxL2-vmhyZKGFRN1SjjfY3TCYLKB6bKqvpML4yazcZy7_ifhIm60MWo8vvlLOezgLxYcpJqnjCGCf5gbqvLxBs" alt="Violet Eclipse" class="aspect-square rounded-xl object-cover">
+            <div>
+              <h3 class="font-title text-body-md text-dark-on-surface truncate">Violet Eclipse</h3>
+              <p class="font-mono text-mono-sm text-dark-on-surface-variant truncate">2023 • EP</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Popular Tracks -->
+      <section class="p-4 rounded-2xl bg-dark-surface-container-lowest/55 backdrop-blur-2xl border border-white/15 flex flex-col gap-2">
+        <div class="flex items-center justify-between pb-1">
+          <h2 class="font-headline text-title-md text-dark-on-surface">Popular Tracks</h2>
+          <a href="../mobile-lyrics/LyricsMobile.html" class="font-label text-label-sm text-dark-primary">Open Lyrics</a>
+        </div>
+        <div class="divide-y divide-white/10">
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="font-mono text-mono-md text-dark-primary w-5">01</span>
+              <div class="min-w-0">
+                <p class="font-title text-body-md text-dark-primary truncate">Lost In Dreams</p>
+                <p class="font-mono text-mono-sm text-dark-on-surface-variant">14.2M plays</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">04:12</span>
+          </div>
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="font-mono text-mono-md text-dark-on-surface-variant w-5">02</span>
+              <div class="min-w-0">
+                <p class="font-title text-body-md text-dark-on-surface truncate">Sunset Drive</p>
+                <p class="font-mono text-mono-sm text-dark-on-surface-variant">9.8M plays</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">03:54</span>
+          </div>
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="font-mono text-mono-md text-dark-on-surface-variant w-5">03</span>
+              <div class="min-w-0">
+                <p class="font-title text-body-md text-dark-on-surface truncate">Neon Echoes</p>
+                <p class="font-mono text-mono-sm text-dark-on-surface-variant">7.4M plays</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">04:28</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Backdrop Scrim & Orbital Command Hub -->
+    <div id="home-menu-backdrop" class="hidden fixed inset-0 z-40 bg-obsidian-deep/65 backdrop-blur-sm"></div>
+    <div id="home-expandable-menu" class="hidden fixed bottom-24 left-3 right-3 z-50 p-4 rounded-3xl bg-dark-surface-container-lowest/90 backdrop-blur-2xl border border-white/25 flex-col gap-2.5">
+      <div class="flex items-center justify-between"><span class="font-mono text-mono-sm text-dark-primary uppercase">Orbital Hub • Menu</span><button id="close-expandable-menu" type="button" aria-label="Close menu" class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center"><span class="material-symbols-outlined text-title-md">close</span></button></div>
+      <div class="grid grid-cols-5 gap-2">
+        <a href="../mobile-collection/CollectionMobile.html" class="col-span-3 p-3 rounded-2xl bg-dark-surface-container-low/85 border border-white/15 font-label text-label-md text-dark-on-surface">Collection</a>
+        <a href="../mobile-playlists/PlaylistsMobile.html" class="col-span-2 p-3 rounded-2xl bg-dark-surface-container-low/85 border border-white/15 font-label text-label-md text-dark-on-surface">Playlists</a>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <a href="../mobile-artist/ArtistMobile.html" aria-current="page" class="py-2.5 px-2 rounded-3xl bg-dark-primary-container/25 border border-dark-primary text-center font-label text-label-sm text-dark-on-surface">Artists</a>
+        <a href="../mobile-community/CommunityMobile.html" class="py-2.5 px-2 rounded-3xl bg-dark-surface-container-low/80 border border-white/15 text-center font-label text-label-sm text-dark-on-surface">Community</a>
+        <a href="../mobile-settings/SettingsMobile.html" class="py-2.5 px-2 rounded-3xl bg-dark-surface-container-low/80 border border-white/15 text-center font-label text-label-sm text-dark-on-surface">Settings</a>
+      </div>
+    </div>
+
+    <!-- Liquid Glass 2-Row Mini Player -->
+    <div class="fixed bottom-28 left-3 right-3 z-30 px-3 py-2 rounded-2xl bg-dark-surface-container-lowest/55 backdrop-blur-2xl border border-white/20 flex flex-col gap-1.5" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.22), 0 20px 45px -10px rgba(0,0,0,0.75);">
+      <div class="flex items-center justify-between gap-2">
+        <a href="../mobile-lyrics/LyricsMobile.html" class="flex items-center gap-2 min-w-0 flex-1">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAFv-0pI_iuhX3_-wMh6DG6Zcqh_krPPeeyJChelJzcYxxSQqIkIXL3MFoTHoEe8AjhCyRIfVdPIiMcSYyoIHgKUcL8HEO0IPolCnvsNf2bp-uzCvmZ3V7IdIpXtkUCxM-yW_QVEuvn3ujv7wgBHHO0wcDa_Z1tKrs6xY7-NTFsUOP3ECC-rUnIONmZOSmdKZaAGD30MXqMWWMi21-oaj1aux6zkShhBKQNX1k1TpgH4_29CHy-OXpHRNRT2d10" alt="Lost In Dreams" class="w-9 h-9 rounded-lg object-cover border border-dark-primary/40 shrink-0">
+          <div class="flex flex-col min-w-0">
+            <span class="font-title text-body-md text-dark-on-surface truncate">Lost In Dreams</span>
+            <span class="font-body text-label-sm text-dark-on-surface-variant truncate">The Midnight • FLAC</span>
+          </div>
+        </a>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button type="button" aria-label="Previous" class="w-7 h-7 rounded-full flex items-center justify-center text-dark-on-surface"><span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">skip_previous</span></button>
+          <button type="button" aria-label="Pause" class="w-8 h-8 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center shadow-md"><span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span></button>
+          <button type="button" aria-label="Next" class="w-7 h-7 rounded-full flex items-center justify-center text-dark-on-surface"><span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">skip_next</span></button>
+          <a href="../mobile-lyrics/LyricsMobile.html" aria-label="Lyrics" class="w-7 h-7 rounded-full flex items-center justify-center text-dark-on-surface-variant"><span class="material-symbols-outlined text-title-md">lyrics</span></a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">01:24</span>
+        <div id="waveform-seekbar" class="flex-1 h-4 flex items-center justify-between gap-0.5"></div>
+        <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">04:12</span>
+      </div>
+    </div>
+
+    <!-- 3-Tab Liquid Glass Bottom Navigator -->
+    <nav aria-label="Android Bottom Navigation" class="fixed bottom-0 left-0 right-0 z-40 pt-1 pb-2 px-4 bg-dark-surface-container-lowest/70 backdrop-blur-2xl border-t border-white/20 flex flex-col">
+      <div class="grid grid-cols-3 items-end">
+        <a href="../mobile-search/SearchMobile.html" class="flex flex-col items-center justify-end gap-1 py-1 text-dark-on-surface-variant"><span class="w-9 h-9 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-title-lg">search</span></span><span class="font-label text-label-sm">Search</span></a>
+        <a id="home-hold-btn" href="../mobile-home/HomeMobile.html" title="Tap for Home • Hold for Menu" class="flex flex-col items-center justify-end gap-1 pb-1 text-dark-on-surface-variant select-none"><span class="-mt-6 w-14 h-14 rounded-full bg-dark-surface-container-high border-4 border-obsidian-deep text-dark-primary flex items-center justify-center shadow-xl"><span class="material-symbols-outlined text-headline-md">home</span></span><span class="font-label text-label-sm">Home</span></a>
+        <a href="../mobile-profile/ProfileMobile.html" class="flex flex-col items-center justify-end gap-1 py-1 text-dark-on-surface-variant"><span class="w-9 h-9 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-title-lg">person</span></span><span class="font-label text-label-sm">Profile</span></a>
+      </div>
+      <div class="w-24 h-1 rounded-full bg-white/20 mx-auto mt-1" aria-hidden="true"></div>
+    </nav>
+  </div>
+
+  <script>
+    const waveformEl = document.getElementById('waveform-seekbar');
+    const heights = [30,52,70,40,85,95,55,38,76,90,48,32,64,96,74,45,68,86,40,58,82,92,60,44,72,88,50,34];
+    heights.forEach((pct, idx) => {
+      const bar = document.createElement('span');
+      bar.className = idx === 10 ? 'w-[3px] rounded-full bg-dark-on-surface' : idx < 10 ? 'w-[3px] rounded-full bg-gradient-to-t from-electric-purple to-lavender-glow' : 'w-[3px] rounded-full bg-white/20';
+      bar.style.height = idx === 10 ? '16px' : `${Math.max(4, Math.round((pct / 100) * 14))}px`;
+      waveformEl?.appendChild(bar);
+    });
+    const homeBtn = document.getElementById('home-hold-btn'), expandMenu = document.getElementById('home-expandable-menu'), menuBackdrop = document.getElementById('home-menu-backdrop');
+    let holdTimer = null, didHold = false;
+    function openExpandableMenu() { expandMenu?.classList.remove('hidden'); expandMenu?.classList.add('flex'); menuBackdrop?.classList.remove('hidden'); }
+    function closeExpandableMenu() { expandMenu?.classList.add('hidden'); expandMenu?.classList.remove('flex'); menuBackdrop?.classList.add('hidden'); }
+    homeBtn?.addEventListener('pointerdown', () => { didHold = false; holdTimer = setTimeout(() => { didHold = true; openExpandableMenu(); }, 260); });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev => homeBtn?.addEventListener(ev, () => clearTimeout(holdTimer)));
+    homeBtn?.addEventListener('click', (e) => { if (didHold) e.preventDefault(); });
+    homeBtn?.addEventListener('contextmenu', (e) => { e.preventDefault(); openExpandableMenu(); });
+    document.getElementById('close-expandable-menu')?.addEventListener('click', closeExpandableMenu);
+    menuBackdrop?.addEventListener('click', closeExpandableMenu);
+  </script>
+
+
+</body></html>

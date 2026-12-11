@@ -1,85 +1,181 @@
-# 📊 Status Progres Proyek NyrPlay (`POINT.md`)
+# NyrPlay — Technical Handoff & Project Progress Specification (`POINT.md`)
 
-Dokumen ini merangkum progres keseluruhan pengembangan **NyrPlay** hingga saat ini—mencakup arsitektur yang sudah terpasang, daftar fitur yang sudah berfungsi, hasil pengujian terkini, serta langkah tersisa sebelum rilis publik v1.0.
-
----
-
-## 1. Ringkasan Arsitektur Saat Ini
-
-NyrPlay berjalan dengan arsitektur **4-layer** terpisah dan saling terintegrasi:
-
-1. **Frontend Desktop/Web ([`src/`](src)):** React 19 + TypeScript + Tailwind CSS + Motion + Web Audio DSP Engine (`SynthAudioEngine`) + Vitest test suite.
-2. **Native Desktop Shell ([`src-tauri/`](src-tauri)):** Tauri 2 (Rust) untuk manajemen window, enkapsulasi sidecar backend Python, loading `.env`, serta command native seperti `restart_app` dan manajemen window.
-3. **Local Python Bridge ([`backend/nyrplay_bridge/`](backend/nyrplay_bridge)):** HTTP service lokal (`127.0.0.1:8797`), database SQLite WAL (`nyrplay.db`), autentikasi lokal PBKDF2, integrasi `ytmusicapi`, playlist importer (Spotify & YouTube Music), AI recommender, ImageKit avatar upload, dan pemrosesan karaoke stem.
-4. **Cloud & Keamanan:**
-   - **Firebase Authentication + Google Apps Script OTP** ([`scripts/google-otp/Code.gs`](scripts/google-otp/Code.gs))
-   - **Cloud Firestore** ([`firestore.rules`](firestore.rules)) untuk sinkronisasi profil, favorit, playlist, histori, listening duration, dan username
-   - **Firebase Realtime Database** ([`database.rules.json`](database.rules.json)) untuk Global Chat real-time dan cooldown anti-spam
-   - **Cloudflare AI Worker** ([`cloud/nyrplay-ai/`](cloud/nyrplay-ai)) sebagai proxy aman menuju OpenRouter / Gemini tanpa membocorkan API key di sisi klien
+> **Purpose of this document:** Self-contained engineering state snapshot so any developer or AI coding agent can immediately understand NyrPlay's architecture, conventions, implemented features, security boundaries, solved bugs/invariants, and remaining tasks toward v1.0 without re-auditing the entire repository.
 
 ---
 
-## 2. Fitur yang Sudah Selesai & Berfungsi
+## 1. Executive Snapshot
 
-### A. Playback, Queue & Audio DSP
-- **Audio Engine & Playback Sync:** Kontrol Play/Pause, Next, Previous (`playPrev` tanpa bug icon desync), Seekbar, Volume, dan Repeat (`off` / `all` / `one`).
-- **Tanpa Autoplay Startup:** Aplikasi default start dalam kondisi `paused` (`startupBehavior: 'paused'`) agar tidak langsung memutar lagu saat baru dibuka, dan tombol Play pertama langsung memuat stream track dengan mulus.
-- **Smart Shuffle:** Pemilihan lagu berikutnya mempertimbangkan relevansi artist, vibe, serta dukungan pengayaan katalog AI agar perpindahan lagu tetap nyambung.
-- **Audio DSP:** Equalizer 10-band + preset, kontrol Speed & Pitch (*Slowed + Reverb*), Karaoke Mode (vocal suppression + AudioWorklet + opsional AI stem separation), serta **DJ Mix Transitions** per playlist.
-
-### B. Discovery, Search, Koleksi & Playlist
-- **Top 3 Most-Played Banner (Beranda):** Menampilkan Top 3 lagu paling sering diputar oleh pengguna (atau fallback lagu hits populer saat akun masih baru).
-- **Search Engine & Dropdown:** Pencarian responsif (*SpotifySearchBar*), menampilkan lagu lokal di library maupun hasil YTM/online, hasil tidak hilang setelah keluar/pindah halaman dengan rapi, dan kategori jelajahi berisi lagu hits Indonesia & Barat.
-- **Auto-Managed Playlist "Lagu yang Disukai":** Menyukai lagu otomatis membuat dan mengisi playlist *Lagu yang Disukai* dengan cover vektor hati minimalis; menghapus semua favorit (`0` lagu tersisa) otomatis menghapus playlist tersebut.
-- **Spotify & YouTube Music Playlist Import:** Impor playlist dari URL dengan modal loading terkunci selama proses, pemetaan lagu akurat, serta tampilan skeleton cover elegan untuk playlist tanpa cover.
-- **Manajemen Playlist Penuh:** Buat, edit metadata/cover, urutkan track (drag-and-drop), tambah/hapus track, dan hapus playlist.
-
-### C. Pengalaman Visual, Lirik & Animasi
-- **Halaman Lirik (`LyricsPage` + `LyricsCollabStage`):**
-  - Animasi masuk multiplayer dua kursor yang berurutan: kursor muncul → membentuk latar `#212121` → memunculkan gelombang aurora → menyusun elemen UI satu per satu.
-  - Animasi keluar kebalikan persis (*reverse*): elemen UI dibongkar → aurora ditarik → backdrop `#212121` menghilang mulus tanpa cut hitam mendadak.
-  - **Tone-Reactive Aurora:** Gelombang aurora lembut berwarna aksen bergerak mengikuti audio saat play, bertransisi menjadi light orbs melayang saat pause, tanpa menabrak kontras tombol aksen.
-- **Robot Eyes Play/Pause Icon:** Mata robot lonjong vertikal yang animasinya nyambung (*continuous state machine*: tidur bernafas saat pause, ekspresi terkejut saat bangun, dan vibing saat musik berjalan), disertai toggle ON/OFF di *Pengaturan → Animasi*.
-- **Transisi Halaman & Komponen Halus:** Perpindahan antar halaman menggunakan transisi ringan (`opacity`) yang menjaga posisi `FixedPageHeader`, **Komunitas** (Grid + Sticky Global Chat), dan **Pengaturan** (Flex + Sticky Sidebar) bebas dari tumpang tindih; modal QR Support Me memakai Portal agar selalu center penuh.
-- **Animasi Halaman Profile:** Staggered entrance kartu statistik, animasi naik/berdiri pada pilar grafik *Listening Activity Curve* saat pertama dibuka maupun saat berganti mode `7D` / `30D` / `1Y`, dan animasi pengisian bar *Music Taste Profile*.
-
-### D. Akun, Tiers, Komunitas, Bahasa & Support Me
-- **Listening Tiers & Waktu Dengar Aktif:** Menghitung durasi dengar aktif (waktu pause tidak dihitung) tersimpan ke cloud, menentukan 9 tier (`Bronze`, `Silver`, `Gold`, `Platinum`, `Diamond`, `Master`, `Pro`, `GrandMaster`, `GOD`) lengkap dengan modal panduan tier serta status `ADMIN` bermahkota untuk `nyrven.project@gmail.com`.
-- **Realtime Global Chat:** Terhubung ke Firebase RTDB dengan 3 channel (`#general`, `#synthwave-room`, `#audio-gear`), layout bubble kanan/kiri, tampilan khusus Admin, hanya menampilkan avatar, display name, tier, dan isi pesan (tanpa bocor email).
-- **Pengaturan & Multi-Bahasa (10 Bahasa):** Default **Bahasa Indonesia** (+ Inggris, Jepang, Korea, Mandarin, Spanyol, Prancis, Jerman, Arab, Portugis) dengan dialog konfirmasi restart otomatis; gesture/drag seekbar pada kontrol `TickStepper`; bagian *About Nyrven*; dan halaman **Support Me** (QRIS, SociaBuzz, PayPal + modal zoom QR).
-- **Pembersihan Auth:** Fitur *Switch Account* dihapus agar alur akun ringkas cukup melalui *Sign Out*.
-
-### E. Keamanan & Anti-Abuse (Frontend + Server Rules)
-- **Global Chat Anti-Spam (`database.rules.json`):** Jeda wajib **120 detik (2 menit) per akun** (`chat_cooldowns/$uid`) menggunakan write atomik + server timestamp, pemblokiran HTML/script (`< >`, `javascript:`, `data:text/html`), dan validasi URL avatar `https://`.
-- **Profile Cooldowns & Email Permanen (`firestore.rules` + UI):**
-  - Foto Profil: maksimal **1x per 7 hari**
-  - Display Name: maksimal **1x per 14 hari**
-  - Username: maksimal **1x per 30 hari**
-  - Email: **permanen / terkunci** dan ditolak rule jika dimodifikasi
-  - Dilengkapi banner peraturan langsung di Edit Profile & Global Chat, pembatasan lonjakan `totalListeningSec`, serta `tracks` update khusus Admin.
+| Property | Current Value |
+| :--- | :--- |
+| **Product / Bundle ID** | `NyrPlay` / `com.nyrven.nyrplay` (`v0.1.0` working version, branded `V1.0` in UI) |
+| **Developer / Admin Account** | Nyrven (`nyrven.project@gmail.com` — hardcoded Admin identity for `ADMIN` badge & Firestore `isAdmin()`) |
+| **Git Remote & Branch** | `origin` → `https://github.com/nyrven-commits/NyrPlay.git` (`main`) |
+| **Primary OS Target** | Windows (PowerShell 5.1 dev shell; NSIS/MSI desktop target); secondary macOS `.dmg` support in config |
+| **Default UI Language** | Bahasa Indonesia (`'id'`), switchable across 10 languages |
+| **Verified Baseline (latest checks)** | `npx tsc --noEmit` (0 errors) · `npx vitest run` (**18 files / 141 tests passed**) · `npm run build:web` (**507 modules built**) |
 
 ---
 
-## 3. Status Verifikasi Terkini
+## 2. Four-Layer Architecture & Exact Entrypoints
 
-Pemeriksaan terakhir pada codebase menunjukkan seluruh modul inti lulus tanpa error:
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 1. FRONTEND (React 19 + TypeScript + Tailwind v4 + Motion + Web Audio)  │
+│    src/main.tsx -> src/App.tsx -> src/context/NyrPlayContext.tsx        │
+└───────────────────────────────┬─────────────────────────────────────────┘
+          │ Tauri IPC (`invoke`)│ Loopback HTTP (127.0.0.1:8797 + X-NyrPlay-Bridge-Secret)
+          ▼                     ▼
+┌─────────────────────────────────┐  ┌────────────────────────────────────┐
+│ 2. NATIVE SHELL (Tauri 2 Rust)  │  │ 3. PYTHON BRIDGE (nyrplay_bridge)  │
+│    src-tauri/src/lib.rs         │  │    backend/nyrplay_bridge/main.py  │
+│    src-tauri/src/ai_services.rs │  │    SQLite WAL: nyrplay.db          │
+└─────────────────┬───────────────┘  └──────────────────┬─────────────────┘
+                  │                                     │ HTTPS + Firebase ID Token
+                  ▼                                     ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 4. CLOUD LAYER                                                          │
+│    • Firebase Auth + Cloud Firestore (`firestore.rules`)                │
+│    • Firebase Realtime Database (`database.rules.json`)                 │
+│    • Cloudflare Worker `cloud/nyrplay-ai` (OpenRouter / Gemini / IK)    │
+│    • Google Apps Script Webhook (6-digit Email OTP)                     │
+└─────────────────────────────────────────────────────────────────────────┘
+```
 
-- **TypeScript (`npx tsc --noEmit`):** Lolos (`0` error)
-- **Frontend Unit Tests (`npx vitest run`):** **17 file test / 137 test lulus** (termasuk test DSP audio, karaoke, shuffle, tiers, cooldowns & sanitizer, liked playlist, i18n, dan Firebase lifecycle)
-- **Production Web Build (`npm run build:web`):** Berhasil (`506` modul ter-bundle via Vite)
-- **Python Backend (`backend/tests`) & Rust (`src-tauri`):** Terstruktur dan dapat diverifikasi dengan `unittest` serta `cargo check`
+### Layer 2 — Rust (`src-tauri/src/lib.rs`)
+Spawns/manages `nyrplay-bridge` sidecar (`NYRPLAY_DATA_DIR`, random per-launch `NYRPLAY_BRIDGE_SECRET`), loads `.env.local`/`.env`, tracks setup completion marker, and exposes Tauri commands:
+- Window/App lifecycle: `finish_setup`, `open_main`, `minimize_window`, `toggle_fullscreen`, `close_window`, `restart_app`, `return_to_setup`, `open_auth_window`, `close_auth_window`, `open_external`
+- Bridge readiness/config: `backend_ready`, `get_bridge_secret`, `get_bridge_config`
+- AI & media helpers (via `ai_services.rs`): `classify_track`, `get_ai_recommendations`, `upload_profile_photo`, `delete_profile_photo`, `check_username_availability`, `claim_username`, `release_username`
+
+### Layer 3 — Python Bridge (`backend/nyrplay_bridge/`, port `8797`)
+Uses **SQLite WAL** (`%APPDATA%\com.nyrven.nyrplay\nyrplay.db`) managed by `db.py` (one-time safe migration from legacy `library.db` via SQLite backup API). Key modules: `main.py`, `config.py`, `db.py`, `auth_service.py`, `firebase_token.py`, `otp_service.py`, `profile_service.py`, `ytmusic_service.py`, `track_filter.py`, `intelligence.py`, `ai_recommender.py`, `imagekit_service.py`, `karaoke_service.py`.
+
+HTTP API endpoints served by `main.py`:
+- **GET:** `/api/health`, `/api/stream/<id>`, `/api/karaoke/stream/<id>`, `/api/setup/status`, `/api/profile/me`, `/api/tracks`, `/api/search/suggest`, `/api/search`, `/api/discover`, `/api/artist/...`, `/api/album/...`, `/api/lyrics/...`, `/api/recommendations`, `/api/insights`, `/api/karaoke/model/status`, `/api/karaoke/library`, `/api/karaoke/status/<job>`, `/api/update/check`
+- **POST:** `/api/setup/check`, `/api/setup/register`, `/api/setup/login`, `/api/setup/logout`, `/api/setup/complete`, `/api/auth/otp/verify-register`, `/api/auth/otp/verify-login`, `/api/profile/sync`, `/api/profile/update`, `/api/profile/link-legacy`, `/api/profile/avatar`, `/api/harvest`, `/api/shuffle/seed`, `/api/karaoke/model/download`, `/api/karaoke/cancel`, `/api/karaoke/prepare/<id>`, `/api/import-playlist`, `/api/tracks/played`, `/api/taste/sync`, `/api/feedback`, `/api/update/dismiss`
+- **DELETE:** `/api/karaoke/model`, `/api/karaoke/stem/<id>`, `/api/tracks/<id>`
+
+### Layer 4 — Cloudflare Worker (`cloud/nyrplay-ai/src/index.ts`)
+Accepts `POST` with Firebase ID token (`requireFirebaseAuth`) + rate/daily quota check (`checkRateLimit`):
+- `/v1/ai/classify` — Track metadata/scene/mood classification (OpenRouter Nemotron primary → Gemini fallback)
+- `/v1/ai/recommendation-assist` — AI playlist/recommendation expansion
+- `/v1/profile/avatar` — Validated ImageKit avatar upload proxy
 
 ---
 
-## 4. Yang Masih Perlu Dilakukan Menuju Rilis v1.0
+## 3. Complete Frontend Codebase Map (`src/`)
 
-1. **Deploy Rules Firebase ke Production:**
-   Jalankan `npx firebase-tools deploy --only firestore,database --project <project-id>` agar aturan keamanan terbaru di [`firestore.rules`](firestore.rules) dan [`database.rules.json`](database.rules.json) aktif di server live.
-2. **Pastikan Secret Cloudflare Worker & OTP Terpasang:**
-   Verifikasi `OPENROUTER_API_KEY` dan `GEMINI_API_KEY` pada Worker `cloud/nyrplay-ai` (`npx wrangler secret put`) serta `OTP_SECRET` di Google Apps Script (`Code.gs`).
-3. **Aktifkan Firebase App Check (Direkomendasikan sebelum publik):**
-   Untuk mencegah penyalahgunaan API key publik lewat pembuatan akun massal otomatis di luar aplikasi resmi.
-4. **Build & Uji Installer Final Windows:**
-   Jalankan `npm run bundle:backend` lalu `npm run build:desktop`, kemudian uji instalasi bersih dari `.exe` / `.msi` di mesin Windows target (cek playback lokal, YTM stream, auto-update manifest, dan sync cloud live).
-5. **macOS Packaging (Opsional / Jika Menarget macOS):**
-   Kompilasi dan notarisasi `.dmg` harus dijalankan langsung pada perangkat macOS.
+- **State Orchestrator:** `src/context/NyrPlayContext.tsx` (single React Context holding auth, library, playback, dual-deck DSP, playlists, favorites sync, listening timers, RTDB chat state, cooldowns, modals, alerts, toasts, language, theme).
+- **Audio Engine:**
+  - `src/audio/synthAudioEngine.ts` — Dual-deck Web Audio + `HTMLAudioElement` engine (crossfades, bar-synced DJ transitions, 10-band EQ, speed/pitch, reverb, silence trimming, karaoke stem ducking/isolation).
+  - `public/karaoke-worklet.js` — AudioWorklet processor for real-time vocal suppression.
+- **Pages (`src/pages/`):**
+  - `BootScreen` in `App.tsx` + `SetupFlow.tsx` + `AuthView.tsx` + `UpdateGate.tsx` — Onboarding, Firebase+OTP login/register, offline mode, auto-updater UI.
+  - `HomePage.tsx` — Top-3 dynamic most-played hero banner (with viral curated fallback), quick playlists, recent & recommended sections.
+  - `SearchPage.tsx` — Explore hits (Indonesia & Western Pop), multi-tab search (`All`/`Songs`/`Artists`/`Albums`/`Playlists`), dropdown sync, `TrackDropdown`.
+  - `CollectionPage.tsx` — User library tracks, deletion, filters.
+  - `PlaylistsPage.tsx` — Playlist grid, **Acak Urutan** shuffle button, animated reorder rows, drag-and-drop, DJ Mix transition editor triggers, delete playlist, import modal trigger.
+  - `ArtistPage.tsx` — Artist hero, top tracks, albums, bio.
+  - `LyricsPage.tsx` — Full-screen synced lyrics stage with 60fps word gradient sweep, smooth line scaling/focus, offset/alignment/font controls, and Up Next drawer.
+  - `CommunityPage.tsx` — Fixed-left multi-channel RTDB Global Chat (120s per-UID cooldown) + scrollable right FAQ & Bug Report.
+  - `ProfilePage.tsx` — Tier badge + modal guide, active listening duration + weekly streak dots, animated `7D`/`30D`/`1Y` listening curve + vertical pillars, animated genre bars, Edit Profile with strict cooldown rules & immutable email, Password change (Switch Account intentionally removed).
+  - `SettingsPage.tsx` — Gesture-draggable `TickStepper` controls, Appearance, Background, Robot Eyes Animation toggle, Audio/EQ/FX, Lyrics, Playback, Library, Integrations (Spotify/YTM URL import), 10 Languages, `AboutDeveloperSection`, and `SupportMeSection`.
+- **Key Components (`src/components/`):**
+  - `Sidebar.tsx`, `FixedPageHeader.tsx`, `WindowHeaderControls.tsx`, `FloatingPlayer.tsx` (`WaveformSeekbar`)
+  - `LyricsCollabStage.tsx`, `LyricsAuroraCanvas.tsx`, `RobotEyesIcon.tsx`
+  - `PlaylistCoverArtwork.tsx` (`LikedSongsVectorCover`, `PlaylistCoverSkeleton`), `TierBadge.tsx`
+  - `SpotifySearchBar.tsx`, `GlobalSearchPopup.tsx`, `Overlays.tsx`, `MixTransitionModal.tsx`, `SupportMeSection.tsx`, `AboutDeveloperSection.tsx`, `CustomColorPicker.tsx`, `DateTimePickers.tsx`, `GlassSelect.tsx`, `GlassCheckbox.tsx`, `Shimmer.tsx` (`LiquidImage`)
+- **Utilities (`src/utils/`):**
+  - `smartShuffle.ts` — Scene-aware + artist-spaced + taste-weighted shuffle
+  - `playlistShuffle.ts` — Fisher-Yates `shuffleTrackIds` guaranteeing visible change for `>= 2` items
+  - `likedPlaylist.ts` — Auto-creates/syncs/deletes `pl-liked-songs` (`nyrplay:liked-songs`)
+  - `listeningTiers.ts` — `Bronze`..`GOD` progression + `ADMIN_EMAIL` check + `sanitizeListeningTier`
+  - `profileCooldowns.ts` — `120s` chat, `7d` avatar, `14d` name, `30d` username cooldown math + `sanitizeSafeText` + `sanitizeHttpsUrl`
+  - `robotEyesPhysics.ts` — Continuous vertical-capsule eye blink/sleep/surprise/vibe physics
+  - `mixEngine.ts` — Camelot key detection + transition preset math
+  - `accentBootstrap.ts`, `color.ts`, `recommendationEngine.ts`
+- **i18n (`src/i18n/translations.ts`):** 10 languages (`id` default, `en`, `ja`, `ko`, `zh`, `es`, `fr`, `de`, `ar`, `pt`).
+
+---
+
+## 4. Security Rules & Cooldown Contracts (Server + Client Enforced)
+
+1. **Firebase Realtime Database (`database.rules.json`):**
+   - Global default `.read: false`, `.write: false`.
+   - `chat_cooldowns/$uid`: readable/writable only by `auth.uid === $uid`; write requires `newData.val() === now && (!data.exists() || now - data.val() >= 120000)` → strictly **120 seconds per individual account** (User B is never blocked by User A's cooldown).
+   - `global_chats/$channel/$messageId` (`general`, `synthwave-room`, `audio-gear`): creates MUST atomically update `chat_cooldowns/$uid === now` in the same multi-path `update(ref(db), ...)`; `email` field is strictly forbidden (`$other: false`); `text`/`author` reject `<`, `>`, `javascript:`, `data:text/html`; `avatar` requires `""` or `^https://...`; `tier` is whitelisted (`ADMIN` only if `auth.token.email === 'nyrven.project@gmail.com'`).
+2. **Cloud Firestore (`firestore.rules`):**
+   - `profiles/{uid}` (owner read/write):
+     - `email`: **permanently immutable** once non-empty.
+     - `avatar` (`avatarUpdatedAt`): max 1 change per **7 days** (`duration.value(7, 'd')`); non-empty value must be `https://`.
+     - `name` (`nameUpdatedAt`): max 1 change per **14 days**.
+     - `username` (`usernameUpdatedAt`): max 1 change per **30 days**.
+     - Safe string checks (`!matches('.*[<>].*')` etc.) on `name`, `username`, `bio`, `vibe`, and tier whitelist.
+   - `user_data/{uid}`: `taste_profile.totalListeningSec` clamped `0..50_000_000`, max `+86400s` per update (`<= 86400` on create).
+   - `tracks/{trackId}`: signed-in `create` allowed with safe string & `https://` cover validation; **`update` restricted to `isAdmin()`**; `delete: false`.
+   - `usernames/{handle}`: handle regex `^[a-z0-9._-]{2,32}$`, owner-bound UID, safe string validation.
+3. **Secrets Hygiene:**
+   - `.env`, `.env.*`, `.env.example`, `cloud/nyrplay-ai/wrangler.jsonc`, `scripts/google-otp/Code.gs`, `.dev.vars*`, `.wrangler/`, `*.sqlite*`, `*.db*`, `src-tauri/resources/backend/*`, `node_modules/`, `.venv/`, `dist/`, `src-tauri/target/` are all ignored in `.gitignore` and `cloud/nyrplay-ai/.gitignore`.
+
+---
+
+## 5. Critical Engineering Invariants & Solved Pitfalls (DO NOT REGRESS)
+
+> **Warning to future AI agents & contributors — read before editing these areas:**
+
+1. **CSS `fixed` Containing-Block Bug (`App.tsx`, `CommunityPage.tsx`, `SupportMeSection.tsx`):**
+   - NEVER add `transform`, `y`, `scale`, or `will-change-transform` to `<motion.div key={standardView}>` in `src/App.tsx`. Doing so creates a CSS containing block that shifts `FixedPageHeader` on every page and `lg:fixed` Global Chat to the right, causing overlap! Keep `App.tsx` page transitions as `opacity`-only.
+   - `SupportMeSection.tsx` QR lightbox modal MUST remain rendered inside `createPortal(..., document.body)` because `SettingsPage.tsx` uses a `y` transition on tab panels.
+   - Do not add `overflow-hidden` to `<main>` or scroll ancestors of `SettingsPage.tsx` Column 1 (`md:sticky`).
+2. **Startup Play & Audio Sync (`NyrPlayContext.tsx` & `synthAudioEngine.ts`):**
+   - `DEFAULT_PLAYBACK.startupBehavior` is `'paused'` (and unsaved/non-explicit legacy configs coerce to `'paused'`). Because `audioEngine` does NOT call `setTrack` at boot when paused, `togglePlayPause` MUST check `audioEngine.getCurrentTrackId() !== currentTrackRef.current.id` and invoke `audioEngine.setTrack(..., true)` on first Play!
+3. **Crossfade & DJ Mix Visual Desync (`synthAudioEngine.ts` & `NyrPlayContext.tsx`):**
+   - In `ensureDeckElement` `timeupdate`, ignore events while `deck.switching` or `this.isTransitioning && element.ended` so the dying outgoing deck never pulls progress back to the previous track's end.
+   - During `startTransition`, if `outDeck.element?.ended` becomes true before `t >= 1`, complete the transition immediately and emit `onTransitionComplete(nextTrack)`, `onDurationChange(liveDur)`, and `onTimeUpdate(livePos, liveDur)`.
+   - In `NyrPlayContext.tsx`, `onTransitionComplete` MUST upsert `nextTrack` into `tracks` and update `currentTrackRef.current`, AND `currentTrack` `useMemo` MUST check `tracks` → `recommendedTracks` → `catalogTracksRef` before falling back, otherwise Smart Shuffle tracks from AI catalog fall back to `tracks[0]` (stale thumbnail & mismatched duration!).
+   - Both `FloatingPlayer.tsx` and `LyricsPage.tsx` cover images MUST stay keyed by `${currentTrack.id}-${currentTrack.cover}`.
+4. **Lyrics Stage Transition Layering (`LyricsCollabStage.tsx`, `LyricsPage.tsx`, `LyricsAuroraCanvas.tsx`):**
+   - Neither `LyricsPage` root `<div>` nor `LyricsAuroraCanvas` wrapper `<div>` may carry `bg-[#212121]`. Only `LyricsCollabStage`'s animated backdrop carries `bg-[#212121]` so cursors visibly build `#212121` → aurora → UI elements (and reverse cleanly on close without a black cut).
+5. **Local Bundled Avatars vs Cloud `https://` Rules:**
+   - `DEFAULT_PROFILE.avatar` uses a Vite-bundled asset path (not `https://`). Always normalize avatars with `sanitizeHttpsUrl()` before writing to Firestore/RTDB (`''` if non-HTTPS), while falling back to bundled art (`IMAGES.avatarNyrven` / `profile.avatar`) in JSX renderers.
+6. **Liked Songs Playlist Synchronization (`NyrPlayContext.tsx` & `likedPlaylist.ts`):**
+   - Never mutate `favoriteIds` and `playlists` independently inside React StrictMode nested setters; compute via `syncLikedSongsPlaylist()` alongside `favoriteIdsRef.current` & `playlistsRef.current`. Keep `PlaylistCoverArtwork` rendered everywhere playlists appear so `'nyrplay:liked-songs'` resolves cleanly.
+7. **Windows Shell Convention:**
+   - Host dev shell is **Windows PowerShell 5.1**: chain commands with `;` + check `$LASTEXITCODE`, never `&&`.
+
+---
+
+## 6. Verification Suite & Remaining v1.0 Checklist
+
+### Run All Local Checks (PowerShell)
+```powershell
+# 1. Frontend & Audio Unit Tests + TypeScript + Production Bundle
+npx tsc --noEmit; npx vitest run; npm run build:web
+
+# 2. Validate RTDB JSON
+Get-Content -Raw "database.rules.json" | ConvertFrom-Json | Out-Null
+
+# 3. Rust Desktop Check
+cargo check --manifest-path src-tauri/Cargo.toml
+
+# 4. Python Backend Syntax & Tests
+python -m compileall -q backend; $env:PYTHONPATH="backend"; python -m unittest discover -s backend/tests -v
+
+# 5. Cloudflare Worker Tests (inside cloud/nyrplay-ai)
+cd cloud/nyrplay-ai; npx vitest run
+```
+
+### Remaining Backlog Before Public v1.0 Release
+1. **Deploy Live Firebase Rules:**
+   Run `npx firebase-tools deploy --only firestore,database --project <your-project-id>` so `firestore.rules` and `database.rules.json` take effect on production Firebase.
+2. **Verify Production Cloudflare Worker Secrets & Deploy:**
+   Inside `cloud/nyrplay-ai`, confirm `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY` via `npx wrangler secret put` and deploy Worker (`npx wrangler deploy`), ensuring `VITE_NYRPLAY_AI_WORKER_URL` matches.
+3. **Verify Google Apps Script OTP Deployment:**
+   Confirm `OTP_SECRET` is configured in Script Properties and `/exec` URL matches `VITE_NYRPLAY_OTP_URL`.
+4. **Enable Firebase App Check (Recommended):**
+   Protects Firebase Auth/Firestore/RTDB against automated script abuse using the bundled public Firebase config.
+5. **Final Windows Desktop Build & Clean-Machine QA:**
+   Run `npm run bundle:backend` + `npm run build:desktop` and smoke-test the generated NSIS `.exe` / `.msi` installer (first launch paused state, OTP login/register, Lyrics Collab Stage, 60fps word lyrics, dual-deck transitions, Liked Songs playlist & Acak Urutan, Listening Tiers, Global Chat 120s cooldown, Profile 7d/14d/30d cooldowns, and Donations QR lightbox).
+6. **Optional macOS Release:**
+   Build, code-sign, and notarize `.dmg` natively on macOS (`macos` targets cannot be validated from Windows).

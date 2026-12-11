@@ -21,6 +21,7 @@ export const CommunityPage: React.FC = () => {
     sendChatMessage,
     firebaseUid,
     profile,
+    sidebarCollapsed,
     pushToast,
     t,
   } = useNyrPlay();
@@ -126,10 +127,14 @@ export const CommunityPage: React.FC = () => {
         <WindowHeaderControls />
       </FixedPageHeader>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-lg items-start min-w-0">
-        {/* LEFT COLUMN: STICKY GLOBAL CHAT (Firebase RTDB: Avatar, Name, Tier, Content only) */}
+      <div className="flex flex-col gap-gutter-lg min-w-0">
+        {/* LEFT COLUMN: FIXED GLOBAL CHAT (Firebase RTDB: Avatar, Name, Tier, Content only) */}
         <section
-          className="xl:sticky xl:top-[7.5rem] h-[72vh] xl:h-[calc(100vh-15.5rem)] p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col justify-between gap-gutter-md min-w-0"
+          className={`lg:fixed lg:top-[7.5rem] lg:bottom-32 lg:z-10 max-h-[75vh] lg:max-h-none p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col justify-between gap-gutter-md transition-[left,width] duration-page-transition ease-page-transition min-w-0 ${
+            sidebarCollapsed
+              ? 'lg:left-[9.25rem] lg:w-[calc((100vw-13.25rem)/2)]'
+              : 'lg:left-[20.25rem] lg:w-[calc((100vw-24.25rem)/2)]'
+          }`}
         >
           <div className="flex-1 min-h-0 flex flex-col gap-gutter-md">
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-black/10 dark:border-dark-outline-variant/30">
@@ -313,7 +318,7 @@ export const CommunityPage: React.FC = () => {
         </section>
 
         {/* RIGHT COLUMN: SCROLLABLE FAQ + REPORT BUG */}
-        <div className="flex flex-col gap-gutter-lg min-w-0">
+        <div className="lg:pl-[calc(50%+0.75rem)] flex flex-col gap-gutter-lg min-w-0">
           {/* FAQ Card */}
           <section className="p-gutter-lg rounded-xl liquid-glass border border-white/15 flex flex-col gap-gutter-md">
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">

@@ -30,10 +30,13 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import {
+  fetchFirebaseTracks,
   fetchProfileFromFirebase,
   fetchUserDataFromFirebase,
+  fetchUserSettingsFromFirebase,
   saveProfileToFirebase,
   saveUserDataToFirebase,
+  saveUserSettingsToFirebase,
 } from './firebaseService';
 
 describe('firebaseService UID-scoped cloud sync', () => {
@@ -190,5 +193,104 @@ describe('firebaseService UID-scoped cloud sync', () => {
       playlists: [expect.objectContaining({ id: 'pl-1', name: 'Night Drive' })],
       taste_profile: expect.objectContaining({ topGenres: ['Pop'], topArtists: ['Tulus'] }),
     });
+  });
+
+  it('persists listening time, streak history, play counts, and settings per UID', async () => {
+    fsMocks.setDoc.mockResolvedValue(undefined);
+    const saved = await saveUserDataToFirebase(
+      'uid-abc',
+      [],
+      [],
+      [],
+      {
+        topGenres: [],
+        topArtists: [],
+        topTokens: [],
+        totalListeningSec: 7200,
+        dailyListeningSec: { '2026-12-09': 3600 },
+        trackPlayCounts: { track1: 4 },
+      }
+    );
+    expect(saved).toBe(true);
+    expect(fsMocks.setDoc).toHaveBeenLastCalledWith(
+      { col: 'user_data', id: 'uid-abc' },
+      expect.objectContaining({
+        user_id: 'uid-abc',
+        taste_profile: expect.objectContaining({
+          totalListeningSec: 7200,
+          dailyListeningSec: { '2026-12-09': 3600 },
+          trackPlayCounts: { track1: 4 },
+        }),
+      }),
+      { merge: true }
+    );
+
+    const settingsSaved = await saveUserSettingsToFirebase('uid-abc', {
+      appearance: { themeMode: 'light', accentColor: '#8B5CF6' },
+      audio: { crossfadeSec: 6 },
+      playback: { skipStepSec: 15 },
+    });
+    expect(settingsSaved).toBe(true);
+    expect(fsMocks.setDoc).toHaveBeenLastCalledWith(
+      { col: 'user_data', id: 'uid-abc' },
+      expect.objectContaining({
+        user_id: 'uid-abc',
+        settings: expect.objectContaining({
+          appearance: expect.objectContaining({ themeMode: 'light', accentColor: '#8B5CF6' }),
+          audio: expect.objectContaining({ crossfadeSec: 6 }),
+          playback: expect.objectContaining({ skipStepSec: 15 }),
+        }),
+      }),
+      { merge: true }
+    );
+  });
+
+  it('reports whether cloud settings were read successfully so defaults never overwrite them', async () => {
+    fsMocks.getDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ settings: { appearance: { themeMode: 'light' } } }),
+    });
+    await expect(fetchUserSettingsFromFirebase('uid-abc')).resolves.toEqual({
+      ok: true,
+      settings: { appearance: { themeMode: 'light' } },
+    });
+
+    fsMocks.getDoc.mockResolvedValueOnce({ exists: () => false });
+    await expect(fetchUserSettingsFromFirebase('uid-abc')).resolves.toEqual({
+      ok: true,
+      settings: null,
+    });
+
+    fsMocks.getDoc.mockRejectedValueOnce(new Error('network down'));
+    await expect(fetchUserSettingsFromFirebase('uid-abc')).resolves.toEqual({
+      ok: false,
+      settings: null,
+    });
+  });
+
+  it('hydrates renderer fields for cloud catalog tracks that omit waveform/chords', async () => {
+    fsMocks.getDocs.mockResolvedValue({
+      empty: false,
+      docs: [
+        {
+          id: 'cloud-track-1',
+          data: () => ({
+            title: 'Cloud Song',
+            artist: 'Cloud Artist',
+            durationSec: 180,
+            category: 'Official Musik',
+          }),
+        },
+      ],
+    });
+
+    const [track] = await fetchFirebaseTracks(10);
+    expect(track.id).toBe('cloud-track-1');
+    expect(track.waveform.length).toBeGreaterThan(0);
+    expect(track.chordNotes.length).toBeGreaterThan(0);
+    expect(track.categories).toEqual(['Official Musik']);
+    expect(track.lyrics).toEqual([]);
+    expect(track.plays).toBe(0);
+    expect(track.addedAt).toBe('');
   });
 });

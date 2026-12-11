@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { InitialAuthContext } from '../context/NyrPlayContext';
 import { closeDesktopWindow, finishDesktopSetup, minimizeDesktopWindow } from '../lib/desktop';
 import { sendFirebasePasswordReset } from '../lib/firebaseAuth';
+import { inspectDisplayName, inspectPassword } from '../lib/badwords';
 import { isOtpConfigured, sendOtpCode } from '../lib/otp';
 import {
   loginWithFirebaseAndOtp,
@@ -132,6 +133,13 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({
       setError('Tell us what to call you.');
       return false;
     }
+    if (isRegister) {
+      const nameViolation = inspectDisplayName(name);
+      if (nameViolation) {
+        setError(nameViolation.message);
+        return false;
+      }
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Enter a valid email address.');
       return false;
@@ -143,6 +151,13 @@ export const SetupFlow: React.FC<SetupFlowProps> = ({
     if (isRegister && password.length < 8) {
       setError('Use at least 8 characters for your password.');
       return false;
+    }
+    if (isRegister) {
+      const passwordViolation = inspectPassword(password);
+      if (passwordViolation) {
+        setError(passwordViolation.message);
+        return false;
+      }
     }
     if (isRegister && password !== confirm) {
       setError('The passwords do not match.');

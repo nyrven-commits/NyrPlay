@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { audioEngine } from '../audio/synthAudioEngine';
+import { BASE_WAVEFORM } from '../data/catalog';
 import { useNyrPlay } from '../context/NyrPlayContext';
 import { RobotEyesIcon } from './RobotEyesIcon';
 import { LiquidImage } from './Shimmer';
@@ -33,7 +34,12 @@ export const WaveformSeekbar: React.FC<{
   }, [isPlaying, appearance.waveform60fps]);
 
   const progress = currentTrack.durationSec > 0 ? Math.min(1, progressSec / currentTrack.durationSec) : 0;
-  const heights = currentTrack.waveform;
+  // Cloud catalog tracks may not carry a waveform; fall back so the player
+  // never crashes on `heights.length`.
+  const heights =
+    Array.isArray(currentTrack.waveform) && currentTrack.waveform.length > 0
+      ? currentTrack.waveform
+      : BASE_WAVEFORM;
   const activeCount = Math.round(progress * heights.length);
 
   const handlePointerSeek = (clientX: number) => {
@@ -190,13 +196,19 @@ export const FloatingPlayer: React.FC = () => {
                 className="relative shrink-0 group focus:outline-none"
                 title="Open Full Screen Lyrics"
               >
-                <LiquidImage
-                  key={currentTrack.id}
-                  src={currentTrack.cover}
-                  alt={currentTrack.title}
-                  wrapperClassName="w-12 h-12 rounded-md border border-dark-primary/40 shadow-md"
-                  className="w-full h-full object-cover transition-transform"
-                />
+                {currentTrack.cover ? (
+                  <LiquidImage
+                    key={`${currentTrack.id}-${currentTrack.cover}`}
+                    src={currentTrack.cover}
+                    alt={currentTrack.title}
+                    wrapperClassName="w-12 h-12 rounded-md border border-dark-primary/40 shadow-md"
+                    className="w-full h-full object-cover transition-transform"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-md border border-dark-primary/40 bg-dark-surface-container-high flex items-center justify-center shadow-md">
+                    <span className="material-symbols-outlined text-title-md text-dark-outline">album</span>
+                  </div>
+                )}
                 <span
                   className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-obsidian-deep ${
                     isPlaying ? 'bg-success animate-pulse' : 'bg-dark-primary-container'

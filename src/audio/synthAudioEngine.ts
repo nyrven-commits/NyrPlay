@@ -640,6 +640,8 @@ export class NyrPlayAudioEngine {
     });
     element.addEventListener('timeupdate', () => {
       if (this.previewActive || deck.index !== this.activeDeckIdx) return;
+      if (deck.switching) return;
+      if (this.isTransitioning && element.ended) return;
       const duration = Number.isFinite(element.duration) ? element.duration : 0;
       this.eventHandlers.onTimeUpdate?.(element.currentTime, duration);
     });
@@ -869,7 +871,7 @@ export class NyrPlayAudioEngine {
       const t = Math.min(1, elapsed / durMs);
       this.applyTransitionFrame(outDeck, inDeck, t, opts.mixConfig);
 
-      if (t >= 1) {
+      if (t >= 1 || outDeck.element?.ended) {
         if (this.transitionTimer !== null) {
           window.clearInterval(this.transitionTimer);
           this.transitionTimer = null;
@@ -883,7 +885,17 @@ export class NyrPlayAudioEngine {
         this.isRunning = true;
         this.resetEdgeSilenceState();
         this.startSilenceMonitor();
+        const liveDur =
+          Number.isFinite(inEl.duration) && inEl.duration > 0
+            ? Math.round(inEl.duration)
+            : nextTrack.durationSec || 0;
+        const livePos =
+          Number.isFinite(inEl.currentTime) && inEl.currentTime >= 0 ? inEl.currentTime : 0;
         this.eventHandlers.onTransitionComplete?.(nextTrack);
+        if (liveDur > 0) {
+          this.eventHandlers.onDurationChange?.(liveDur);
+        }
+        this.eventHandlers.onTimeUpdate?.(livePos, liveDur);
       }
     }, 30);
 
@@ -1060,6 +1072,11 @@ export class NyrPlayAudioEngine {
       try {
         const currentSrc = element.getAttribute('src') || element.src || '';
         if (currentSrc !== source) {
+          try {
+            element.currentTime = 0;
+          } catch {
+            // Ignore seek reset before load
+          }
           element.src = source;
           element.load();
         } else {
@@ -1069,6 +1086,7 @@ export class NyrPlayAudioEngine {
             // Ignore seek reset before metadata loads
           }
         }
+        this.eventHandlers.onTimeUpdate?.(0, track.durationSec || 0);
         if (this.dsp) {
           element.playbackRate = this.dsp.speed;
           this.applyPreservesPitch(element, !this.dsp.linkSpeedPitch);

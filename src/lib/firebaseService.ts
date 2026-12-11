@@ -15,6 +15,7 @@ import { getFirebaseDb } from './firebase';
 import { sanitizeHttpsUrl, sanitizeSafeText } from '../utils/profileCooldowns';
 import type {
   CloudTasteProfile,
+  CloudUserSettings,
   MixBars,
   MixEffectMode,
   MixEqMode,
@@ -25,7 +26,7 @@ import type {
   Track,
   UserProfile,
 } from '../types/nyrplay';
-import { INITIAL_PLAYLISTS, INITIAL_TRACKS } from '../data/catalog';
+import { BASE_WAVEFORM, INITIAL_PLAYLISTS, INITIAL_TRACKS } from '../data/catalog';
 
 const COLLECTIONS = {
   tracks: 'tracks',
@@ -41,6 +42,7 @@ export interface CloudUserData {
   play_history: string[];
   playlists: Playlist[];
   taste_profile?: CloudTasteProfile;
+  settings?: CloudUserSettings;
   updated_at?: string;
 }
 
@@ -186,6 +188,40 @@ function sanitizeWeightMap(raw: unknown, maxEntries = 24): Record<string, number
   return Object.fromEntries(entries.slice(0, maxEntries));
 }
 
+function sanitizeCountMap(
+  raw: unknown,
+  maxEntries: number,
+  maxValue: number
+): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const entries: Array<[string, number]> = [];
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    const cleanKey = key.trim().slice(0, 80);
+    if (!cleanKey) continue;
+    const num = Math.floor(Number(value));
+    if (!Number.isFinite(num) || num <= 0) continue;
+    entries.push([cleanKey, Math.min(maxValue, num)]);
+  }
+  if (entries.length === 0) return undefined;
+  entries.sort((a, b) => b[1] - a[1]);
+  return Object.fromEntries(entries.slice(0, maxEntries));
+}
+
+function sanitizeDailyHistory(raw: unknown, maxEntries: number): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const entries: Array<[string, number]> = [];
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+    const num = Math.floor(Number(value));
+    if (!Number.isFinite(num) || num <= 0) continue;
+    entries.push([key, Math.min(86_400, num)]);
+  }
+  if (entries.length === 0) return undefined;
+  // Keep the most recent days so long listening streaks survive the trim.
+  entries.sort((a, b) => b[0].localeCompare(a[0]));
+  return Object.fromEntries(entries.slice(0, maxEntries));
+}
+
 function sanitizeTasteForCloud(taste?: CloudTasteProfile | null): CloudTasteProfile | undefined {
   if (!taste) return undefined;
   const cleanList = (items: unknown, max: number): string[] =>
@@ -208,6 +244,11 @@ function sanitizeTasteForCloud(taste?: CloudTasteProfile | null): CloudTasteProf
   const genreWeights = sanitizeWeightMap(taste.genreWeights, 15);
   const categoryWeights = sanitizeWeightMap(taste.categoryWeights, 6);
   const vibe = typeof taste.vibe === 'string' ? taste.vibe.trim().slice(0, 64) : undefined;
+  const rawTotal = Math.floor(Number(taste.totalListeningSec ?? 0));
+  const totalListeningSec =
+    Number.isFinite(rawTotal) && rawTotal > 0 ? Math.min(50_000_000, rawTotal) : undefined;
+  const dailyListeningSec = sanitizeDailyHistory(taste.dailyListeningSec, 400);
+  const trackPlayCounts = sanitizeCountMap(taste.trackPlayCounts, 300, 1_000_000);
   if (
     topGenres.length === 0 &&
     topArtists.length === 0 &&
@@ -215,7 +256,10 @@ function sanitizeTasteForCloud(taste?: CloudTasteProfile | null): CloudTasteProf
     !artistWeights &&
     !genreWeights &&
     !categoryWeights &&
-    !vibe
+    !vibe &&
+    !totalListeningSec &&
+    !dailyListeningSec &&
+    !trackPlayCounts
   ) {
     return undefined;
   }
@@ -229,7 +273,38 @@ function sanitizeTasteForCloud(taste?: CloudTasteProfile | null): CloudTasteProf
     ...(moodTags.length > 0 ? { moodTags } : {}),
     ...(skippedTrackIds.length > 0 ? { skippedTrackIds } : {}),
     ...(vibe ? { vibe } : {}),
+    ...(totalListeningSec ? { totalListeningSec } : {}),
+    ...(dailyListeningSec ? { dailyListeningSec } : {}),
+    ...(trackPlayCounts ? { trackPlayCounts } : {}),
     updatedAt: typeof taste.updatedAt === 'string' ? taste.updatedAt : new Date().toISOString(),
+  };
+}
+
+/** Cloud catalog docs only store catalog metadata, so restore the fields the
+ * renderer and audio engine require (waveform, chords, lyrics, plays). */
+function normalizeCloudTrack(track: Track): Track {
+  const category = typeof track.category === 'string' && track.category ? track.category : 'Official Musik';
+  const categories =
+    Array.isArray(track.categories) && track.categories.length > 0
+      ? track.categories
+      : [category];
+  return {
+    ...track,
+    category,
+    categories,
+    waveform:
+      Array.isArray(track.waveform) && track.waveform.length > 0
+        ? track.waveform
+        : BASE_WAVEFORM,
+    chordNotes:
+      Array.isArray(track.chordNotes) && track.chordNotes.length > 0
+        ? track.chordNotes
+        : [220, 261.63, 329.63, 392, 523.25],
+    lyrics: Array.isArray(track.lyrics) ? track.lyrics : [],
+    plays: Number.isFinite(track.plays) ? track.plays : 0,
+    bpm: Number.isFinite(track.bpm) && track.bpm > 0 ? track.bpm : 120,
+    year: String(track.year || ''),
+    addedAt: typeof track.addedAt === 'string' ? track.addedAt : '',
   };
 }
 
@@ -241,7 +316,7 @@ export async function fetchFirebaseTracks(maxCount = 150): Promise<Track[]> {
     const q = query(collection(db, COLLECTIONS.tracks), limit(maxCount));
     const snapshot = await getDocs(q);
     if (snapshot.empty) return [];
-    return snapshot.docs.map((item) => recordFromSnapshot<Track>(item));
+    return snapshot.docs.map((item) => normalizeCloudTrack(recordFromSnapshot<Track>(item)));
   } catch (error) {
     console.warn('Firebase tracks fetch failed', error);
     return [];
@@ -489,6 +564,9 @@ export async function fetchUserDataFromFirebase(userId: string): Promise<CloudUs
       .map(sanitizePlaylistForCloud)
       .filter((pl): pl is Playlist => pl !== null);
     const taste = sanitizeTasteForCloud(data.taste_profile as CloudTasteProfile | undefined);
+    const settings = (data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings))
+      ? (data.settings as CloudUserSettings)
+      : undefined;
 
     return {
       user_id: typeof data.user_id === 'string' ? data.user_id : uid,
@@ -496,11 +574,62 @@ export async function fetchUserDataFromFirebase(userId: string): Promise<CloudUs
       play_history: Array.isArray(data.play_history) ? (data.play_history as string[]) : [],
       playlists,
       ...(taste ? { taste_profile: taste } : {}),
+      ...(settings ? { settings } : {}),
       updated_at: isoFromTimestamp(data.updated_at) as string | undefined,
     };
   } catch (error) {
     console.warn('Firebase user data fetch failed', error);
     return null;
+  }
+}
+
+export async function saveUserSettingsToFirebase(
+  userId: string,
+  settings: CloudUserSettings
+): Promise<boolean> {
+  const uid = cleanUserId(userId);
+  if (!uid) return false;
+  const db = getFirebaseDb();
+  if (!db) return false;
+
+  const payload: Record<string, unknown> = {
+    user_id: uid,
+    settings,
+    updated_at: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, COLLECTIONS.userData, uid), payload, { merge: true });
+    return true;
+  } catch (error) {
+    console.warn('Firebase user settings save failed', error);
+    return false;
+  }
+}
+
+export interface CloudUserSettingsResult {
+  ok: boolean;
+  settings: CloudUserSettings | null;
+}
+
+export async function fetchUserSettingsFromFirebase(
+  userId: string
+): Promise<CloudUserSettingsResult> {
+  const uid = cleanUserId(userId);
+  if (!uid) return { ok: false, settings: null };
+  const db = getFirebaseDb();
+  if (!db) return { ok: false, settings: null };
+  try {
+    const snapshot = await getDoc(doc(db, COLLECTIONS.userData, uid));
+    if (!snapshot.exists()) return { ok: true, settings: null };
+    const data = snapshot.data();
+    const settings = (data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings))
+      ? (data.settings as CloudUserSettings)
+      : null;
+    return { ok: true, settings };
+  } catch (error) {
+    console.warn('Firebase user settings fetch failed', error);
+    return { ok: false, settings: null };
   }
 }
 

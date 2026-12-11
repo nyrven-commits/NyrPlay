@@ -5,6 +5,7 @@ import { useNyrPlay } from '../context/NyrPlayContext';
 import { closeAuthWindow, isTauri } from '../lib/desktop';
 import { isOtpConfigured, sendOtpCode } from '../lib/otp';
 import { sendFirebasePasswordReset } from '../lib/firebaseAuth';
+import { inspectDisplayName, inspectPassword } from '../lib/badwords';
 import {
   registerWithFirebaseAndOtp,
   retryProfileSync,
@@ -261,8 +262,18 @@ export const AuthView: React.FC = () => {
       pushToast('Name Required', 'Tell us what to call you.', 'warning');
       return;
     }
+    const nameViolation = inspectDisplayName(regName);
+    if (nameViolation) {
+      pushToast('Name Not Allowed', nameViolation.message, 'warning');
+      return;
+    }
     if (regPwd.length < 8) {
       pushToast('Weak Password', 'Use at least 8 characters for your password.', 'warning');
+      return;
+    }
+    const passwordViolation = inspectPassword(regPwd);
+    if (passwordViolation) {
+      pushToast('Password Rejected', passwordViolation.message, 'warning');
       return;
     }
     if (!agreeTerms) {
@@ -337,8 +348,18 @@ export const AuthView: React.FC = () => {
       pushToast('Name Required', 'Tell us what to call you.', 'warning');
       return;
     }
+    const nameViolation = inspectDisplayName(regName);
+    if (nameViolation) {
+      pushToast('Name Not Allowed', nameViolation.message, 'warning');
+      return;
+    }
     if (regPwd.length < 8) {
       pushToast('Weak Password', 'Use at least 8 characters for your password.', 'warning');
+      return;
+    }
+    const passwordViolation = inspectPassword(regPwd);
+    if (passwordViolation) {
+      pushToast('Password Rejected', passwordViolation.message, 'warning');
       return;
     }
     const code = otpDigits.join('');

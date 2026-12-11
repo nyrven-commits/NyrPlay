@@ -1,0 +1,393 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NyrPlay Android — Community &amp; Support</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-purple': '#7C3AED',
+        'lavender-glow': '#A476FF',
+        'obsidian-deep': '#0B0812',
+        'success': '#22C55E',
+        'warning': '#F59E0B',
+        'light-primary': '#630ED4',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7C3AED',
+        'light-on-primary-container': '#EDE0FF',
+        'light-secondary': '#6A4FA0',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4A7FF',
+        'light-on-secondary-container': '#523787',
+        'light-tertiary': '#7D3D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A15100',
+        'light-on-tertiary-container': '#FFE0CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF7FF',
+        'light-on-background': '#1D1A24',
+        'light-surface': '#FEF7FF',
+        'light-surface-dim': '#DFD7E6',
+        'light-surface-bright': '#FEF7FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F1FF',
+        'light-surface-container': '#F3EBFA',
+        'light-surface-container-high': '#EDE5F4',
+        'light-surface-container-highest': '#E8DFEE',
+        'light-on-surface': '#1D1A24',
+        'light-surface-variant': '#E9DEF4',
+        'light-on-surface-variant': '#4A4455',
+        'light-outline': '#7B7487',
+        'light-outline-variant': '#CCC3D8',
+        'light-inverse-surface': '#332F39',
+        'light-inverse-on-surface': '#F6EEFC',
+        'light-inverse-primary': '#D2BBFF',
+        'dark-primary': '#D2BBFF',
+        'dark-on-primary': '#3F008E',
+        'dark-primary-container': '#7C3AED',
+        'dark-on-primary-container': '#EDE0FF',
+        'dark-secondary': '#D2BBFF',
+        'dark-on-secondary': '#3B1E6F',
+        'dark-secondary-container': '#523787',
+        'dark-on-secondary-container': '#C3A6FF',
+        'dark-tertiary': '#FFB784',
+        'dark-on-tertiary': '#4F2500',
+        'dark-tertiary-container': '#A15100',
+        'dark-on-tertiary-container': '#FFE0CD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#15121B',
+        'dark-on-background': '#E8DFEE',
+        'dark-surface': '#15121B',
+        'dark-surface-dim': '#15121B',
+        'dark-surface-bright': '#3C3742',
+        'dark-surface-container-lowest': '#100D16',
+        'dark-surface-container-low': '#1D1A24',
+        'dark-surface-container': '#221E28',
+        'dark-surface-container-high': '#2C2833',
+        'dark-surface-container-highest': '#37333E',
+        'dark-on-surface': '#E8DFEE',
+        'dark-surface-variant': '#4A4455',
+        'dark-on-surface-variant': '#CCC3D8',
+        'dark-outline': '#958DA1',
+        'dark-outline-variant': '#4A4455',
+        'dark-inverse-surface': '#E8DFEE',
+        'dark-inverse-on-surface': '#332F39',
+        'dark-inverse-primary': '#732EE4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '28px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Afacad Flux"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'instant-feedback': '120ms',
+        'micro-interaction': '180ms',
+        'page-transition': '220ms',
+        'panel-slide': '280ms',
+        'shared-element': '360ms',
+      },
+      transitionDelay: {
+        'instant-feedback': '0ms',
+        'micro-interaction': '0ms',
+        'page-transition': '0ms',
+        'panel-slide': '0ms',
+        'shared-element': '0ms',
+      },
+      transitionTimingFunction: {
+        'instant-feedback': 'ease-out',
+        'micro-interaction': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'page-transition': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'panel-slide': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'shared-element': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-obsidian-deep text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container pb-56">
+
+  <div class="relative min-h-[884px] w-full flex flex-col bg-obsidian-deep overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrAFv-0pI_iuhX3_-wMh6DG6Zcqh_krPPeeyJChelJzcYxxSQqIkIXL3MFoTHoEe8AjhCyRIfVdPIiMcSYyoIHgKUcL8HEO0IPolCnvsNf2bp-uzCvmZ3V7IdIpXtkUCxM-yW_QVEuvn3ujv7wgBHHO0wcDa_Z1tKrs6xY7-NTFsUOP3ECC-rUnIONmZOSmdKZaAGD30MXqMWWMi21-oaj1aux6zkShhBKQNX1k1TpgH4_29CHy-OXpHRNRT2d10" alt class="w-full h-full object-cover opacity-30 blur-3xl scale-125">
+      <div class="absolute inset-0 bg-gradient-to-b from-obsidian-deep/80 via-dark-surface/70 to-obsidian-deep/95"></div>
+      <div class="absolute -top-24 -left-16 w-80 h-56 rounded-full bg-electric-purple/40 blur-3xl"></div>
+    </div>
+
+    <!-- Floating Liquid Glass Pill Topbar -->
+    <header class="sticky top-3 z-30 mx-3 mt-3 px-4 py-2 rounded-full bg-dark-surface-container-lowest/55 backdrop-blur-2xl backdrop-saturate-150 border border-white/20 flex items-center justify-between gap-2" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.22), 0 16px 32px -10px rgba(0,0,0,0.65);">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="../mobile-home/HomeMobile.html" aria-label="Back to Home" class="w-9 h-9 rounded-full bg-dark-surface-container/70 border border-white/15 flex items-center justify-center text-dark-on-surface shrink-0">
+          <span class="material-symbols-outlined text-title-md">arrow_back</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-headline text-title-md text-dark-on-surface leading-none truncate" data-design-text-token="title-md">Community</h1>
+          <span class="font-mono text-mono-sm text-dark-primary truncate">CHAT • FAQ • SUPPORT</span>
+        </div>
+      </div>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dark-primary-container/25 border border-dark-primary/40 font-mono text-mono-sm text-dark-primary shrink-0">
+        <span class="w-2 h-2 rounded-full bg-success"></span>
+        <span>1,284</span>
+      </span>
+    </header>
+
+    <main class="relative z-10 flex-1 px-4 pt-4 flex flex-col gap-4">
+      <!-- Segmented Switcher -->
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-full bg-dark-surface-container-lowest/60 border border-white/15">
+        <button type="button" data-comm-view="chat" class="comm-tab-btn py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm">Global Chat</button>
+        <button type="button" data-comm-view="faq" class="comm-tab-btn py-2 rounded-full text-dark-on-surface-variant font-label text-label-sm">FAQ</button>
+        <button type="button" data-comm-view="bug" class="comm-tab-btn py-2 rounded-full text-dark-on-surface-variant font-label text-label-sm">Report Bug</button>
+      </div>
+
+      <!-- VIEW: GLOBAL CHAT -->
+      <section data-comm-panel="chat" class="flex-1 flex flex-col justify-between gap-3">
+        <!-- Channel Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button type="button" class="px-3 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm shrink-0">#general</button>
+          <button type="button" class="px-3 py-1 rounded-full bg-dark-surface-container-low/80 border border-white/10 font-mono text-mono-sm text-dark-on-surface-variant shrink-0">#synthwave-room</button>
+          <button type="button" class="px-3 py-1 rounded-full bg-dark-surface-container-low/80 border border-white/10 font-mono text-mono-sm text-dark-on-surface-variant shrink-0">#audio-gear</button>
+        </div>
+
+        <!-- Chat Thread -->
+        <div id="chat-thread" class="flex-1 flex flex-col gap-3">
+          <div class="flex justify-center">
+            <span class="px-3 py-0.5 rounded-full bg-dark-surface-container-lowest/70 border border-white/10 font-mono text-mono-sm text-dark-on-surface-variant">Today</span>
+          </div>
+
+          <!-- Incoming Message 1 -->
+          <div class="flex items-end gap-2 max-w-[85%]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC-Yo4R09b3Tvgn4xUYGeulvuTaalDmfMPdFa1Jsu9lJMEVg5s7rn-8TZOR7YE0Po8-hzLU0Hwbn7-goxjj60QQXWoZv-WUgv0RtmROxIEvar59Ld4HMrvH0i3Vk5waAxgxf3ZTvAlF4e3AnQXwnXuyKRQuZkEBBKKxL2-vmhyZKGFRN1SjjfY3TCYLKB6bKqvpML4yazcZy7_ifhIm60MWo8vvlLOezgLxYcpJqnjCGCf5gbqvLxBs" alt="Kira_WAV" class="w-7 h-7 rounded-full object-cover shrink-0 mb-0.5">
+            <div class="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-dark-surface-container-lowest/75 backdrop-blur-xl border border-white/15 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-dark-primary">Kira_WAV</span>
+              <p class="font-body text-body-md text-dark-on-surface leading-snug">Slowed + Reverb preset on Lost In Dreams hits different at 1 AM.</p>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant self-end">01:14</span>
+            </div>
+          </div>
+
+          <!-- Incoming Message 2 (DEV) -->
+          <div class="flex items-end gap-2 max-w-[85%]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCc_quB3D2N8D_zXooUV7QACJAIb0OcgnpiigvQ3ZQr0G6qbGEvqVt-sgXpBt-NjpsgYQqaSmw5sVL-uVDByOND0he3nc-tpgAKQ21ZEFmmHqy7Ysv26ECEYnU6JDkt22hI89XW-HTuMf3H5lwLegOtcy2MaA_uCpg5H9SOZzBrT3uKOaCjW46NIHNqxccXX8VqXlS8sml1u4C-vWTknTR5mteCOS0w520J0xXzPyVRpRRlP4Aa" alt="Nyrven" class="w-7 h-7 rounded-full object-cover border border-dark-primary shrink-0 mb-0.5">
+            <div class="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-dark-surface-container-high/75 backdrop-blur-xl border border-dark-primary/35 flex flex-col gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-label text-label-sm text-dark-on-surface">Nyrven</span>
+                <span class="px-1.5 py-0.5 rounded-sm bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm">DEV</span>
+              </div>
+              <p class="font-body text-body-md text-dark-on-surface leading-snug">Welcome everyone! Drop any audio engine feedback in Report Bug.</p>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant self-end">01:18</span>
+            </div>
+          </div>
+
+          <!-- Outgoing Message (You) -->
+          <div class="self-end flex flex-col items-end max-w-[82%]">
+            <div class="px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-dark-primary-container text-dark-on-primary-container border border-white/20 shadow-lg flex flex-col gap-1">
+              <p class="font-body text-body-md leading-snug text-balance">Just tested the FLAC 96kHz mode, super clean!</p>
+              <div class="flex items-center gap-1 self-end text-white">
+                <span class="font-mono text-mono-sm">01:19</span>
+                <span class="material-symbols-outlined text-label-sm">done_all</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Incoming Message 3 -->
+          <div class="flex items-end gap-2 max-w-[85%]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC7nCZe3uy3pmudzJz3QZUh6MLrMMMVmNgeyU9PzXVi7vSKvJvVkJ8--uM1QFy7l0lAMWMPG1l0BsR8IFfipbVwiuickYvbGAL5WwhJk-w_SpBHpUuWOedpZegkrpbAIMRTFQtqrLw_x7xPe7de2iCdRLCQmlX4GkndDRjYQKNRqYNYNtVo_9g4kEkHDA24zrCXhr3ejJyYwQZX3RW8sGHIA-2TOFZeotdfMnUgAMtC1mcbqNZlMYucFUEeRg" alt="MikaLofi" class="w-7 h-7 rounded-full object-cover shrink-0 mb-0.5">
+            <div class="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-dark-surface-container-lowest/75 backdrop-blur-xl border border-white/15 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-dark-primary">MikaLofi</span>
+              <p class="font-body text-body-md text-dark-on-surface leading-snug text-balance">Day 28 listening streak! The mountain graph in Profile looks super clean.</p>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant self-end">01:20</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Composer -->
+        <form id="chat-form" class="p-1.5 rounded-full bg-dark-surface-container-lowest/75 backdrop-blur-2xl border border-white/20 flex items-center gap-2" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.18);">
+          <input id="chat-input" type="text" placeholder="Message #general..." class="flex-1 px-3.5 py-2 rounded-full bg-transparent border-0 text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:ring-0 focus-visible:ring-2 focus-visible:ring-dark-primary focus:outline-none">
+          <button type="submit" aria-label="Send message" class="w-10 h-10 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center shrink-0 shadow-md">
+            <span class="material-symbols-outlined text-title-md">send</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- VIEW: FAQ -->
+      <section data-comm-panel="faq" class="hidden flex-col gap-2.5">
+        <details open class="p-3.5 rounded-2xl bg-dark-surface-container-lowest/55 border border-white/15">
+          <summary class="font-title text-title-md text-dark-on-surface flex items-center justify-between list-none cursor-pointer">
+            <span>How do I import playlists?</span>
+            <span class="material-symbols-outlined text-title-md text-dark-primary">expand_more</span>
+          </summary>
+          <p class="font-body text-body-md text-dark-on-surface-variant pt-2">Open Settings → Integrations, choose Spotify or YouTube Music, and paste your playlist link.</p>
+        </details>
+        <details class="p-3.5 rounded-2xl bg-dark-surface-container-lowest/55 border border-white/15">
+          <summary class="font-title text-title-md text-dark-on-surface flex items-center justify-between list-none cursor-pointer">
+            <span>What audio formats are supported?</span>
+            <span class="material-symbols-outlined text-title-md text-dark-primary">expand_more</span>
+          </summary>
+          <p class="font-body text-body-md text-dark-on-surface-variant pt-2">NyrPlay plays 24-bit FLAC, WAV, ALAC, MP3, AAC, and Opus with AAudio Hi-Res Direct.</p>
+        </details>
+      </section>
+
+      <!-- VIEW: REPORT BUG -->
+      <section data-comm-panel="bug" class="hidden p-4 rounded-2xl bg-dark-surface-container-lowest/55 border border-white/15 flex-col gap-3">
+        <h2 class="font-headline text-title-md text-dark-on-surface">Report a Bug</h2>
+        <input type="text" placeholder="Short summary of the issue..." class="w-full px-3.5 py-2.5 rounded-xl bg-dark-surface-container-low border border-white/15 text-body-md text-dark-on-surface">
+        <textarea rows="3" placeholder="Steps to reproduce..." class="w-full px-3.5 py-2.5 rounded-xl bg-dark-surface-container-low border border-white/15 text-body-md text-dark-on-surface resize-none"></textarea>
+        <button type="button" class="w-full py-2.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md">Submit Bug Report</button>
+      </section>
+    </main>
+
+    <!-- Backdrop Scrim & Orbital Command Hub -->
+    <div id="home-menu-backdrop" class="hidden fixed inset-0 z-40 bg-obsidian-deep/65 backdrop-blur-sm"></div>
+    <div id="home-expandable-menu" class="hidden fixed bottom-24 left-3 right-3 z-50 p-4 rounded-3xl bg-dark-surface-container-lowest/90 backdrop-blur-2xl border border-white/25 flex-col gap-2.5">
+      <div class="flex items-center justify-between"><span class="font-mono text-mono-sm text-dark-primary uppercase">Orbital Hub • Menu</span><button id="close-expandable-menu" type="button" aria-label="Close menu" class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center"><span class="material-symbols-outlined text-title-md">close</span></button></div>
+      <div class="grid grid-cols-5 gap-2">
+        <a href="../mobile-collection/CollectionMobile.html" class="col-span-3 p-3 rounded-2xl bg-dark-surface-container-low/85 border border-white/15 font-label text-label-md text-dark-on-surface">Collection</a>
+        <a href="../mobile-playlists/PlaylistsMobile.html" class="col-span-2 p-3 rounded-2xl bg-dark-surface-container-low/85 border border-white/15 font-label text-label-md text-dark-on-surface">Playlists</a>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <a href="../mobile-artist/ArtistMobile.html" class="py-2.5 px-2 rounded-3xl bg-dark-surface-container-low/80 border border-white/15 text-center font-label text-label-sm text-dark-on-surface">Artists</a>
+        <a href="../mobile-community/CommunityMobile.html" aria-current="page" class="py-2.5 px-2 rounded-3xl bg-dark-primary-container/25 border border-dark-primary text-center font-label text-label-sm text-dark-on-surface">Community</a>
+        <a href="../mobile-settings/SettingsMobile.html" class="py-2.5 px-2 rounded-3xl bg-dark-surface-container-low/80 border border-white/15 text-center font-label text-label-sm text-dark-on-surface">Settings</a>
+      </div>
+    </div>
+
+    <!-- Liquid Glass 2-Row Mini Player -->
+    <div class="fixed bottom-28 left-3 right-3 z-30 px-3 py-2 rounded-2xl bg-dark-surface-container-lowest/55 backdrop-blur-2xl border border-white/20 flex flex-col gap-1.5" style="box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.22), 0 20px 45px -10px rgba(0,0,0,0.75);">
+      <div class="flex items-center justify-between gap-2">
+        <a href="../mobile-lyrics/LyricsMobile.html" class="flex items-center gap-2 min-w-0 flex-1">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAFv-0pI_iuhX3_-wMh6DG6Zcqh_krPPeeyJChelJzcYxxSQqIkIXL3MFoTHoEe8AjhCyRIfVdPIiMcSYyoIHgKUcL8HEO0IPolCnvsNf2bp-uzCvmZ3V7IdIpXtkUCxM-yW_QVEuvn3ujv7wgBHHO0wcDa_Z1tKrs6xY7-NTFsUOP3ECC-rUnIONmZOSmdKZaAGD30MXqMWWMi21-oaj1aux6zkShhBKQNX1k1TpgH4_29CHy-OXpHRNRT2d10" alt="Lost In Dreams" class="w-9 h-9 rounded-lg object-cover border border-dark-primary/40 shrink-0">
+          <div class="flex flex-col min-w-0">
+            <span class="font-title text-body-md text-dark-on-surface truncate">Lost In Dreams</span>
+            <span class="font-body text-label-sm text-dark-on-surface-variant truncate">The Midnight • FLAC</span>
+          </div>
+        </a>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button type="button" aria-label="Previous" class="w-7 h-7 rounded-full flex items-center justify-center text-dark-on-surface"><span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">skip_previous</span></button>
+          <button type="button" aria-label="Pause" class="w-8 h-8 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center shadow-md"><span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span></button>
+          <button type="button" aria-label="Next" class="w-7 h-7 rounded-full flex items-center justify-center text-dark-on-surface"><span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">skip_next</span></button>
+          <a href="../mobile-lyrics/LyricsMobile.html" aria-label="Lyrics" class="w-7 h-7 rounded-full flex items-center justify-center text-dark-on-surface-variant"><span class="material-symbols-outlined text-title-md">lyrics</span></a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">01:24</span>
+        <div id="waveform-seekbar" class="flex-1 h-4 flex items-center justify-between gap-0.5"></div>
+        <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">04:12</span>
+      </div>
+    </div>
+
+    <!-- 3-Tab Liquid Glass Bottom Navigator -->
+    <nav aria-label="Android Bottom Navigation" class="fixed bottom-0 left-0 right-0 z-40 pt-1 pb-2 px-4 bg-dark-surface-container-lowest/70 backdrop-blur-2xl border-t border-white/20 flex flex-col">
+      <div class="grid grid-cols-3 items-end">
+        <a href="../mobile-search/SearchMobile.html" class="flex flex-col items-center justify-end gap-1 py-1 text-dark-on-surface-variant"><span class="w-9 h-9 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-title-lg">search</span></span><span class="font-label text-label-sm">Search</span></a>
+        <a id="home-hold-btn" href="../mobile-home/HomeMobile.html" title="Tap for Home • Hold for Menu" class="flex flex-col items-center justify-end gap-1 pb-1 text-dark-on-surface-variant select-none"><span class="-mt-6 w-14 h-14 rounded-full bg-dark-surface-container-high border-4 border-obsidian-deep text-dark-primary flex items-center justify-center shadow-xl"><span class="material-symbols-outlined text-headline-md">home</span></span><span class="font-label text-label-sm">Home</span></a>
+        <a href="../mobile-profile/ProfileMobile.html" class="flex flex-col items-center justify-end gap-1 py-1 text-dark-on-surface-variant"><span class="w-9 h-9 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-title-lg">person</span></span><span class="font-label text-label-sm">Profile</span></a>
+      </div>
+      <div class="w-24 h-1 rounded-full bg-white/20 mx-auto mt-1" aria-hidden="true"></div>
+    </nav>
+  </div>
+
+  <script>
+    const commTabs = document.querySelectorAll('.comm-tab-btn');
+    const commPanels = document.querySelectorAll('[data-comm-panel]');
+    commTabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-comm-view');
+        commTabs.forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'comm-tab-btn py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm'
+            : 'comm-tab-btn py-2 rounded-full text-dark-on-surface-variant font-label text-label-sm';
+        });
+        commPanels.forEach(p => {
+          const match = p.getAttribute('data-comm-panel') === target;
+          p.classList.toggle('hidden', !match);
+          p.classList.toggle('flex', match);
+        });
+      });
+    });
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const chatThread = document.getElementById('chat-thread');
+    chatForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = chatInput?.value.trim();
+      if (!text || !chatThread) return;
+      const bubble = document.createElement('div');
+      bubble.className = 'self-end flex flex-col items-end max-w-[82%]';
+      bubble.innerHTML = `<div class="px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-dark-primary-container text-dark-on-primary-container border border-white/20 shadow-lg flex flex-col gap-1"><p class="font-body text-body-md leading-snug"></p><div class="flex items-center gap-1 self-end opacity-85"><span class="font-mono text-mono-sm">Just now</span><span class="material-symbols-outlined text-label-sm">done_all</span></div></div>`;
+      bubble.querySelector('p').textContent = text;
+      chatThread.appendChild(bubble);
+      chatInput.value = '';
+    });
+    const waveformEl = document.getElementById('waveform-seekbar');
+    const heights = [30,52,70,40,85,95,55,38,76,90,48,32,64,96,74,45,68,86,40,58,82,92,60,44,72,88,50,34];
+    heights.forEach((pct, idx) => {
+      const bar = document.createElement('span');
+      bar.className = idx === 10 ? 'w-[3px] rounded-full bg-dark-on-surface' : idx < 10 ? 'w-[3px] rounded-full bg-gradient-to-t from-electric-purple to-lavender-glow' : 'w-[3px] rounded-full bg-white/20';
+      bar.style.height = idx === 10 ? '16px' : `${Math.max(4, Math.round((pct / 100) * 14))}px`;
+      waveformEl?.appendChild(bar);
+    });
+    const homeBtn = document.getElementById('home-hold-btn'), expandMenu = document.getElementById('home-expandable-menu'), menuBackdrop = document.getElementById('home-menu-backdrop');
+    let holdTimer = null, didHold = false;
+    function openExpandableMenu() { expandMenu?.classList.remove('hidden'); expandMenu?.classList.add('flex'); menuBackdrop?.classList.remove('hidden'); }
+    function closeExpandableMenu() { expandMenu?.classList.add('hidden'); expandMenu?.classList.remove('flex'); menuBackdrop?.classList.add('hidden'); }
+    homeBtn?.addEventListener('pointerdown', () => { didHold = false; holdTimer = setTimeout(() => { didHold = true; openExpandableMenu(); }, 260); });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev => homeBtn?.addEventListener(ev, () => clearTimeout(holdTimer)));
+    homeBtn?.addEventListener('click', (e) => { if (didHold) e.preventDefault(); });
+    homeBtn?.addEventListener('contextmenu', (e) => { e.preventDefault(); openExpandableMenu(); });
+    document.getElementById('close-expandable-menu')?.addEventListener('click', closeExpandableMenu);
+    menuBackdrop?.addEventListener('click', closeExpandableMenu);
+  </script>
+
+
+</body></html>

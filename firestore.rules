@@ -162,30 +162,7 @@ service cloud.firestore {
           'play_history',
           'playlists',
           'taste_profile',
-          'updated_at'
-        ])
-        && (!('favorite_ids' in request.resource.data)
-            || (request.resource.data.favorite_ids is list && request.resource.data.favorite_ids.size() <= 1000))
-        && (!('play_history' in request.resource.data)
-            || (request.resource.data.play_history is list && request.resource.data.play_history.size() <= 200))
-        && (!('playlists' in request.resource.data)
-            || (request.resource.data.playlists is list && request.resource.data.playlists.size() <= 100))
-        && (!('taste_profile' in request.resource.data)
-            || (
-              request.resource.data.taste_profile is map
-              && request.resource.data.taste_profile.get('totalListeningSec', 0) is number
-              && request.resource.data.taste_profile.get('totalListeningSec', 0) >= 0
-              && request.resource.data.taste_profile.get('totalListeningSec', 0) <= 86400
-            ));
-
-      allow update: if isOwner(uid)
-        && request.resource.data.user_id == uid
-        && request.resource.data.keys().hasOnly([
-          'user_id',
-          'favorite_ids',
-          'play_history',
-          'playlists',
-          'taste_profile',
+          'settings',
           'updated_at'
         ])
         && (!('favorite_ids' in request.resource.data)
@@ -200,8 +177,44 @@ service cloud.firestore {
               && request.resource.data.taste_profile.get('totalListeningSec', 0) is number
               && request.resource.data.taste_profile.get('totalListeningSec', 0) >= 0
               && request.resource.data.taste_profile.get('totalListeningSec', 0) <= 50000000
-              && request.resource.data.taste_profile.get('totalListeningSec', 0) <= resource.data.get('taste_profile', {}).get('totalListeningSec', 0) + 86400
-            ));
+              && (!('dailyListeningSec' in request.resource.data.taste_profile)
+                  || request.resource.data.taste_profile.dailyListeningSec is map)
+              && (!('trackPlayCounts' in request.resource.data.taste_profile)
+                  || request.resource.data.taste_profile.trackPlayCounts is map)
+            ))
+        && (!('settings' in request.resource.data)
+            || request.resource.data.settings is map);
+
+      allow update: if isOwner(uid)
+        && request.resource.data.user_id == uid
+        && request.resource.data.keys().hasOnly([
+          'user_id',
+          'favorite_ids',
+          'play_history',
+          'playlists',
+          'taste_profile',
+          'settings',
+          'updated_at'
+        ])
+        && (!('favorite_ids' in request.resource.data)
+            || (request.resource.data.favorite_ids is list && request.resource.data.favorite_ids.size() <= 1000))
+        && (!('play_history' in request.resource.data)
+            || (request.resource.data.play_history is list && request.resource.data.play_history.size() <= 200))
+        && (!('playlists' in request.resource.data)
+            || (request.resource.data.playlists is list && request.resource.data.playlists.size() <= 100))
+        && (!('taste_profile' in request.resource.data)
+            || (
+              request.resource.data.taste_profile is map
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) is number
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) >= 0
+              && request.resource.data.taste_profile.get('totalListeningSec', 0) <= 50000000
+              && (!('dailyListeningSec' in request.resource.data.taste_profile)
+                  || request.resource.data.taste_profile.dailyListeningSec is map)
+              && (!('trackPlayCounts' in request.resource.data.taste_profile)
+                  || request.resource.data.taste_profile.trackPlayCounts is map)
+            ))
+        && (!('settings' in request.resource.data)
+            || request.resource.data.settings is map);
     }
 
     match /usernames/{handle} {

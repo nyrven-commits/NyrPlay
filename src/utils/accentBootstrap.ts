@@ -67,7 +67,8 @@ export function persistAccentHex(hex: string): void {
 
 export function applyAccentCssVars(hex: string): void {
   if (typeof document === 'undefined') return;
-  const safeHex = /^#[0-9a-fA-F]{3,6}$/.test(hex.trim()) ? hex.trim() : DEFAULT_ACCENT;
+  const raw = typeof hex === 'string' ? hex.trim() : '';
+  const safeHex = /^#[0-9a-fA-F]{3}$|^#[0-9a-fA-F]{6}$/.test(raw) ? raw : DEFAULT_ACCENT;
   const rgb = hexToRgbTriplet(safeHex);
   const lightTint = tintHex(safeHex, 0.56);
   const root = document.documentElement;

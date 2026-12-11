@@ -890,6 +890,18 @@ class Database:
             conn.commit()
         return track_id
 
+    def get_played_count(self, account_id: str, track_id: str) -> int:
+        """Return how many times this account has played a track."""
+        acct = (account_id or "local").strip() or "local"
+        with self._write_lock, self._connect() as conn:
+            self._ensure_played_table(conn)
+            conn.commit()
+            row = conn.execute(
+                "SELECT play_count FROM user_played_tracks WHERE account_id=? AND track_id=?",
+                (acct, track_id),
+            ).fetchone()
+            return int(row["play_count"] or 0) if row else 0
+
     def list_played_tracks(
         self,
         account_id: str = "local",

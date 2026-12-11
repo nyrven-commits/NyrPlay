@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useNyrPlay } from '../context/NyrPlayContext';
-import { api } from '../lib/api';
+import { searchMusic } from '../lib/searchService';
 import { PlaylistCoverArtwork } from './PlaylistCoverArtwork';
 import { LiquidImage, ShimmerRow } from './Shimmer';
 import { CATEGORY_FILTER_OPTIONS } from './SpotifySearchBar';
@@ -126,7 +126,7 @@ export const GlobalSearchPopup: React.FC = () => {
       setSearching(true);
       setSearchError('');
       try {
-        const response = await api.search(value, {
+        const response = await searchMusic(value, {
           limit: 40,
           expand: false,
           category,

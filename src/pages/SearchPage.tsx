@@ -7,7 +7,8 @@ import { CATEGORY_FILTER_OPTIONS, SpotifySearchBar } from '../components/Spotify
 import { TrackDropdown } from '../components/TrackDropdown';
 import { WindowHeaderControls } from '../components/WindowHeaderControls';
 import { useNyrPlay } from '../context/NyrPlayContext';
-import { api, ApiError } from '../lib/api';
+import { ApiError } from '../lib/api';
+import { searchMusic } from '../lib/searchService';
 import type {
   ArtistSummary,
   MusicCategory,
@@ -85,7 +86,7 @@ export const SearchPage: React.FC = () => {
       setSearching(true);
       setSearchError('');
       try {
-        const response = await api.search(value, {
+        const response = await searchMusic(value, {
           limit: 40,
           expand: true,
           category,
